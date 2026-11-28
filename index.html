@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.51)</title>
+  <title>53데시벨 (v0.4.52)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -657,13 +657,13 @@
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.51 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.52 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.51</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.52</span>
       </div>
 
       <div class="auth-hero">
@@ -731,7 +731,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.51</span>
+              <span class="ver-mini-tag">v0.4.52</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -987,11 +987,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.51)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.52)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.51</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.52</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1069,7 +1069,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.51';
+    const APP_VERSION = 'v0.4.52';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1342,8 +1342,22 @@
       );
     }
 
-    function smartShortenLocation(rawLoc, floor) {
+    function smartShortenLocation(rawLoc, floor, space = 'indoor') {
       let s = String(rawLoc || '우리동네').replace(/\d+\s*호/g, '').trim();
+
+      /* 실외 소음(도로·골목): 도로명 또는 행정/법정동 + '도로'로 자연스럽게 표기 */
+      if (space === 'outdoor' || (!floor && /\d+(-\d+)?$/.test(s))) {
+        const roadMatch = s.match(/([가-힣0-9]+(?:대로|로\d*번?길|로|길))/);
+        if (roadMatch) {
+          const road = roadMatch[1].replace(/번길$/, '길');
+          return road.length > 8 ? road.slice(0, 8) : road;
+        }
+        const adminDongMatch = s.match(/([가-힣]+\d*동)(?!\s*\d+호)/);
+        if (adminDongMatch) {
+          return `${adminDongMatch[1]} 도로`;
+        }
+      }
+
       const dongMatch = s.match(/(\d+동)/);
       const floorMatch = s.match(/(\d+층)/) || (floor ? [`${floor}층`, `${floor}층`] : null);
       const dongPart = dongMatch ? dongMatch[1] : '';
@@ -1351,13 +1365,22 @@
 
       let name = s
         .replace(/(\d+동|\(?\d+층\)?)/g, '')
-        .replace(/(인천광역시|서울특별시|경기도|남동구|만수\d*동|구월\d*동|논현\d*동)/g, '')
-        .replace(/[가-힣]+로\d*번?길\s*\d+(-\d+)?/g, '')
+        .replace(/(인천광역시|인천|서울특별시|서울|경기도|경기|부산광역시|대구광역시|대전광역시|광주광역시|울산광역시)/g, '')
+        .replace(/[가-힣]+(구|군|시)\s*/g, '')
+        .replace(/[가-힣]+\d*동\s*/g, '')
+        .replace(/[가-힣0-9]+(?:대로|로\d*번?길|로|길)\s*\d*(?:-\d+)?/g, '')
+        .replace(/\b\d+(?:-\d+)?\b/g, '')
         .replace(/아파트|단지|주공|빌라|오피스텔|타워/g, '')
         .replace(/\s+/g, '')
         .trim();
 
-      if (!name) name = s.replace(/\s+/g, '').slice(0, 5);
+      if (!name) {
+        const fallbackRoad = s.match(/([가-힣0-9]+(?:대로|로\d*번?길|로|길))/);
+        if (fallbackRoad) return fallbackRoad[1].replace(/번길$/, '길').slice(0, 8);
+        const fallbackDong = s.match(/([가-힣]+\d*동)/);
+        if (fallbackDong) return `${fallbackDong[1]} 인근`;
+        name = s.replace(/\s+/g, '').slice(0, 5);
+      }
 
       const brandMap = [
         [/휴먼시아/, '휴먼시'], [/래미안/, '래미안'], [/힐스테이트/, '힐스테'],
@@ -1515,16 +1538,9 @@
       state.overlays.forEach(o => o.setMap(null));
       state.overlays = [];
 
-      if (state.myLocOverlay) state.myLocOverlay.setMap(null);
-      if (state.myLat && state.myLng) {
-        const dot = document.createElement('div');
-        dot.className = 'my-loc-pulse';
-        state.myLocOverlay = new kakao.maps.CustomOverlay({
-          position: new kakao.maps.LatLng(state.myLat, state.myLng),
-          content: dot,
-          zIndex: 10
-        });
-        state.myLocOverlay.setMap(state.map);
+      if (state.myLocOverlay) {
+        state.myLocOverlay.setMap(null);
+        state.myLocOverlay = null;
       }
 
       const curLevel = state.map.getLevel();
@@ -1593,7 +1609,6 @@
                 <span class="sc-cat-txt">${kw}</span>
                 <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
               </div>
-              <span style="font-size:14px; font-weight:800; color:var(--primary); white-space:nowrap;">터치해 참여 ›</span>
             </div>
             <div class="sc-loc-main">${locTitle}</div>
             <div class="sc-desc">${p.content}</div>
@@ -1655,7 +1670,7 @@
       const who = WHO_LEVELS[post.whoLevel] || WHO_LEVELS[2];
       const kw = extractAutoPinKeyword(post);
       const rawLoc = post.space === 'indoor' ? `${post.bldgName || post.roadAddr} ${post.floor}층` : post.roadAddr;
-      const shortLoc = smartShortenLocation(rawLoc, post.space === 'indoor' ? post.floor : null);
+      const shortLoc = smartShortenLocation(rawLoc, post.space === 'indoor' ? post.floor : null, post.space);
 
       document.getElementById('detail-topbar-title').textContent = `${kw} 현장`;
 
@@ -1716,44 +1731,87 @@
       }
     }
 
-    function openAnalysisOverlay() {
-      const post = state.posts.find(p => p.id === state.selectedPostId);
-      if (!post) return;
-      const who = WHO_LEVELS[post.whoLevel] || WHO_LEVELS[2];
-      const empCount = post.empathyCount || 0;
-      const comments = post.comments || [];
-      const cis = Math.min(99, 68 + Math.min(24, empCount * 5) + Math.min(7, comments.length * 2));
-      const trustGrade = cis >= 85 ? '법률 제출 권장 (매우 높음)' : (cis >= 75 ? '증거 유효 (높음)' : '초기 제보 (이웃 공감 필요)');
-      const fullLoc = post.space === 'indoor' ? `${post.bldgName || post.roadAddr} (${post.floor}층 · 호수 비공개)` : post.roadAddr;
-      const stLabel = post.status === 'resolved' ? '해결됨' : (post.status === 'chronic' ? '만성·재발' : '발생 중');
-
-      /* 24시간 스택 블록 카운트: 최초 제보(1칸) + 공감(1건당 1칸) + 댓글(1건당 1칸)
-         데이터가 없는 시간대는 0칸(아무것도 쌓지 않음) */
-      const hourCounts = new Array(24).fill(0);
+    /* [v0.4.52] 고유 참여자 기준 신뢰도 점수 및 24시간 스택 계산 (동일인 공감+댓글 중복 뻥튀기 방지) */
+    function computePostMetrics(post) {
       const baseHour = ((Number(post.hour) % 24) + 24) % 24;
-      hourCounts[baseHour] += 1; // 최초 제보 1칸
+      const comments = post.comments || [];
+      const empCount = post.empathyCount || 0;
+      const empRecords = Array.isArray(post.empathyRecords) ? post.empathyRecords : null;
 
-      if (Array.isArray(post.empathyHours) && post.empathyHours.length) {
-        post.empathyHours.forEach(h => {
-          const idx = ((Number(h) % 24) + 24) % 24;
-          hourCounts[idx] += 1;
+      // 고유 참여자 집합 (공감 + 댓글을 같은 사람이 해도 1명으로 집계)
+      const uniqueParticipants = new Set();
+      // (참여자, 시간) 쌍 중복 제거용
+      const seenActorHour = new Set();
+      const hourCounts = new Array(24).fill(0);
+
+      // 1) 최초 제보 (1칸)
+      const originActor = post.authorAccountId || ('origin-' + post.id);
+      seenActorHour.add(`${originActor}_${baseHour}`);
+      hourCounts[baseHour] += 1;
+
+      // 2) 저도 들었어요(공감)
+      if (empRecords) {
+        empRecords.forEach((rec, i) => {
+          const aid = rec.actorId || `emp-${i}`;
+          const hr = ((Number(rec.hour ?? baseHour) % 24) + 24) % 24;
+          uniqueParticipants.add(aid);
+          const key = `${aid}_${hr}`;
+          if (!seenActorHour.has(key)) {
+            seenActorHour.add(key);
+            hourCounts[hr] += 1;
+          }
         });
       } else if (empCount > 0) {
-        hourCounts[baseHour] += empCount;
+        for (let i = 0; i < empCount; i++) {
+          const aid = `legacy-emp-${i}`;
+          const hr = Array.isArray(post.empathyHours) && post.empathyHours[i] != null
+            ? ((Number(post.empathyHours[i]) % 24) + 24) % 24
+            : baseHour;
+          uniqueParticipants.add(aid);
+          hourCounts[hr] += 1;
+        }
       }
 
-      comments.forEach(c => {
-        const ch = (typeof c.hour === 'number') ? c.hour : extractHourFromComment(c.text, baseHour);
-        const idx = ((Number(ch) % 24) + 24) % 24;
-        hourCounts[idx] += 1;
+      // 3) 이웃 댓글(증언) - 같은 사람이 같은 시간대에 이미 공감했으면 칸 중복 안 쌓고, 다른 시간대 언급 시 해당 시간대에 추가
+      comments.forEach((c, i) => {
+        const aid = c.actorId || c.author || `cmt-${i}`;
+        const hr = (typeof c.hour === 'number') ? ((c.hour % 24) + 24) % 24 : extractHourFromComment(c.text, baseHour);
+        uniqueParticipants.add(aid);
+        const key = `${aid}_${hr}`;
+        if (!seenActorHour.has(key)) {
+          seenActorHour.add(key);
+          hourCounts[hr] += 1;
+        }
       });
 
+      const uniqueCnt = uniqueParticipants.size;
+      // 신뢰도: 기본 68 + 고유 참여자(인당 5점, 최대 20점) + 텍스트 증언 가중치(건당 3점, 최대 11점) -> 최대 99%
+      const cis = Math.min(99, 68 + Math.min(20, uniqueCnt * 5) + Math.min(11, comments.length * 3));
       const totalSignals = hourCounts.reduce((a, b) => a + b, 0);
       let peakHour = baseHour;
       let peakVal = 0;
       hourCounts.forEach((cnt, h) => {
         if (cnt > peakVal) { peakVal = cnt; peakHour = h; }
       });
+
+      return { cis, uniqueCnt, empCount, commentCount: comments.length, hourCounts, totalSignals, peakHour, peakVal };
+    }
+
+    function openAnalysisOverlay() {
+      const post = state.posts.find(p => p.id === state.selectedPostId);
+      if (!post) return;
+      const who = WHO_LEVELS[post.whoLevel] || WHO_LEVELS[2];
+      const m = computePostMetrics(post);
+      const empCount = m.empCount;
+      const comments = post.comments || [];
+      const cis = m.cis;
+      const hourCounts = m.hourCounts;
+      const totalSignals = m.totalSignals;
+      const peakHour = m.peakHour;
+      const peakVal = m.peakVal;
+      const trustGrade = cis >= 85 ? '법률 제출 권장 (매우 높음)' : (cis >= 75 ? '증거 유효 (높음)' : '초기 제보 (이웃 공감 필요)');
+      const fullLoc = post.space === 'indoor' ? `${post.bldgName || post.roadAddr} (${post.floor}층 · 호수 비공개)` : post.roadAddr;
+      const stLabel = post.status === 'resolved' ? '해결됨' : (post.status === 'chronic' ? '만성·재발' : '발생 중');
 
       const stackColsHtml = hourCounts.map((cnt, h) => {
         if (cnt <= 0) return `<div class="nd-24h-col" title="${formatKoreanHour(h)}: 0건"></div>`;
@@ -1810,7 +1868,7 @@
               <span class="v2-trust-grade-pill">${trustGrade}</span>
               <div style="font-size:14px; font-weight:700; color:#F8FAFC; line-height:1.45; word-break:keep-all;">
                 변호사 법률 검토용 객관 지표<br>
-                누적 제보·공감·증언 총 ${totalSignals}건
+                참여 이웃 ${m.uniqueCnt}명 (중복 제외) · 증언 ${comments.length}건
               </div>
             </div>
           </div>
@@ -1862,13 +1920,39 @@
     document.getElementById('btn-v2-empathy').onclick = () => {
       const post = state.posts.find(p => p.id === state.selectedPostId);
       if (!post) return;
-      post.empathyCount = (post.empathyCount || 0) + 1;
+      if (!Array.isArray(post.empathyRecords)) post.empathyRecords = [];
       if (!Array.isArray(post.empathyHours)) post.empathyHours = [];
-      post.empathyHours.push(Number(post.hour));
-      post.userEmpathized = true;
-      saveData();
-      renderDetailV2Content(post);
-      showToast('저도 들었어요! 이웃 공감이 누적되었습니다.');
+
+      if (state.user.isMaster) {
+        const qaActor = 'qa-emp-' + Date.now();
+        post.empathyRecords.push({ actorId: qaActor, hour: Number(post.hour) });
+        post.empathyCount = (post.empathyCount || 0) + 1;
+        post.empathyHours.push(Number(post.hour));
+        post.userEmpathized = true;
+        saveData();
+        renderDetailV2Content(post);
+        showToast('저도 들었어요! (마스터QA 가상 이웃 공감 누적)');
+        return;
+      }
+
+      const myId = state.user.accountId || 'guest-user';
+      const existIdx = post.empathyRecords.findIndex(r => r.actorId === myId);
+      if (existIdx !== -1) {
+        post.empathyRecords.splice(existIdx, 1);
+        post.empathyCount = Math.max(0, (post.empathyCount || 1) - 1);
+        post.userEmpathized = false;
+        saveData();
+        renderDetailV2Content(post);
+        showToast('공감을 취소했습니다.');
+      } else {
+        post.empathyRecords.push({ actorId: myId, hour: Number(post.hour) });
+        post.empathyCount = (post.empathyCount || 0) + 1;
+        post.empathyHours.push(Number(post.hour));
+        post.userEmpathized = true;
+        saveData();
+        renderDetailV2Content(post);
+        showToast('저도 들었어요! 이웃 공감이 반영되었습니다.');
+      }
     };
 
     document.getElementById('btn-v2-lawyer').onclick = () => {
@@ -1887,9 +1971,11 @@
       const txt = inp.value.trim();
       if (!post || !txt) return;
       if (!post.comments) post.comments = [];
+      const cmtActorId = state.user.isMaster ? ('qa-cmt-' + Date.now()) : (state.user.accountId || 'guest-user');
       post.comments.push({
         id: 'c-' + Date.now(),
         author: nextVirtualNick(post.adminDong),
+        actorId: cmtActorId,
         text: txt,
         hour: extractHourFromComment(txt, post.hour),
         timestamp: Date.now()
@@ -1912,7 +1998,7 @@
       el.innerHTML = list.map(p => {
         const kw = extractAutoPinKeyword(p);
         const who = WHO_LEVELS[p.whoLevel] || WHO_LEVELS[2];
-        const shortLoc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr} ${p.floor}층` : p.roadAddr, p.floor);
+        const shortLoc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr} ${p.floor}층` : p.roadAddr, p.space === 'indoor' ? p.floor : null, p.space);
         return `<div class="comm-card" onclick="openDetailV2('${p.id}')">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:6px;">
@@ -2425,9 +2511,9 @@
         box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:14px;">아직 선별된 소음 사건이 없습니다.</div>`;
       } else {
         box.innerHTML = ranked.map(p => {
-          const cis = Math.min(99, 68 + Math.min(24, (p.empathyCount || 0) * 5) + Math.min(7, (p.comments || []).length * 2));
+          const cis = computePostMetrics(p).cis;
           const kw = extractAutoPinKeyword(p);
-          const loc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr} ${p.floor}층` : p.roadAddr, p.floor);
+          const loc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr} ${p.floor}층` : p.roadAddr, p.space === 'indoor' ? p.floor : null, p.space);
           return `<div style="border:1px solid var(--border-line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:5px; cursor:pointer;" onclick="document.getElementById('modal-lawyer-cases').hidden=true; openDetailV2('${p.id}');">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <strong style="font-size:15.5px;">${kw} · ${loc}</strong>
