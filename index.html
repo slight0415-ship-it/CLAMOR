@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.53)</title>
+  <title>53데시벨 (v0.4.54)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -848,17 +848,100 @@
       display: flex; align-items: center; gap: 16px; padding-top: 8px;
       border-top: 1px solid #F2F4F6;
     }
+
+    /* ==========================================================================
+       [v0.4.54] 상세 스크롤 잘림 완전 해결 + 매칭 핀 동적 하이라이트 효과
+       ========================================================================== */
+    .v2-detail-scroll {
+      display: block !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      padding-bottom: calc(108px + var(--safe-bottom)) !important;
+    }
+    .v2-comments-wrap {
+      overflow: visible !important;
+      flex-shrink: 0 !important;
+    }
+    .v2-origin-card, .v2-engage-bar, .v2-oneline-bar, .v2-gauge-strip {
+      flex-shrink: 0 !important;
+    }
+    .comm-card, .pro-row-item {
+      flex-shrink: 0 !important;
+    }
+
+    /* 선택(카드 매칭)된 지도 핀 뚜렷한 하이라이트 애니메이션 */
+    @keyframes pinFocusBounce {
+      0%, 100% { transform: translateY(0) scale(1.38); }
+      50% { transform: translateY(-5px) scale(1.48); }
+    }
+    @keyframes pinFocusHalo {
+      0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(2.35); opacity: 0; }
+    }
+    .nm-wrap.selected {
+      z-index: 999 !important;
+    }
+    .nm-wrap.selected::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      width: 24px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2.5px solid #2563EB;
+      background: rgba(37, 99, 235, 0.25);
+      pointer-events: none;
+      animation: pinFocusHalo 1.25s infinite ease-out;
+    }
+    .nm-wrap.selected.st-red::before {
+      border-color: #E11D48;
+      background: rgba(225, 29, 72, 0.28);
+    }
+    .nm-wrap.selected.st-green::before {
+      border-color: #16A34A;
+      background: rgba(22, 163, 74, 0.28);
+    }
+    .nm-wrap.selected .nm-pin-svg {
+      animation: pinFocusBounce 1.15s infinite ease-in-out;
+      filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.48)) !important;
+    }
+    .nm-wrap.selected .nm-label {
+      background: #1E3A8A;
+      color: #FFFFFF !important;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      text-shadow: none !important;
+      text-decoration: none !important;
+      box-shadow: 0 3px 10px rgba(30, 58, 138, 0.35);
+    }
+    .nm-wrap.selected.st-red .nm-label {
+      background: #E11D48;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.38);
+    }
+    .nm-wrap.selected.st-green .nm-label {
+      background: #16A34A;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+    }
+    .nm-wrap.selected.st-black .nm-label {
+      background: #0F172A;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.38);
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.53 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.54 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.53</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.54</span>
       </div>
 
       <div class="auth-hero">
@@ -926,7 +1009,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.53</span>
+              <span class="ver-mini-tag">v0.4.54</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1188,11 +1271,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.53)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.54)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.53</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.54</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1270,7 +1353,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.53';
+    const APP_VERSION = 'v0.4.54';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1764,8 +1847,19 @@
         el.innerHTML = `${labelHtml}${buildRingPinSvg(theme, 'nm-pin-svg', sz.w, sz.h)}`;
         el.onclick = () => {
           state.selectedPostId = post.id;
-          state.map.panTo(new kakao.maps.LatLng(post.lat, post.lng));
-          renderHome();
+          renderPins();
+          const feedEl = document.getElementById('feed-list');
+          const slides = feedEl ? Array.from(feedEl.querySelectorAll('.spot-slide')) : [];
+          const targetIdx = slides.findIndex(s => s.dataset.id === post.id);
+          if (targetIdx !== -1) {
+            document.getElementById('spot-index-indicator').textContent = `${targetIdx + 1} / ${slides.length}`;
+            suppressFeedScrollSync = true;
+            feedEl.scrollTo({ left: slides[targetIdx].offsetLeft, behavior: 'smooth' });
+            clearTimeout(suppressFeedScrollSync._t);
+            suppressFeedScrollSync._t = setTimeout(() => { suppressFeedScrollSync = false; }, 420);
+          } else {
+            renderHome();
+          }
         };
 
         const ov = new kakao.maps.CustomOverlay({
@@ -1826,8 +1920,43 @@
       }).join('');
 
       const targetSlide = feedEl.querySelector(`.spot-slide[data-id="${state.selectedPostId}"]`);
-      if (targetSlide) feedEl.scrollTo({ left: targetSlide.offsetLeft, behavior: 'smooth' });
+      if (targetSlide) {
+        suppressFeedScrollSync = true;
+        feedEl.scrollTo({ left: targetSlide.offsetLeft, behavior: 'auto' });
+        clearTimeout(suppressFeedScrollSync._t);
+        suppressFeedScrollSync._t = setTimeout(() => { suppressFeedScrollSync = false; }, 120);
+      }
     }
+
+    let suppressFeedScrollSync = false;
+    (function bindFeedCarouselSync() {
+      const feedEl = document.getElementById('feed-list');
+      if (!feedEl) return;
+      let scrollTimer = null;
+      const syncActiveCard = () => {
+        if (suppressFeedScrollSync) return;
+        const slides = Array.from(feedEl.querySelectorAll('.spot-slide'));
+        if (!slides.length) return;
+        const scrollLeft = feedEl.scrollLeft;
+        let closestIdx = 0;
+        let minDiff = Infinity;
+        slides.forEach((s, i) => {
+          const diff = Math.abs(s.offsetLeft - scrollLeft);
+          if (diff < minDiff) { minDiff = diff; closestIdx = i; }
+        });
+        const targetId = slides[closestIdx].dataset.id;
+        document.getElementById('spot-index-indicator').textContent = `${closestIdx + 1} / ${slides.length}`;
+        if (targetId && state.selectedPostId !== targetId) {
+          state.selectedPostId = targetId;
+          renderPins();
+        }
+      };
+      feedEl.addEventListener('scroll', () => {
+        if (suppressFeedScrollSync) return;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(syncActiveCard, 60);
+      }, { passive: true });
+    })();
 
     /* 소음 상세 화면 */
     function setReplyTarget(commentId, authorName) {
