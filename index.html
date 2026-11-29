@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.52)</title>
+  <title>53데시벨 (v0.4.53)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -653,17 +653,212 @@
       font-size: 14.5px; font-weight: 700; line-height: 1.45; padding: 14px 16px; border-radius: 14px;
       text-align: center; z-index: 300; pointer-events: none;
     }
+
+    /* ==========================================================================
+       [v0.4.53] 로톡·숨고 수준 상용 앱 UI 정제 & 대댓글(스레드) 스타일
+       - 네모 테두리 남발 제거, 순백색 풀블리드 + 얇은 구분선 + 여백 확대
+       - 타이포그래피 위계 정상화 (제목 700~800 / 본문 400~500 / 메타 400)
+       ========================================================================== */
+    :root {
+      --bg-page: #F4F6F8;
+      --text-main: #191F28;
+      --text-sub: #333D4B;
+      --text-muted: #8B95A1;
+      --border-line: #EEF1F4;
+      --border-strong: #DFE4EA;
+    }
+
+    .flat-topbar {
+      border-bottom: 1px solid #F1F3F5;
+      padding: var(--safe-top) 14px 0;
+    }
+    .dong-picker-btn {
+      background: transparent !important;
+      color: var(--text-main) !important;
+      padding: 6px 2px !important;
+      font-size: 18px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em;
+    }
+    .btn-top-search-bar {
+      background: #F4F6F8 !important;
+      border-radius: 10px !important;
+      height: 36px !important;
+      font-weight: 500 !important;
+      color: var(--text-muted) !important;
+    }
+    .btn-top-ghost {
+      height: 36px; padding: 0 8px; border: none; background: transparent;
+      color: var(--text-sub); font-size: 14.5px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-top-back {
+      width: 36px; height: 36px; border: none; background: transparent;
+      color: var(--text-main); display: inline-flex; align-items: center; justify-content: center;
+      margin-left: -6px; flex-shrink: 0;
+    }
+    .btn-112-badge {
+      background: #FFF1F2 !important; border: none !important;
+      border-radius: 8px !important; height: 32px !important; padding: 0 9px !important;
+      font-size: 13px !important; font-weight: 700 !important;
+    }
+
+    /* 하단 시트 & 소음 카드 정제 */
+    .sheet-header-row { padding: 13px 18px 9px !important; border-bottom: 1px solid #F2F4F6 !important; }
+    .sheet-title-wrap h2 { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
+    .spot-count-pill { background: #F2F4F6 !important; color: var(--text-sub) !important; font-weight: 700 !important; }
+    .btn-header-write {
+      border-radius: 999px !important; padding: 0 14px !important; height: 34px !important;
+      font-size: 13.5px !important; font-weight: 700 !important;
+    }
+    .spot-slide { padding: 0 16px !important; }
+    .spot-card {
+      border: 1px solid #ECEFF3 !important; border-radius: 16px !important;
+      padding: 15px 16px !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .sc-cat-txt { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
+    .sc-loc-main { font-size: 15.5px !important; font-weight: 700 !important; color: var(--text-main) !important; }
+    .sc-desc { font-size: 14.5px !important; font-weight: 400 !important; color: var(--text-sub) !important; line-height: 1.5 !important; }
+    .btn-card-act {
+      background: #F4F6F8 !important; border: none !important; border-radius: 8px !important;
+      font-size: 13px !important; font-weight: 600 !important; color: var(--text-sub) !important;
+      height: 30px !important; padding: 0 10px !important;
+    }
+    .btn-card-act.active { background: #EBF3FF !important; color: var(--primary) !important; font-weight: 700 !important; }
+
+    /* 상세 화면: 카드 남발 제거 -> 순백색 풀블리드 + 8px 구분 띠 (로톡/숨고 스타일) */
+    #screen-detail { background: #FFFFFF !important; }
+    .v2-detail-scroll { background: #FFFFFF !important; padding-bottom: calc(96px + var(--safe-bottom)) !important; }
+    .v2-oneline-bar { padding: 14px 18px !important; border-bottom: 1px solid #F2F4F6 !important; }
+    .v2-ol-cat { font-size: 18px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
+    .v2-ol-loc { font-size: 15px !important; font-weight: 600 !important; color: var(--text-sub) !important; }
+    .v2-gauge-strip { padding: 10px 18px !important; border-bottom: 8px solid #F4F6F8 !important; }
+    .v2-gauge-top { font-size: 13px !important; font-weight: 700 !important; }
+
+    .v2-origin-card {
+      margin: 0 !important; border: none !important; border-radius: 0 !important;
+      padding: 18px 18px 14px !important; border-bottom: 1px solid #F2F4F6 !important;
+    }
+    .v2-author-pill { font-size: 14.5px !important; font-weight: 700 !important; }
+    .v2-first-tag { font-size: 11.5px !important; font-weight: 700 !important; border-radius: 6px !important; }
+    .v2-origin-body { font-size: 16px !important; font-weight: 400 !important; line-height: 1.58 !important; color: var(--text-main) !important; padding: 2px 0; }
+    .v2-origin-foot { font-size: 13px !important; font-weight: 400 !important; color: var(--text-muted) !important; }
+    .v2-origin-actions {
+      display: flex; align-items: center; gap: 14px; padding-top: 8px;
+      border-top: 1px solid #F4F6F8; margin-top: 4px;
+    }
+    .btn-inline-act {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 13.5px; font-weight: 600; color: var(--text-sub); padding: 4px 2px;
+    }
+    .btn-inline-act.primary { color: var(--primary); font-weight: 700; }
+
+    .v2-engage-bar {
+      margin: 0 !important; padding: 12px 18px 16px !important;
+      border-bottom: 8px solid #F4F6F8 !important; background: #FFFFFF;
+    }
+    .btn-v2-empathy {
+      height: 44px !important; border-radius: 11px !important;
+      background: #F4F6F8 !important; border: none !important;
+      color: var(--text-main) !important; font-size: 14.5px !important; font-weight: 700 !important;
+    }
+    .btn-v2-empathy.active { background: var(--primary) !important; color: #FFFFFF !important; }
+    .btn-v2-lawyer {
+      height: 44px !important; border-radius: 11px !important;
+      background: #FFF1F2 !important; border: none !important;
+      color: #E11D48 !important; font-size: 14.5px !important; font-weight: 700 !important;
+    }
+    .btn-v2-lawyer.active { background: #E11D48 !important; color: #FFFFFF !important; }
+
+    /* 댓글 & 대댓글 스레드 영역 */
+    .v2-comments-wrap {
+      margin: 0 !important; border: none !important; border-radius: 0 !important;
+    }
+    .v2-comments-head {
+      padding: 15px 18px 11px !important; border-bottom: 1px solid #F2F4F6 !important;
+      font-size: 15px !important; font-weight: 800 !important;
+    }
+    .v2-comment-item {
+      padding: 15px 18px !important; border-bottom: 1px solid #F2F4F6 !important; gap: 6px !important;
+    }
+    .v2-c-meta { font-size: 13px !important; font-weight: 400 !important; }
+    .v2-c-meta strong { font-size: 14.5px !important; font-weight: 700 !important; }
+    .v2-c-body { font-size: 15px !important; font-weight: 400 !important; line-height: 1.54 !important; color: var(--text-main) !important; }
+    .v2-c-actions {
+      display: flex; align-items: center; gap: 14px; padding-top: 2px;
+    }
+    .btn-c-act {
+      font-size: 13px; font-weight: 600; color: var(--text-muted);
+      display: inline-flex; align-items: center; gap: 3px; padding: 3px 0;
+    }
+    .btn-c-act.active { color: var(--primary); font-weight: 700; }
+
+    .v2-replies-list {
+      margin-top: 8px; padding: 10px 12px; background: #F8FAFC;
+      border-radius: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .v2-reply-item {
+      display: flex; flex-direction: column; gap: 3px;
+      padding-bottom: 8px; border-bottom: 1px solid #EEF1F4;
+    }
+    .v2-reply-item:last-child { padding-bottom: 0; border-bottom: none; }
+    .v2-reply-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-muted); }
+    .v2-reply-meta strong { color: var(--text-main); font-size: 13.5px; font-weight: 700; }
+    .v2-reply-body { font-size: 14.5px; font-weight: 400; color: var(--text-sub); line-height: 1.5; word-break: keep-all; padding-left: 14px; }
+
+    /* 하단 댓글 입력창 + 답글 대상 표시 배너 */
+    .v2-composer-shell {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 25;
+      background: #FFFFFF; border-top: 1px solid #EEF1F4;
+      display: flex; flex-direction: column;
+    }
+    .v2-reply-banner {
+      padding: 7px 16px; background: #EFF6FF; border-bottom: 1px solid #DBEAFE;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 700; color: var(--primary);
+    }
+    .v2-comment-composer {
+      position: static !important; border-top: none !important;
+      padding: 9px 14px calc(10px + var(--safe-bottom)) !important;
+    }
+
+    /* 소음 올리기 화면: 순백색 풀블리드 + 넉넉한 여백 (로톡/숨고 폼 스타일) */
+    #screen-write { background: #FFFFFF !important; }
+    .write-scroll { padding: 0 0 calc(40px + var(--safe-bottom)) 0 !important; gap: 0 !important; background: #FFFFFF !important; }
+    .w-card {
+      border: none !important; border-radius: 0 !important;
+      padding: 18px 18px 20px !important; border-bottom: 8px solid #F4F6F8 !important; gap: 12px !important;
+    }
+    .w-title { font-size: 16px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
+    .btn-sel {
+      border: 1px solid #E2E6EC !important; border-radius: 11px !important;
+      font-size: 14.5px !important; font-weight: 600 !important; color: var(--text-sub) !important;
+    }
+    .btn-sel.active { background: var(--primary) !important; border-color: var(--primary) !important; color: #FFFFFF !important; font-weight: 700 !important; }
+    .write-submit-wrap { padding: 18px 18px 0 !important; background: #FFFFFF; }
+
+    /* 공감피드 탭: 순백색 풀블리드 피드 */
+    #tab-view-community { background: #FFFFFF; }
+    #comm-feed-list { padding: 0 0 24px 0 !important; gap: 0 !important; background: #FFFFFF; }
+    .comm-card {
+      border: none !important; border-radius: 0 !important;
+      border-bottom: 8px solid #F4F6F8 !important; padding: 18px !important; gap: 10px !important;
+    }
+    .comm-card-actions {
+      display: flex; align-items: center; gap: 16px; padding-top: 8px;
+      border-top: 1px solid #F2F4F6;
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.52 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.53 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.52</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.53</span>
       </div>
 
       <div class="auth-hero">
@@ -696,7 +891,7 @@
           <button type="button" class="btn-top-search-bar" id="btn-toggle-search">
             🔍 <span>동네·아파트 검색</span>
           </button>
-          <button type="button" class="btn-outline" id="btn-open-qa">QA</button>
+          <button type="button" class="btn-top-ghost" id="btn-open-qa">QA</button>
           <button type="button" class="btn-112-badge" id="btn-global-112">▲ 112</button>
         </header>
 
@@ -731,7 +926,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.52</span>
+              <span class="ver-mini-tag">v0.4.53</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -794,7 +989,7 @@
     <!-- [화면 3] 소음 상세 화면 (즉시 참여·법적 대응 결집형) -->
     <section class="screen" id="screen-detail" hidden>
       <header class="flat-topbar">
-        <button type="button" class="btn-outline" id="btn-close-detail">← 지도</button>
+        <button type="button" class="btn-top-back" id="btn-close-detail" aria-label="뒤로가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
         <h2 id="detail-topbar-title" style="font-size:16.5px; font-weight:900;">소음 현장</h2>
         <button type="button" class="btn-112-badge" id="btn-detail-112">▲ 112</button>
       </header>
@@ -844,9 +1039,15 @@
         </div>
       </div>
 
-      <div class="v2-comment-composer">
-        <input type="text" id="input-v2-comment" placeholder="피해 상황이나 이웃 공감을 남겨주세요..." maxlength="200">
-        <button type="button" id="btn-v2-comment-submit">등록</button>
+      <div class="v2-composer-shell">
+        <div class="v2-reply-banner" id="v2-reply-banner" hidden>
+          <span id="v2-reply-banner-text">@이웃에게 답글 남기는 중</span>
+          <button type="button" id="btn-cancel-reply" style="font-size:12.5px; font-weight:800; color:var(--text-sub); padding:2px 6px;">취소 ✕</button>
+        </div>
+        <div class="v2-comment-composer">
+          <input type="text" id="input-v2-comment" placeholder="피해 상황이나 이웃 공감을 남겨주세요..." maxlength="200">
+          <button type="button" id="btn-v2-comment-submit">등록</button>
+        </div>
       </div>
     </section>
 
@@ -864,7 +1065,7 @@
     <!-- [화면 4] 소음 올리기 -->
     <section class="screen" id="screen-write" hidden>
       <header class="flat-topbar">
-        <button type="button" class="btn-outline" id="btn-close-write">닫기</button>
+        <button type="button" class="btn-top-ghost" id="btn-close-write">닫기</button>
         <h2 style="font-size:16.5px; font-weight:900;">소음 올리기</h2>
         <span style="font-size:12px; font-weight:800; color:var(--secondary);">호수 비공개</span>
       </header>
@@ -939,7 +1140,7 @@
     <!-- [화면 5] 지도 핀 피커 -->
     <section class="screen" id="screen-pin-picker" hidden>
       <header class="flat-topbar">
-        <button type="button" class="btn-outline" id="btn-picker-back">← 이전</button>
+        <button type="button" class="btn-top-back" id="btn-picker-back" aria-label="이전"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
         <h2 style="font-size:16.5px; font-weight:900;">소음 위치 선택</h2>
         <span style="width:48px;"></span>
       </header>
@@ -987,11 +1188,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.52)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.53)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.52</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.53</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1069,7 +1270,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.52';
+    const APP_VERSION = 'v0.4.53';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1303,6 +1504,7 @@
       mapLevel: 3,
       viewportDong: '현위치',
       selectedPostId: null,
+      replyTarget: null,
       map: null,
       overlays: [],
       myLocOverlay: null,
@@ -1628,13 +1830,41 @@
     }
 
     /* 소음 상세 화면 */
-    function openDetailV2(postId) {
+    function setReplyTarget(commentId, authorName) {
+      const banner = document.getElementById('v2-reply-banner');
+      const bText = document.getElementById('v2-reply-banner-text');
+      const inp = document.getElementById('input-v2-comment');
+      if (!commentId) {
+        state.replyTarget = null;
+        if (banner) banner.hidden = true;
+        if (inp) inp.placeholder = '피해 상황이나 이웃 공감을 남겨주세요...';
+      } else {
+        state.replyTarget = { commentId, author: authorName };
+        if (bText) bText.textContent = `@${authorName}님에게 답글 남기는 중`;
+        if (banner) banner.hidden = false;
+        if (inp) {
+          inp.placeholder = `${authorName}님에게 답글 입력...`;
+          inp.focus();
+        }
+      }
+    }
+
+    function openDetailV2(postId, focusComposer = false) {
       const post = state.posts.find(p => p.id === postId);
       if (!post) return;
       state.selectedPostId = postId;
+      setReplyTarget(null);
       goScreen('screen-detail');
+      const sc = document.getElementById('v2-detail-scroll');
+      if (sc) sc.scrollTop = 0;
       renderDetailV2Content(post);
-      setTimeout(() => initDetailMiniMap(post), 60);
+      setTimeout(() => {
+        initDetailMiniMap(post);
+        if (focusComposer) {
+          const inp = document.getElementById('input-v2-comment');
+          if (inp) inp.focus();
+        }
+      }, 60);
     }
 
     function initDetailMiniMap(post) {
@@ -1693,18 +1923,25 @@
 
       const stLabel = post.status === 'resolved' ? '해결됨' : (post.status === 'chronic' ? '만성·재발' : '발생 중');
       const stColor = post.status === 'resolved' ? '#16A34A' : (post.status === 'chronic' ? '#1E293B' : '#E11D48');
+      const comments = post.comments || [];
+      const totalReplyCnt = comments.reduce((acc, c) => acc + ((c.replies && c.replies.length) || 0), 0);
+      const totalCmtAll = comments.length + totalReplyCnt;
+
       document.getElementById('v2-origin-card').innerHTML = `
         <div class="v2-origin-head">
           <div class="v2-author-pill">
             <span class="v2-first-tag">최초 제보</span>
             <span>${post.author}</span>
           </div>
-          <span style="font-size:12px; font-weight:800; color:${stColor};">● ${stLabel}</span>
+          <span style="font-size:12.5px; font-weight:700; color:${stColor};">● ${stLabel}</span>
         </div>
         <div class="v2-origin-body">${post.content}</div>
         <div class="v2-origin-foot">
           <span>${post.day} · ${formatKoreanHour(post.hour)} 발생 · ${post.category}</span>
           <span>${relTime(post.timestamp)}</span>
+        </div>
+        <div class="v2-origin-actions">
+          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget(null); document.getElementById('input-v2-comment').focus();">💬 이 제보에 댓글 쓰기</button>
         </div>
       `;
 
@@ -1713,21 +1950,42 @@
       document.getElementById('btn-v2-empathy').classList.toggle('active', Boolean(post.userEmpathized));
       document.getElementById('btn-v2-lawyer').classList.toggle('active', Boolean(post.userLawyerVoted));
 
-      const comments = post.comments || [];
-      document.getElementById('v2-comment-cnt').textContent = comments.length;
+      document.getElementById('v2-comment-cnt').textContent = totalCmtAll;
       const listEl = document.getElementById('v2-comments-list');
       if (!comments.length) {
         listEl.innerHTML = `<div class="v2-empty-comments">아직 등록된 이웃 댓글이 없습니다.<br>아래 입력창에서 첫 번째 증언을 남겨주세요.</div>`;
       } else {
-        listEl.innerHTML = comments.map(c => `
-          <div class="v2-comment-item">
-            <div class="v2-c-meta">
-              <strong>${c.author}</strong>
-              <span>${relTime(c.timestamp)}</span>
+        listEl.innerHTML = comments.map(c => {
+          const reps = c.replies || [];
+          const repHtml = reps.length ? `
+            <div class="v2-replies-list">
+              ${reps.map(r => `
+                <div class="v2-reply-item">
+                  <div class="v2-reply-meta">
+                    <strong>↳ ${r.author}</strong>
+                    <span>${relTime(r.timestamp)}</span>
+                  </div>
+                  <div class="v2-reply-body">${r.text}</div>
+                </div>
+              `).join('')}
             </div>
-            <div class="v2-c-body">${c.text}</div>
-          </div>
-        `).join('');
+          ` : '';
+          const safeAuth = String(c.author || '이웃').replace(/'/g, '');
+          return `
+            <div class="v2-comment-item">
+              <div class="v2-c-meta">
+                <strong>${c.author}</strong>
+                <span>${relTime(c.timestamp)}</span>
+              </div>
+              <div class="v2-c-body">${c.text}</div>
+              <div class="v2-c-actions">
+                <button type="button" class="btn-c-act ${c.likes > 0 ? 'active' : ''}" onclick="likeComment('${post.id}','${c.id}')">👍 공감 ${c.likes || 0}</button>
+                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}')">↳ 답글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
+              </div>
+              ${repHtml}
+            </div>
+          `;
+        }).join('');
       }
     }
 
@@ -1965,6 +2223,18 @@
       showToast('법적 대응(변호사 의뢰) 찬성이 반영되었습니다.');
     };
 
+    window.likeComment = function(postId, commentId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post || !post.comments) return;
+      const c = post.comments.find(x => x.id === commentId);
+      if (!c) return;
+      c.likes = (c.likes || 0) + 1;
+      saveData();
+      renderDetailV2Content(post);
+    };
+
+    document.getElementById('btn-cancel-reply').onclick = () => setReplyTarget(null);
+
     document.getElementById('btn-v2-comment-submit').onclick = () => {
       const post = state.posts.find(p => p.id === state.selectedPostId);
       const inp = document.getElementById('input-v2-comment');
@@ -1972,11 +2242,34 @@
       if (!post || !txt) return;
       if (!post.comments) post.comments = [];
       const cmtActorId = state.user.isMaster ? ('qa-cmt-' + Date.now()) : (state.user.accountId || 'guest-user');
+
+      if (state.replyTarget && state.replyTarget.commentId) {
+        const target = post.comments.find(c => c.id === state.replyTarget.commentId);
+        if (target) {
+          if (!Array.isArray(target.replies)) target.replies = [];
+          target.replies.push({
+            id: 'r-' + Date.now(),
+            author: nextVirtualNick(post.adminDong),
+            actorId: cmtActorId,
+            text: txt,
+            timestamp: Date.now()
+          });
+          inp.value = '';
+          setReplyTarget(null);
+          saveData();
+          renderDetailV2Content(post);
+          showToast('답글이 등록되었습니다.');
+          return;
+        }
+      }
+
       post.comments.push({
         id: 'c-' + Date.now(),
         author: nextVirtualNick(post.adminDong),
         actorId: cmtActorId,
         text: txt,
+        likes: 0,
+        replies: [],
         hour: extractHourFromComment(txt, post.hour),
         timestamp: Date.now()
       });
@@ -1999,19 +2292,22 @@
         const kw = extractAutoPinKeyword(p);
         const who = WHO_LEVELS[p.whoLevel] || WHO_LEVELS[2];
         const shortLoc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr} ${p.floor}층` : p.roadAddr, p.space === 'indoor' ? p.floor : null, p.space);
+        const repCnt = (p.comments || []).reduce((acc, c) => acc + ((c.replies && c.replies.length) || 0), 0);
+        const totalCmt = (p.comments || []).length + repCnt;
         return `<div class="comm-card" onclick="openDetailV2('${p.id}')">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:6px;">
-              <strong style="font-size:15.5px;">${kw}</strong>
+              <strong style="font-size:17px; font-weight:800;">${kw}</strong>
               <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
-              <span style="font-size:13px; font-weight:700; color:var(--text-muted);">${shortLoc}</span>
+              <span style="font-size:13.5px; font-weight:600; color:var(--text-muted);">${shortLoc}</span>
             </div>
-            <span style="font-size:12px; color:var(--text-muted);">${relTime(p.timestamp)}</span>
+            <span style="font-size:12.5px; color:var(--text-muted);">${relTime(p.timestamp)}</span>
           </div>
-          <p style="font-size:14.5px; color:var(--text-sub); line-height:1.45;">${p.content}</p>
-          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:var(--primary);">
-            <span>${p.author}</span>
-            <span>공감 ${p.empathyCount || 0} · 법적대응 ${p.lawyerVotes || 0} · 댓글 ${(p.comments || []).length}</span>
+          <p style="font-size:15.5px; color:var(--text-main); line-height:1.52; font-weight:400;">${p.content}</p>
+          <div style="font-size:13px; color:var(--text-muted);">${p.author} · ${p.day} ${formatKoreanHour(p.hour)}</div>
+          <div class="comm-card-actions">
+            <button type="button" class="btn-inline-act" onclick="event.stopPropagation(); openDetailV2('${p.id}', false);">👍 공감 ${p.empathyCount || 0}</button>
+            <button type="button" class="btn-inline-act primary" onclick="event.stopPropagation(); openDetailV2('${p.id}', true);">💬 댓글·답글 쓰기 (${totalCmt})</button>
           </div>
         </div>`;
       }).join('');
@@ -2087,6 +2383,9 @@
       document.getElementById('input-write-bldg').value = '';
       renderWriteCategories();
       goScreen('screen-write');
+      const ws = document.querySelector('#screen-write .write-scroll');
+      if (ws) ws.scrollTop = 0;
+      requestAnimationFrame(() => { if (ws) ws.scrollTop = 0; });
       resolveCoordToDraft(startLat, startLng, true);
     }
 
