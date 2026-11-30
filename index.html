@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.9.4)</title>
+  <title>53데시벨 (v0.9.5)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1954,6 +1954,79 @@
       accent-color: #1E3A8A;
       flex-shrink: 0;
     }
+
+    /* ==========================================================================
+       [v0.9.5] 십만 단위 주민번호 자리 확보 · 소음공감 스레드 & 즉시 공감 UI
+       ========================================================================== */
+    .sc-author-meta {
+      flex: 1; min-width: 0;
+      font-size: 13px; font-weight: 700; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sc-actions-btns {
+      display: flex; gap: 6px; flex-shrink: 0;
+    }
+    .v2-author-pill {
+      flex: 1; min-width: 0; overflow: hidden;
+    }
+    .v2-author-name {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .v2-c-meta strong, .v2-reply-meta strong {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      margin-right: 8px;
+    }
+    .v2-c-meta span, .v2-reply-meta span {
+      flex-shrink: 0; white-space: nowrap;
+    }
+    .btn-inline-act.emp-active {
+      color: var(--primary) !important;
+      font-weight: 800 !important;
+      background: #EFF6FF;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .comm-meta-line {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 13px; color: var(--text-muted);
+    }
+    .comm-author-txt {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-weight: 700; color: var(--text-sub);
+    }
+    .comm-time-txt {
+      flex-shrink: 0; white-space: nowrap;
+    }
+    .comm-thread-box {
+      margin-top: 2px; padding: 10px 12px; background: #F8FAFC;
+      border: 1px solid #EEF1F4; border-radius: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .comm-thread-item {
+      display: flex; flex-direction: column; gap: 3px;
+      padding-bottom: 8px; border-bottom: 1px solid #EEF1F4;
+    }
+    .comm-thread-item:last-child {
+      padding-bottom: 0; border-bottom: none;
+    }
+    .comm-thread-item.is-sub {
+      padding-left: 12px;
+      border-left: 2px solid #DBEAFE;
+    }
+    .comm-thread-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .comm-thread-meta strong {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 13px; font-weight: 700; color: var(--text-main);
+    }
+    .comm-thread-meta span {
+      flex-shrink: 0; white-space: nowrap;
+    }
+    .comm-thread-body {
+      font-size: 14px; font-weight: 400; color: var(--text-sub); line-height: 1.48; word-break: keep-all;
+    }
   </style>
 </head>
 <body>
@@ -1961,7 +2034,7 @@
     <!-- [화면 0] 휘슬 스타일 4단계 실화면 스플래시 온보딩 -->
     <section class="screen" id="screen-splash">
       <div class="sp-topbar">
-        <span class="sp-ver-pill">v0.9.4</span>
+        <span class="sp-ver-pill">v0.9.5</span>
         <button type="button" class="btn-sp-skip" id="btn-splash-skip">건너뛰기</button>
       </div>
 
@@ -2020,7 +2093,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.9.4</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.9.5</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -2110,7 +2183,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.9.4</span>
+              <span class="ver-mini-tag">v0.9.5</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -2440,7 +2513,7 @@
         <div class="sheet-title-bar">
           <div style="display:flex; align-items:center; gap:8px;">
             <h3>내 계정 · 설정</h3>
-            <span id="btn-ver-secret-tap" style="font-size:11.5px; font-weight:800; color:var(--text-muted); background:#F1F5F9; padding:3px 8px; border-radius:999px; cursor:pointer;">v0.9.4</span>
+            <span id="btn-ver-secret-tap" style="font-size:11.5px; font-weight:800; color:var(--text-muted); background:#F1F5F9; padding:3px 8px; border-radius:999px; cursor:pointer;">v0.9.5</span>
           </div>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
@@ -2471,7 +2544,10 @@
         <div class="qa-secret-box" id="qa-admin-section" hidden>
           <div style="display:flex; align-items:center; justify-content:space-between;">
             <strong style="font-size:13.5px; color:#6D28D9;">🛠️ 마스터 QA 관리자 도구</strong>
-            <span style="font-size:11.5px; font-weight:700; color:#6D28D9;">다음 가상주민 #<span id="qa-seq-cnt">01</span></span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:11.5px; font-weight:700; color:#6D28D9;">다음 가상주민 #<span id="qa-seq-cnt">1</span></span>
+              <button type="button" id="btn-reset-qa-seq" style="font-size:11px; font-weight:800; color:#6D28D9; background:#EDE9FE; padding:2px 7px; border-radius:999px;">1번 초기화</button>
+            </div>
           </div>
           <label class="qa-toggle-row">
             <span>가상 이웃 시뮬레이션 (입력마다 새 주민번호)</span>
@@ -2655,7 +2731,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.9.4';
+    const APP_VERSION = 'v0.9.5';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -3367,15 +3443,70 @@
       } catch (e) {}
     }
 
+    function getTotalCommentCount(post) {
+      if (!post) return 0;
+      const orCnt = Array.isArray(post.originReplies) ? post.originReplies.length : 0;
+      const cmts = Array.isArray(post.comments) ? post.comments : [];
+      const repCnt = cmts.reduce((acc, c) => acc + (Array.isArray(c.replies) ? c.replies.length : 0), 0);
+      return orCnt + cmts.length + repCnt;
+    }
+
+    async function ensureUserResidentSeq(fbUser) {
+      if (!fbUser || !fbUser.uid) return 1;
+      const localKey = '53db_res_seq_' + fbUser.uid;
+      try {
+        const cached = parseInt(localStorage.getItem(localKey) || '0', 10);
+        if (cached > 0) {
+          state.user.residentSeq = cached;
+          return cached;
+        }
+      } catch (e) {}
+
+      if (fbDb) {
+        try {
+          const userRef = fbDb.collection('users').doc(fbUser.uid);
+          const userDoc = await userRef.get();
+          if (userDoc.exists && userDoc.data() && Number(userDoc.data().residentSeq) > 0) {
+            const seq = Number(userDoc.data().residentSeq);
+            state.user.residentSeq = seq;
+            try { localStorage.setItem(localKey, String(seq)); } catch (e) {}
+            return seq;
+          }
+          const counterRef = fbDb.collection('meta').doc('counters');
+          const assigned = await fbDb.runTransaction(async (tx) => {
+            const cDoc = await tx.get(counterRef);
+            const nextSeq = (cDoc.exists && Number(cDoc.data().nextResidentSeq) > 0) ? Number(cDoc.data().nextResidentSeq) : 1;
+            tx.set(counterRef, { nextResidentSeq: nextSeq + 1, updatedAt: Date.now() }, { merge: true });
+            tx.set(userRef, { residentSeq: nextSeq, email: fbUser.email || '', updatedAt: Date.now() }, { merge: true });
+            return nextSeq;
+          });
+          state.user.residentSeq = assigned;
+          try { localStorage.setItem(localKey, String(assigned)); } catch (e) {}
+          return assigned;
+        } catch (e) {
+          console.warn('residentSeq transaction fallback:', e);
+        }
+      }
+
+      const fallbackSeq = Math.max(1, parseInt(localStorage.getItem('53db_local_res_seq') || '1', 10));
+      try {
+        localStorage.setItem('53db_local_res_seq', String(fallbackSeq + 1));
+        localStorage.setItem(localKey, String(fallbackSeq));
+      } catch (e) {}
+      state.user.residentSeq = fallbackSeq;
+      return fallbackSeq;
+    }
+
     function nextVirtualNick(dong) {
       const d = (dong || state.viewportDong || '만수2동').replace(/\s+/g, '');
       if (isMasterVirtualMode()) {
-        const n = state.qaSeq++;
+        const n = Math.max(1, Number(state.qaSeq) || 1);
+        state.qaSeq = n + 1;
         saveData();
-        return `${d} 주민${String(n).padStart(2, '0')}`;
+        return `${d} 주민${n}`;
       }
-      const codeNum = hashUidToTwoDigits(state.user.uid || state.user.email || '01');
-      return `${d} 주민${codeNum}`;
+      const seq = Number(state.user.residentSeq) || 1;
+      return `${d} 주민${seq}`;
     }
 
     function showToast(msg) {
@@ -3711,10 +3842,10 @@
             </div>
             <div class="sc-desc">${p.content}</div>
             <div class="sc-actions">
-              <span style="font-size:13.5px; font-weight:700; color:var(--text-muted); white-space:nowrap;">${p.author} · ${relTime(p.timestamp)}</span>
-              <div style="display:flex; gap:6px;">
-                <span class="btn-card-act ${p.empathyCount > 0 ? 'active' : ''}">공감 ${p.empathyCount || 0}</span>
-                <span class="btn-card-act">댓글 ${(p.comments || []).length}</span>
+              <span class="sc-author-meta">${p.author} · ${relTime(p.timestamp)}</span>
+              <div class="sc-actions-btns">
+                <button type="button" class="btn-card-act ${p.userEmpathized || p.empathyCount > 0 ? 'active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">공감 ${p.empathyCount || 0}</button>
+                <span class="btn-card-act">댓글 ${getTotalCommentCount(p)}</span>
               </div>
             </div>
           </div>
@@ -3884,8 +4015,7 @@
       const stColor = post.status === 'resolved' ? '#16A34A' : (post.status === 'chronic' ? '#1E293B' : '#E11D48');
       const comments = post.comments || [];
       const originReplies = post.originReplies || [];
-      const totalReplyCnt = comments.reduce((acc, c) => acc + ((c.replies && c.replies.length) || 0), 0);
-      const totalCmtAll = comments.length + totalReplyCnt;
+      const totalCmtAll = getTotalCommentCount(post);
       const safeOriginAuth = String(post.author || '제보자').replace(/'/g, '');
       const originRepHtml = originReplies.length ? `
         <div class="v2-origin-replies">
@@ -3905,9 +4035,9 @@
         <div class="v2-origin-head">
           <div class="v2-author-pill">
             <span class="v2-first-tag">최초 제보</span>
-            <span>${post.author}</span>
+            <span class="v2-author-name">${post.author}</span>
           </div>
-          <span style="font-size:12.5px; font-weight:700; color:${stColor};">● ${stLabel}</span>
+          <span style="font-size:12.5px; font-weight:700; color:${stColor}; flex-shrink:0; white-space:nowrap;">● ${stLabel}</span>
         </div>
         <div class="v2-origin-body">${post.content}</div>
         <div class="v2-origin-foot">
@@ -3928,7 +4058,9 @@
       document.getElementById('v2-comment-cnt').textContent = totalCmtAll;
       const listEl = document.getElementById('v2-comments-list');
       if (!comments.length) {
-        listEl.innerHTML = `<div class="v2-empty-comments">아직 등록된 이웃 댓글이 없습니다.<br>아래 입력창에서 첫 번째 댓글을 남겨주세요.</div>`;
+        listEl.innerHTML = originReplies.length
+          ? `<div class="v2-empty-comments">최초 제보에 ${originReplies.length}개의 답글이 달려 있습니다.<br>추가 의견이 있다면 아래 입력창에 남겨주세요.</div>`
+          : `<div class="v2-empty-comments">아직 등록된 이웃 댓글이 없습니다.<br>아래 입력창에서 첫 번째 댓글을 남겨주세요.</div>`;
       } else {
         listEl.innerHTML = comments.map(c => {
           const reps = c.replies || [];
@@ -4080,7 +4212,8 @@
       const dayStr = String(post.day || '');
       const sRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5)); // 반복·만성화 계수 (최대 15점)
 
-      const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, comments.length * 3)); // 이웃 교차검증 (최대 30점)
+      const totalWitnessCmts = getTotalCommentCount(post);
+      const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, totalWitnessCmts * 3)); // 이웃 교차검증 (최대 30점)
 
       const cis = Math.min(100, sPhys + sNight + sRep + sPeer);
       const totalSignals = hourCounts.reduce((a, b) => a + b, 0);
@@ -4226,7 +4359,7 @@
           </div>
           <div class="v2-trust-peer-bar">
             <span>이웃 교차검증 · 참여 ${m.uniqueCnt}명</span>
-            <span style="color:#CBD5E1; font-weight:600;">공감 ${empCount}명 · 댓글 ${comments.length}건</span>
+            <span style="color:#CBD5E1; font-weight:600;">공감 ${empCount}명 · 댓글 ${getTotalCommentCount(post)}건</span>
           </div>
           <div class="v2-trust-foot-meta">
             <span>위치 확인 · ${post.adminDong}</span>
@@ -4272,46 +4405,51 @@
       showToast('소음 상태가 변경되었습니다.');
     };
 
-    document.getElementById('btn-v2-empathy').onclick = () => {
+    window.togglePostEmpathy = function(postId) {
       if (!requireLoginForAction('소음 공감')) return;
-      const post = state.posts.find(p => p.id === state.selectedPostId);
+      const post = state.posts.find(p => p.id === postId);
       if (!post) return;
       if (!Array.isArray(post.empathyRecords)) post.empathyRecords = [];
       if (!Array.isArray(post.empathyHours)) post.empathyHours = [];
 
+      let toastMsg = '';
       if (isMasterVirtualMode()) {
         const qaActor = 'qa-emp-' + Date.now();
         post.empathyRecords.push({ actorId: qaActor, hour: Number(post.hour) });
         post.empathyCount = (post.empathyCount || 0) + 1;
         post.empathyHours.push(Number(post.hour));
         post.userEmpathized = true;
-        saveData();
-        fbSavePost(post);
-        renderDetailV2Content(post);
-        showToast('저도 들었어요! (QA 가상 이웃 공감 누적)');
-        return;
-      }
-
-      const myId = state.user.uid || state.user.accountId;
-      const existIdx = post.empathyRecords.findIndex(r => r.actorId === myId);
-      if (existIdx !== -1) {
-        post.empathyRecords.splice(existIdx, 1);
-        post.empathyCount = Math.max(0, (post.empathyCount || 1) - 1);
-        post.userEmpathized = false;
-        saveData();
-        fbSavePost(post);
-        renderDetailV2Content(post);
-        showToast('공감을 취소했습니다.');
+        toastMsg = '저도 들었어요! (QA 가상 이웃 공감 누적)';
       } else {
-        post.empathyRecords.push({ actorId: myId, hour: Number(post.hour) });
-        post.empathyCount = (post.empathyCount || 0) + 1;
-        post.empathyHours.push(Number(post.hour));
-        post.userEmpathized = true;
-        saveData();
-        fbSavePost(post);
-        renderDetailV2Content(post);
-        showToast('저도 들었어요! 이웃 공감이 반영되었습니다.');
+        const myId = state.user.uid || state.user.accountId;
+        const existIdx = post.empathyRecords.findIndex(r => r.actorId === myId);
+        if (existIdx !== -1) {
+          post.empathyRecords.splice(existIdx, 1);
+          post.empathyCount = Math.max(0, (post.empathyCount || 1) - 1);
+          post.userEmpathized = false;
+          toastMsg = '공감을 취소했습니다.';
+        } else {
+          post.empathyRecords.push({ actorId: myId, hour: Number(post.hour) });
+          post.empathyCount = (post.empathyCount || 0) + 1;
+          post.empathyHours.push(Number(post.hour));
+          post.userEmpathized = true;
+          toastMsg = '저도 들었어요! 이웃 공감이 반영되었습니다.';
+        }
       }
+      saveData();
+      fbSavePost(post);
+      if (currentScreenId === 'screen-detail' && state.selectedPostId === postId) {
+        renderDetailV2Content(post);
+      }
+      if (currentScreenId === 'screen-main') {
+        if (state.activeTab === 'community') renderCommunityFeed();
+        else if (state.activeTab === 'map') renderHome();
+      }
+      showToast(toastMsg);
+    };
+
+    document.getElementById('btn-v2-empathy').onclick = () => {
+      if (state.selectedPostId) togglePostEmpathy(state.selectedPostId);
     };
 
     document.getElementById('btn-v2-lawyer').onclick = () => {
@@ -4451,7 +4589,12 @@
     function renderCommunityFeed() {
       const el = document.getElementById('comm-feed-list');
       const dongTitle = state.viewportDong || '현재 지도';
-      const list = getFilteredPosts().sort((a, b) => ((b.empathyCount || 0) + (b.comments || []).length) - ((a.empathyCount || 0) + (a.comments || []).length));
+      const list = getFilteredPosts().sort((a, b) => {
+        const scoreA = (a.empathyCount || 0) + getTotalCommentCount(a);
+        const scoreB = (b.empathyCount || 0) + getTotalCommentCount(b);
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return (b.timestamp || 0) - (a.timestamp || 0);
+      });
       const scopeBar = `<div style="padding:10px 18px; background:#F8FAFC; border-bottom:1px solid #EEF1F4; display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:var(--text-sub);">
         <span>현재 지도 영역 · <strong style="color:var(--primary);">${dongTitle}</strong></span>
         <span style="color:var(--text-muted);">표시 소음 ${list.length}건</span>
@@ -4464,8 +4607,34 @@
         const kw = extractAutoPinKeyword(p);
         const who = WHO_LEVELS[p.whoLevel] || WHO_LEVELS[2];
         const shortLoc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr}${p.floor ? ' ' + p.floor + '층' : ''}` : p.roadAddr, p.space === 'indoor' ? p.floor : null, p.space);
-        const repCnt = (p.comments || []).reduce((acc, c) => acc + ((c.replies && c.replies.length) || 0), 0);
-        const totalCmt = (p.comments || []).length + repCnt;
+        const totalCmt = getTotalCommentCount(p);
+
+        // 최초 제보 답글 + 이웃 댓글 + 대댓글 스레드 전부 수집해 표시
+        const threadItems = [];
+        (p.originReplies || []).forEach(r => {
+          threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: false });
+        });
+        (p.comments || []).forEach(c => {
+          threadItems.push({ author: c.author, text: c.text, timestamp: c.timestamp, isSub: false });
+          (c.replies || []).forEach(r => {
+            threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: true });
+          });
+        });
+
+        const threadHtml = threadItems.length ? `
+          <div class="comm-thread-box" onclick="event.stopPropagation(); openDetailV2('${p.id}', false);">
+            ${threadItems.map(it => `
+              <div class="comm-thread-item ${it.isSub ? 'is-sub' : ''}">
+                <div class="comm-thread-meta">
+                  <strong>${it.author}</strong>
+                  <span>${relTime(it.timestamp)}</span>
+                </div>
+                <div class="comm-thread-body">${it.text}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
         return `<div class="comm-card" onclick="openDetailV2('${p.id}')">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <div style="display:flex; align-items:center; gap:6px; min-width:0;">
@@ -4473,15 +4642,19 @@
               <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
               <span style="font-size:13.5px; font-weight:600; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${shortLoc}</span>
             </div>
-            <span style="font-size:12.5px; color:var(--text-muted); white-space:nowrap; flex-shrink:0;">${relTime(p.timestamp)}</span>
+            <span class="comm-time-txt" style="font-size:12.5px; color:var(--text-muted);">${relTime(p.timestamp)}</span>
           </div>
           ${p.retainedBy ? `<div class="retained-banner" style="background:var(--lawyer-soft); border-color:var(--lawyer-border); color:var(--lawyer-main);">⚖️ ${p.retainedBy.name} 법률대응 진행 중</div>` : ''}
           <p style="font-size:15.5px; color:var(--text-main); line-height:1.52; font-weight:400;">${p.content}</p>
-          <div style="font-size:13px; color:var(--text-muted);">${p.author} · ${p.day} ${formatKoreanHour(p.hour)}</div>
+          <div class="comm-meta-line">
+            <span class="comm-author-txt">${p.author}</span>
+            <span class="comm-time-txt">${p.day} · ${formatKoreanHour(p.hour)}</span>
+          </div>
           <div class="comm-card-actions">
-            <button type="button" class="btn-inline-act" onclick="event.stopPropagation(); openDetailV2('${p.id}', false);">👍 공감 ${p.empathyCount || 0}</button>
+            <button type="button" class="btn-inline-act ${p.userEmpathized ? 'emp-active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">👍 공감 ${p.empathyCount || 0}</button>
             <button type="button" class="btn-inline-act primary" onclick="event.stopPropagation(); openDetailV2('${p.id}', true);">💬 댓글·답글 쓰기 (${totalCmt})</button>
           </div>
+          ${threadHtml}
         </div>`;
       }).join('');
     }
@@ -5568,6 +5741,9 @@
       fbAuth.onAuthStateChanged(fbUser => {
         const wasAuthScreen = (currentScreenId === 'screen-auth');
         applyFirebaseUserToState(fbUser);
+        if (fbUser) {
+          ensureUserResidentSeq(fbUser);
+        }
         if (fbUser && wasAuthScreen) {
           showToast(`${state.user.email || state.user.nickname}님 환영합니다!`);
           goScreen('screen-main');
@@ -5821,7 +5997,7 @@
         : '로그인하면 소음 제보·공감·댓글·변호사 입점이 가능합니다.';
       document.getElementById('qa-post-cnt').textContent = `${state.posts.length}건`;
       document.getElementById('qa-lawyer-cnt').textContent = `${state.experts.length}명`;
-      document.getElementById('qa-seq-cnt').textContent = String(state.qaSeq).padStart(2, '0');
+      document.getElementById('qa-seq-cnt').textContent = String(state.qaSeq);
       document.getElementById('btn-acc-goto-login').hidden = isLog;
       document.getElementById('acc-logged-btns').hidden = !isLog;
       document.getElementById('qa-admin-section').hidden = !isQa;
@@ -5896,6 +6072,13 @@
       showToast(state.user.qaVirtualMode ? '가상 이웃 시뮬레이션 ON' : '일반 본인 계정 모드 ON');
     };
 
+    document.getElementById('btn-reset-qa-seq').onclick = () => {
+      state.qaSeq = 1;
+      saveData();
+      document.getElementById('qa-seq-cnt').textContent = '1';
+      showToast('가상 주민번호가 1번부터 다시 시작됩니다.');
+    };
+
     document.getElementById('btn-qa-disable').onclick = () => {
       try { sessionStorage.setItem('53db_qa_temp_off', '1'); } catch (e) {}
       const uids = getLocalQaUids().filter(u => u !== state.user.uid);
@@ -5959,6 +6142,9 @@
         if (pSnap) { for (const d of pSnap.docs) await d.ref.delete().catch(() => {}); }
         const lSnap = await fbDb.collection('lawyers').get().catch(() => null);
         if (lSnap) { for (const d of lSnap.docs) await d.ref.delete().catch(() => {}); }
+      }
+      if (fbDb) {
+        await fbDb.collection('meta').doc('counters').set({ nextResidentSeq: 1, updatedAt: Date.now() }, { merge: true }).catch(() => {});
       }
       state.posts = []; state.experts = []; state.qaSeq = 1; state.selectedPostId = null;
       saveData();
