@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.55)</title>
+  <title>53데시벨 (v0.4.56)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -188,11 +188,13 @@
     .bottom-tab-bar {
       height: calc(60px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
       background: #FFF; border-top: 1px solid var(--border-line);
-      display: grid; grid-template-columns: repeat(3, 1fr); flex-shrink: 0; z-index: 40;
+      display: grid; grid-template-columns: repeat(5, 1fr); flex-shrink: 0; z-index: 40;
     }
-    .btn-nav-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
+    .btn-nav-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-muted); font-size: 11.5px; font-weight: 700; letter-spacing: -0.02em; }
     .btn-nav-tab.active { color: var(--primary); font-weight: 900; }
     .btn-nav-tab svg { width: 20px; height: 20px; }
+    .btn-nav-tab.tab-placeholder { color: #B0B8C1; font-weight: 600; }
+    .btn-nav-tab.tab-placeholder svg { stroke: #CBD5E1; }
 
     /* 지도 화면 */
     .map-container { position: relative; height: 56%; width: 100%; flex-shrink: 0; background: #E2E8F0; overflow: hidden; touch-action: none; }
@@ -1045,13 +1047,13 @@
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.55 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.56 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.55</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.56</span>
       </div>
 
       <div class="auth-hero">
@@ -1119,7 +1121,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.55</span>
+              <span class="ver-mini-tag">v0.4.56</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1130,7 +1132,7 @@
       <!-- 탭 2: 커뮤니티 -->
       <div class="tab-view" id="tab-view-community" hidden>
         <header class="flat-topbar">
-          <h2 style="font-size:17.5px; font-weight:900;">이웃 공감 · 분노 피드</h2>
+          <h2 style="font-size:18px; font-weight:800; letter-spacing:-0.02em;">소음공감</h2>
           <button type="button" class="btn-header-write" id="btn-comm-write">+ 소음 제보</button>
         </header>
         <div class="tab-scroll" id="comm-feed-list"></div>
@@ -1173,11 +1175,19 @@
         </button>
         <button type="button" class="btn-nav-tab" data-tab="community">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>공감피드</span>
+          <span>소음공감</span>
         </button>
         <button type="button" class="btn-nav-tab" data-tab="legal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M8 21h8"/></svg>
           <span>변호사</span>
+        </button>
+        <button type="button" class="btn-nav-tab tab-placeholder" data-placeholder="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="8"/></svg>
+          <span>준비중</span>
+        </button>
+        <button type="button" class="btn-nav-tab tab-placeholder" data-placeholder="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="8"/></svg>
+          <span>준비중</span>
         </button>
       </nav>
     </section>
@@ -1385,11 +1395,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.55)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.56)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.55</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.56</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1501,7 +1511,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.55';
+    const APP_VERSION = 'v0.4.56';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -3190,7 +3200,12 @@
       goScreen('screen-main');
     };
 
-    document.querySelectorAll('.btn-nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll('.btn-nav-tab').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.tab) switchTab(b.dataset.tab);
+        else showToast('새로운 서비스가 곧 추가될 예정입니다.');
+      };
+    });
     document.querySelectorAll('#map-filter-strip .btn-map-chip').forEach(b => {
       b.onclick = () => {
         state.mapFilter = b.dataset.mflt;
