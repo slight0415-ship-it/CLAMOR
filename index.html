@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.62)</title>
+  <title>53데시벨 (v0.4.63)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1281,13 +1281,13 @@
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.62 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.63 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.62</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.63</span>
       </div>
 
       <div class="auth-hero">
@@ -1355,7 +1355,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.62</span>
+              <span class="ver-mini-tag">v0.4.63</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1630,11 +1630,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.62)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.63)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.62</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.63</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1674,10 +1674,10 @@
       </header>
       <div class="lmap-bar">
         <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
-          <span style="font-size:12.5px; font-weight:700; color:var(--text-muted); white-space:nowrap;">로그인 변호사</span>
           <select id="select-active-lawyer" style="flex:1; min-width:0; height:34px; border-radius:8px; border:1px solid var(--border-strong); padding:0 8px; font-size:13.5px; font-weight:700; background:#FFF;"></select>
         </div>
-        <button type="button" class="btn-outline" id="btn-lmap-fit-district" style="height:32px; font-size:12px; color:#7C3AED; border-color:#DDD6FE;">구 전체보기</button>
+        <button type="button" class="btn-outline" id="btn-lmap-center-hall" style="height:32px; padding:0 9px; font-size:12px; color:#7C3AED; border-color:#DDD6FE;">청사 중심</button>
+        <button type="button" class="btn-outline" id="btn-lmap-fit-all" style="height:32px; padding:0 9px; font-size:12px; background:#F5F3FF; color:#7C3AED; border-color:#DDD6FE;">전체 핀</button>
       </div>
       <div class="lmap-area">
         <div id="lawyer-kakao-map"></div>
@@ -1693,11 +1693,11 @@
       </div>
       <div class="lmap-bottom-sheet">
         <div class="lmap-sheet-head">
-          <div style="display:flex; align-items:center; gap:6px;">
-            <strong id="lmap-sheet-title" style="font-size:15.5px; font-weight:800; color:var(--text-main);">남동구 선별 소음</strong>
+          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <strong id="lmap-sheet-title" style="font-size:15px; font-weight:800; color:var(--text-main); white-space:nowrap;">화면 내 선별 소음</strong>
             <span class="spot-count-pill" id="lmap-case-indicator" style="background:#F3E8FF !important; color:#7C3AED !important;">0 / 0</span>
           </div>
-          <span style="font-size:11.5px; font-weight:600; color:var(--text-muted);">충족률 50% 미만 제외</span>
+          <span id="lmap-total-scope-badge" style="font-size:12px; font-weight:700; color:#7C3AED; white-space:nowrap;">관할 전체 0건</span>
         </div>
         <div class="lmap-carousel-wrap" id="lmap-case-panel"></div>
       </div>
@@ -1721,10 +1721,10 @@
         <div class="flat-input-box"><input type="text" id="input-join-firm" placeholder="소속 법무법인 또는 법률사무소 (선택 · 개인 개업 시 비워두기)"></div>
         <div class="flat-input-box"><input type="text" id="input-join-bizno" inputmode="numeric" maxlength="12" placeholder="사업자등록번호 (예: 123-45-67890)"></div>
         <div style="display:flex; flex-direction:column; gap:5px;">
-          <label style="font-size:12.5px; font-weight:800; color:var(--primary);">주 활동지역 (1순위 · 구/군 단위)</label>
+          <label style="font-size:12.5px; font-weight:800; color:var(--primary);">주 활동지역 (1순위 · 시/구/군 단위)</label>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <select id="select-join-region" style="height:42px; border-radius:10px; border:1px solid var(--border-strong); padding:0 10px; font-size:14.5px; font-weight:700; background:#FFF;"></select>
-            <div class="flat-input-box" style="height:42px;"><input type="text" id="input-join-district" value="남동구" placeholder="주 활동 구/군 (예: 남동구)"></div>
+            <div class="flat-input-box" style="height:42px;"><input type="text" id="input-join-district" value="" placeholder="예: 남동구, 미추홀구, 시흥시"></div>
           </div>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#F8FAFC; border:1px dashed var(--border-strong); border-radius:10px;">
@@ -1766,7 +1766,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.62';
+    const APP_VERSION = 'v0.4.63';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1779,7 +1779,8 @@
       QA_SEQ: '53db_v2_qa_seq',
       SESSION: '53db_v2_session',
       LAST_GPS: '53db_v2_last_gps',
-      WIPE_FLAG: '53db_wiped_v0448'
+      WIPE_FLAG: '53db_wiped_v0448',
+      LAWYER_WIPE_FLAG: '53db_lawyers_wiped_v0463'
     };
 
     /* [v0.4.46] 이전 버전 잔여 데이터 1회 완전 초기화 */
@@ -1789,6 +1790,17 @@
         localStorage.removeItem(STORAGE_KEYS.QA_SEQ);
         localStorage.removeItem(STORAGE_KEYS.LAST_GPS);
         localStorage.setItem(STORAGE_KEYS.WIPE_FLAG, '1');
+      }
+      /* [v0.4.63] 기존 가짜/테스트 변호사 데이터 완전 초기화 (소음 제보 데이터는 유지) */
+      if (!localStorage.getItem(STORAGE_KEYS.LAWYER_WIPE_FLAG)) {
+        localStorage.removeItem(STORAGE_KEYS.EXPERTS);
+        localStorage.removeItem('53db_v2_logged_lawyer');
+        const savedPosts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
+        if (Array.isArray(savedPosts) && savedPosts.length) {
+          savedPosts.forEach(p => { if (p && p.retainedBy) delete p.retainedBy; });
+          localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(savedPosts));
+        }
+        localStorage.setItem(STORAGE_KEYS.LAWYER_WIPE_FLAG, '1');
       }
     } catch (e) {}
 
@@ -2071,7 +2083,7 @@
       detailMiniMap: null,
       detailMiniOverlay: null,
       pickerMap: null,
-      draftLoc: { lat: 37.4585, lng: 126.7302, roadAddr: '', jibunAddr: '', bldgName: '', adminDong: '만수2동', bun: '', ji: '' },
+      draftLoc: { lat: 37.4585, lng: 126.7302, roadAddr: '', jibunAddr: '', bldgName: '', sigungu: '남동구', adminDong: '만수2동', bun: '', ji: '' },
       writeDraft: { space: 'indoor', category: '발망치·뛰는소리', group: 'indoor', day: '오늘', hour: new Date().getHours(), whoLevel: 2 },
       joinRole: '변호사'
     };
@@ -3219,6 +3231,7 @@
         if (mySeq !== geocodeReqSeq) return;
         if (st === kakao.maps.services.Status.OK && res.length) {
           const h = res.find(r => r.region_type === 'H') || res[0];
+          state.draftLoc.sigungu = h.region_2depth_name || '';
           state.draftLoc.adminDong = h.region_3depth_name || '내 동네';
         }
       });
@@ -3325,6 +3338,7 @@
         group: state.writeDraft.group,
         lat: Number(state.draftLoc.lat),
         lng: Number(state.draftLoc.lng),
+        sigungu: state.draftLoc.sigungu || '',
         adminDong: dong,
         roadAddr: state.draftLoc.roadAddr || dong,
         jibunAddr: state.draftLoc.jibunAddr || '',
@@ -3439,31 +3453,21 @@
       document.getElementById('modal-112').hidden = false;
     }
 
-    const DEFAULT_LAWYERS = [
-      {
-        id: 'law-1', name: '김도현', firm: '법무법인 평온', bizNo: '131-86-49201',
-        region: '인천광역시', district: '남동구', lat: 37.4472, lng: 126.7315, photo: '',
-        bio: '공동주택 층간소음 분쟁·손해배상 청구 실무 9년. 객관적 소음 데이터를 기반으로 재판 전 내용증명 및 원인세대 합의를 이끌어냅니다.'
-      },
-      {
-        id: 'law-2', name: '박서연', firm: '', bizNo: '214-19-88342',
-        region: '인천광역시', district: '남동구', lat: 37.4472, lng: 126.7315, photo: '',
-        bio: '신진 개인 개업 변호사입니다. 경력은 짧지만 밤잠 못 이루는 이웃들의 고통에 끝까지 동행하며 꼼꼼하고 집요하게 법적 절차를 대리하겠습니다.'
-      }
-    ];
+    /* [v0.4.63] 기본 가짜 변호사 데이터 완전 삭제 (직접 입점 테스트용) */
+    const DEFAULT_LAWYERS = [];
 
     const EASY_PRECEDENTS = [
       {
         id: 'prec-1',
         cat: '층간소음 · 발망치·물건충격음',
         title: '밤낮없는 윗집 쿵쿵 소리, 법원이 위자료 배상과 소음 금지를 명령한 사례',
-        summary: '윗집의 반복적인 발망치와 둔탁한 충격음으로 수면장애를 겪던 아랫집이 소음 일지와 이웃 증언을 모아 법적 대응에 나섰고, 법원이 정신적 손해배상을 인정했습니다.',
+        summary: '윗집의 반복적인 발망치와 둔탁한 충격음으로 수면장애를 겪던 아랫집이 소음 일지와 이웃 의견을 모아 법적 대응에 나섰고, 법원이 정신적 손해배상을 인정했습니다.',
         court: '서울중앙지방법원 · 손해배상 및 소음금지 인정',
         detail: [
           '📌 사건 상황: 아랫집 피해 주민이 수개월간 심야·새벽 시간대 반복되는 발망치와 무거운 물건 떨어지는 소리로 극심한 스트레스를 겪었습니다.',
-          '📌 핵심 증거: 관리사무소 민원만으로는 해결되지 않아, 시간대별 발생 기록과 인접 이웃들의 동일 시간대 증언을 체계적으로 축적해 제출했습니다.',
+          '📌 핵심 증거: 관리사무소 민원만으로는 해결되지 않아, 시간대별 발생 기록과 인접 이웃들의 동일 시간대 기록을 체계적으로 축적해 제출했습니다.',
           '📌 법원 판단: 사회 통념상 참을 수 있는 한도(수인한도)를 넘는 반복 소음은 명백한 불법행위라며, 소음유발세대에 위자료 지급과 야간 일정 데시벨 초과 금지 의무를 부과했습니다.',
-          '💡 53데시벨 시사점: 혼자 항의하면 다툼으로 끝나지만, 시간대 패턴 데이터와 이웃 증언이 모이면 법적 압박이 실제 배상과 합의로 이어집니다.'
+          '💡 53데시벨 시사점: 혼자 항의하면 다툼으로 끝나지만, 시간대 패턴 데이터와 이웃 참여가 모이면 법적 압박이 실제 배상과 합의로 이어집니다.'
         ]
       },
       {
@@ -3474,19 +3478,19 @@
         court: '인천지방법원 · 반려동물 소음 손해배상 인정',
         detail: [
           '📌 사건 상황: 빌라 및 아파트 단지 내에서 견주가 외출하거나 부재중일 때마다 반려견이 수 시간씩 짖어 인접 세대 주민들이 수면을 취하지 못했습니다.',
-          '📌 핵심 증거: 단발성 신고가 아니라 며칠·수주에 걸쳐 반복된 시각 기록과 같은 층·아래층 이웃 다수의 공통 증언이 결정적 역할을 했습니다.',
+          '📌 핵심 증거: 단발성 신고가 아니라 며칠·수주에 걸쳐 반복된 시각 기록과 같은 층·아래층 이웃 다수의 공통 기록이 결정적 역할을 했습니다.',
           '📌 법원 판단: 반려동물 점유자는 타인에게 피해를 주지 않도록 관리할 법적 의무가 있으며, 이를 방치해 이웃의 평온한 주거권을 침해한 경우 손해배상 책임이 성립한다고 보았습니다.',
-          '💡 53데시벨 시사점: 다수 피해 이웃의 증언과 법적 대응 찬성이 모이면 소송 전 단계(내용증명)에서 방음 조치나 합의로 빠르게 해결되는 경우가 많습니다.'
+          '💡 53데시벨 시사점: 다수 피해 이웃의 참여와 법적 대응 찬성이 모이면 소송 전 단계(내용증명)에서 방음 조치나 합의로 빠르게 해결되는 경우가 많습니다.'
         ]
       }
     ];
 
     state.legalSubTab = 'lawyers';
-    state.activeLawyerId = localStorage.getItem('53db_v2_logged_lawyer') || 'law-1';
+    state.activeLawyerId = localStorage.getItem('53db_v2_logged_lawyer') || '';
     state.loggedInLawyerId = localStorage.getItem('53db_v2_logged_lawyer') || '';
     state.lawyerMap = null;
     state.lawyerOverlays = [];
-    state.lawyerDistrictCenter = null;
+    state.lawyerHallCenter = null;
     state.lawyerSelectedPostId = null;
     state.joinPhotoData = '';
 
@@ -3499,9 +3503,9 @@
           firm: ex.firm || '',
           bizNo: ex.bizNo || '',
           region: ex.region || '인천광역시',
-          district: ex.district || '남동구',
-          lat: ex.lat || 37.4472,
-          lng: ex.lng || 126.7315,
+          district: ex.district || '',
+          lat: ex.lat || null,
+          lng: ex.lng || null,
           photo: ex.photo || '',
           bio: ex.desc || '소음 피해 이웃과 끝까지 함께하며 법적 해결을 이끌어내겠습니다.'
         }));
@@ -3516,6 +3520,17 @@
     function renderExpertsList() {
       const el = document.getElementById('registered-experts-list');
       const lawyers = getAllLawyers();
+      if (!lawyers.length) {
+        el.innerHTML = `
+          <div style="padding:52px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
+            <div style="font-size:16px; font-weight:800; color:var(--text-main);">아직 입점한 변호사가 없습니다</div>
+            <div style="font-size:14px; color:var(--text-muted); line-height:1.55;">우측 상단 <strong>[+ 입점]</strong> 버튼으로<br>주 활동지역(시/구/군)을 입력해 입점해 보세요.</div>
+            <button type="button" class="btn-primary" style="width:auto; padding:0 22px; height:42px; min-height:42px; font-size:14.5px; background:#7C3AED;" onclick="document.getElementById('btn-legal-expert-join').click()">+ 변호사 입점 등록하기</button>
+          </div>
+        `;
+        return;
+      }
+
       el.innerHTML = lawyers.map(l => {
         const activePost = state.posts.find(p => p.retainedBy && p.retainedBy.id === l.id);
         const firmText = l.firm ? `(${l.firm})` : '';
@@ -3584,31 +3599,96 @@
     };
 
     /* ========================================================================
-       [v0.4.62] 변호사 전용 맵: 주 활동지역('구') 전체 뷰 + 임계치 충족률 필터 + 하단 카드 캐러셀
+       [v0.4.63] 변호사 전용 맵 3원칙:
+       1) 초기 진입 시 주 활동지역 청사(구청/시청/군청) 정중앙 + 일정 축척(레벨 6)
+       2) 지도를 어디로 옮겨도 '해당 변호사의 관할 시/구/군' 소속 선별 소음 핀만 노출 (타 지역 차단)
+       3) 하단 소음카드는 '현재 지도 화면(Viewport)에 보이는 관할 핀'만 표시 + 관할 전체 건수 동시 안내
        ======================================================================== */
-    function getLawyerEligibleCases(curLawyer) {
-      const distName = (curLawyer && curLawyer.district) ? curLawyer.district.trim() : '';
-      const distLat = state.lawyerDistrictCenter ? state.lawyerDistrictCenter.lat : (curLawyer?.lat || 37.4472);
-      const distLng = state.lawyerDistrictCenter ? state.lawyerDistrictCenter.lng : (curLawyer?.lng || 126.7315);
+    function normalizeDistrictToken(d) {
+      return String(d || '').trim().replace(/\s+/g, '');
+    }
 
+    function getHallLabel(district) {
+      const d = normalizeDistrictToken(district);
+      if (!d) return '청사 중심';
+      if (d.endsWith('청')) return `${d} 중심`;
+      if (d.endsWith('구')) return '구청 중심';
+      if (d.endsWith('시')) return '시청 중심';
+      if (d.endsWith('군')) return '군청 중심';
+      return '청사 중심';
+    }
+
+    function buildHallSearchQuery(region, district) {
+      const rShort = String(region || '').replace(/광역시|특별시|특별자치시|특별자치도|도/g, '').trim();
+      const d = normalizeDistrictToken(district);
+      if (!d) return `${rShort}청`;
+      const hall = d.endsWith('청') ? d : `${d}청`;
+      return `${rShort} ${hall}`.trim();
+    }
+
+    /* 기존 저장 소음 중 sigungu(시/구/군) 필드가 비어 있는 항목은 좌표로 자동 보강 */
+    function ensurePostsSigungu(onUpdated) {
+      if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services) return;
+      const missing = state.posts.filter(p => !p.sigungu && p.lat && p.lng);
+      if (!missing.length) return;
+      const geocoder = new kakao.maps.services.Geocoder();
+      let remain = missing.length;
+      let changed = false;
+      missing.forEach(post => {
+        geocoder.coord2RegionCode(Number(post.lng), Number(post.lat), (res, st) => {
+          if (st === kakao.maps.services.Status.OK && res.length) {
+            const h = res.find(r => r.region_type === 'H') || res[0];
+            if (h && h.region_2depth_name) {
+              post.sigungu = h.region_2depth_name;
+              changed = true;
+            }
+          }
+          remain--;
+          if (remain === 0 && changed) {
+            saveData();
+            if (onUpdated) onUpdated();
+          }
+        });
+      });
+    }
+
+    /* 관할 시/구/군 소속 여부 엄격 판별 (인접 구/시 혼입 원천 차단) */
+    function isPostInLawyerDistrict(post, curLawyer) {
+      if (!curLawyer || !curLawyer.district) return true;
+      const target = normalizeDistrictToken(curLawyer.district).replace(/청$/, '');
+      if (!target) return true;
+
+      // 1) sigungu(2depth 행정구역)가 있으면 정확 일치(또는 포함, 예: '수원시 영통구' vs '영통구') 판정
+      if (post.sigungu) {
+        const sg = normalizeDistrictToken(post.sigungu);
+        return sg === target || sg.includes(target) || target.includes(sg);
+      }
+
+      // 2) 도로명/지번 주소에 시/구/군 토큰 포함 여부 판정
+      const addrStr = `${post.roadAddr || ''} ${post.jibunAddr || ''}`.replace(/\s+/g, '');
+      if (addrStr.includes(target)) return true;
+
+      // 3) 주소 문자열에 다른 시/구/군이 명시되어 있으면 확실히 타 지역
+      const otherDistMatch = `${post.roadAddr || ''} ${post.jibunAddr || ''}`.match(/([가-힣]{2,5}(?:구|시|군))/g);
+      if (otherDistMatch && otherDistMatch.length) {
+        const filtered = otherDistMatch.filter(tok => !/특별시|광역시|특별자치시|도$/.test(tok));
+        if (filtered.length) return filtered.some(tok => tok === target || tok.includes(target));
+      }
+
+      return false;
+    }
+
+    /* 관할 전체 선별 소음 (충족률 50% 이상 또는 반응 2건 이상 / 임계치 달성 / 수임 완료) */
+    function getLawyerDistrictCases(curLawyer) {
       return state.posts
         .map(p => ({ post: p, m: computePostMetrics(p) }))
         .filter(({ post, m }) => {
-          // 1) 주 활동지역(구/군) 소속 확인
-          if (distName) {
-            const addrFull = `${post.roadAddr || ''} ${post.jibunAddr || ''} ${post.adminDong || ''}`;
-            const inText = addrFull.includes(distName);
-            const inRadius = calcDistSq(distLat, distLng, post.lat, post.lng) <= (6.5 * 6.5);
-            if (!inText && !inRadius) return false;
-          }
-          // 2) 임계치 도달/수임 완료 OR 아직 임계치 부족하지만 충족되어가는 사건(충족률 50% 이상 또는 반응 2건 이상)만 노출
-          //    임계치가 아예 부족한 초기 단발성(1세대 단독) 사건은 제외
+          if (!isPostInLawyerDistrict(post, curLawyer)) return false;
           const fillRatio = m.participatingHouseholds / Math.max(1, m.threshold);
           const isApproaching = fillRatio >= 0.5 || m.totalSignals >= 2;
           return Boolean(post.retainedBy) || m.isLawyerReady || m.isThresholdMet || isApproaching;
         })
         .sort((a, b) => {
-          // 정렬: 수임 가능(임계치+90% 달성) -> 임계치 충족 진행 중 -> 수임 완료 순
           const score = (item) => {
             if (item.m.isLawyerReady && !item.post.retainedBy) return 300 + item.m.cis;
             if (!item.post.retainedBy) return 200 + Math.round((item.m.participatingHouseholds / item.m.threshold) * 50) + item.m.cis;
@@ -3618,13 +3698,31 @@
         });
     }
 
+    /* 현재 변호사 전용 맵 화면(Viewport Bounds) 안에 실제로 보이는 관할 소음만 추출 */
+    function getLawyerVisibleCases(curLawyer, allDistrictCases) {
+      if (!state.lawyerMap || typeof kakao === 'undefined') return allDistrictCases;
+      const box = document.getElementById('lawyer-kakao-map');
+      if (!box || box.offsetWidth === 0) return allDistrictCases;
+      const bounds = state.lawyerMap.getBounds();
+      if (!bounds) return allDistrictCases;
+      return allDistrictCases.filter(({ post }) =>
+        bounds.contain(new kakao.maps.LatLng(Number(post.lat), Number(post.lng)))
+      );
+    }
+
     function openLawyerMapScreen(lawyerId = null) {
       const lawyers = getAllLawyers();
+      if (!lawyers.length) {
+        showToast('먼저 변호사 입점을 등록해 주세요.');
+        document.getElementById('btn-legal-expert-join').click();
+        return;
+      }
+
       if (lawyerId && lawyers.some(l => l.id === lawyerId)) {
         state.activeLawyerId = lawyerId;
       } else if (state.loggedInLawyerId && lawyers.some(l => l.id === state.loggedInLawyerId)) {
         state.activeLawyerId = state.loggedInLawyerId;
-      } else if (!lawyers.some(l => l.id === state.activeLawyerId) && lawyers.length) {
+      } else if (!lawyers.some(l => l.id === state.activeLawyerId)) {
         state.activeLawyerId = lawyers[0].id;
       }
 
@@ -3634,59 +3732,97 @@
       setTimeout(() => initLawyerMapForSelected(), 60);
     }
 
-    function fitLawyerMapToDistrict(curLawyer, cases) {
+    function moveLawyerMapToHall(curLawyer) {
       if (!state.lawyerMap || typeof kakao === 'undefined') return;
-      const dCenter = state.lawyerDistrictCenter
-        ? new kakao.maps.LatLng(state.lawyerDistrictCenter.lat, state.lawyerDistrictCenter.lng)
+      const center = state.lawyerHallCenter
+        ? new kakao.maps.LatLng(state.lawyerHallCenter.lat, state.lawyerHallCenter.lng)
         : new kakao.maps.LatLng(curLawyer?.lat || 37.4472, curLawyer?.lng || 126.7315);
+      // 청사 정중앙 + 일정 축척(레벨 6) 고정
+      state.lawyerMap.setLevel(6);
+      state.lawyerMap.setCenter(center);
+    }
 
-      // 주 활동지역 '구' 전체가 한눈에 보이도록 레벨 7(약 10km 반경) 기본 적용
-      state.lawyerMap.setLevel(7);
-      state.lawyerMap.setCenter(dCenter);
+    function fitLawyerMapToAllCases(curLawyer) {
+      if (!state.lawyerMap || typeof kakao === 'undefined') return;
+      const allCases = getLawyerDistrictCases(curLawyer);
+      if (!allCases.length) {
+        moveLawyerMapToHall(curLawyer);
+        showToast(`${curLawyer ? curLawyer.district : '관할'} 내 선별 소음이 없습니다.`);
+        return;
+      }
+      if (allCases.length === 1) {
+        state.lawyerMap.setLevel(5);
+        state.lawyerMap.setCenter(new kakao.maps.LatLng(allCases[0].post.lat, allCases[0].post.lng));
+      } else {
+        const b = new kakao.maps.LatLngBounds();
+        allCases.forEach(({ post }) => b.extend(new kakao.maps.LatLng(Number(post.lat), Number(post.lng))));
+        state.lawyerMap.setBounds(b, 48, 36, 48, 36);
+      }
+      setTimeout(() => syncLawyerMapAndCards(), 140);
+    }
+
+    function syncLawyerMapAndCards() {
+      renderLawyerMapPins();
+      renderLawyerCaseCarousel();
     }
 
     function initLawyerMapForSelected() {
       const lawyers = getAllLawyers();
       const curLawyer = lawyers.find(l => l.id === state.activeLawyerId) || lawyers[0];
-      const areaQuery = curLawyer ? `${curLawyer.region} ${curLawyer.district}` : '인천광역시 남동구';
-      const areaShort = curLawyer ? `${curLawyer.region.replace(/광역시|특별시|특별자치시|특별자치도|도/g, '')} ${curLawyer.district}` : '인천 남동구';
+      if (!curLawyer) return;
+
+      const areaShort = `${curLawyer.region.replace(/광역시|특별시|특별자치시|특별자치도|도/g, '')} ${curLawyer.district}`.trim();
       document.getElementById('lmap-region-badge').textContent = `주 활동: ${areaShort}`;
-      document.getElementById('lmap-sheet-title').textContent = `${curLawyer ? curLawyer.district : '관할'} 선별 소음`;
+      document.getElementById('btn-lmap-center-hall').textContent = getHallLabel(curLawyer.district);
+      document.getElementById('lmap-sheet-title').textContent = `화면 내 ${curLawyer.district} 소음`;
 
       if (typeof kakao === 'undefined' || !kakao.maps) return;
       kakao.maps.load(() => {
+        ensurePostsSigungu(() => syncLawyerMapAndCards());
+
         const box = document.getElementById('lawyer-kakao-map');
-        const initPos = new kakao.maps.LatLng(curLawyer?.lat || 37.4472, curLawyer?.lng || 126.7315);
+        const fallbackPos = new kakao.maps.LatLng(curLawyer.lat || 37.4472, curLawyer.lng || 126.7315);
         if (!state.lawyerMap) {
-          state.lawyerMap = new kakao.maps.Map(box, { center: initPos, level: 7 });
-          kakao.maps.event.addListener(state.lawyerMap, 'zoom_changed', () => renderLawyerMapPins());
+          state.lawyerMap = new kakao.maps.Map(box, { center: fallbackPos, level: 6 });
+          kakao.maps.event.addListener(state.lawyerMap, 'zoom_changed', () => {
+            const b = document.getElementById('lawyer-kakao-map');
+            if (!b || b.offsetWidth === 0 || document.getElementById('screen-lawyer-map').hidden) return;
+            renderLawyerMapPins();
+          });
+          kakao.maps.event.addListener(state.lawyerMap, 'idle', () => {
+            const b = document.getElementById('lawyer-kakao-map');
+            if (!b || b.offsetWidth === 0 || document.getElementById('screen-lawyer-map').hidden) return;
+            syncLawyerMapAndCards();
+          });
         } else {
           state.lawyerMap.relayout();
         }
 
-        const applyDistrictView = (lat, lng) => {
-          state.lawyerDistrictCenter = { lat, lng };
-          const cases = getLawyerEligibleCases(curLawyer);
-          if (cases.length && (!state.lawyerSelectedPostId || !cases.some(x => x.post.id === state.lawyerSelectedPostId))) {
-            state.lawyerSelectedPostId = cases[0].post.id;
-          } else if (!cases.length) {
-            state.lawyerSelectedPostId = null;
-          }
-          fitLawyerMapToDistrict(curLawyer, cases);
-          renderLawyerMapPins();
-          renderLawyerCaseCarousel();
+        const applyHallCenter = (lat, lng) => {
+          state.lawyerHallCenter = { lat, lng };
+          state.lawyerSelectedPostId = null;
+          moveLawyerMapToHall(curLawyer);
+          setTimeout(() => syncLawyerMapAndCards(), 140);
         };
 
+        const hallQuery = buildHallSearchQuery(curLawyer.region, curLawyer.district);
+        const targetHallName = normalizeDistrictToken(curLawyer.district).replace(/청$/, '') + '청';
+
         if (kakao.maps.services) {
-          new kakao.maps.services.Places().keywordSearch(areaQuery, (data, st) => {
-            if (st === kakao.maps.services.Status.OK && data[0]) {
-              applyDistrictView(Number(data[0].y), Number(data[0].x));
+          new kakao.maps.services.Places().keywordSearch(hallQuery, (data, st) => {
+            if (st === kakao.maps.services.Status.OK && data.length) {
+              // 정확히 '남동구청', '미추홀구청', '시흥시청' 같은 본청사 우선 선택
+              const exact = data.find(d =>
+                d.place_name.replace(/\s+/g, '') === targetHallName ||
+                (d.place_name.includes(targetHallName) && !/역|주차장|보건소|의회|별관|민원|출장소/.test(d.place_name))
+              ) || data.find(d => d.place_name.includes(targetHallName)) || data[0];
+              applyHallCenter(Number(exact.y), Number(exact.x));
             } else {
-              applyDistrictView(curLawyer?.lat || 37.4472, curLawyer?.lng || 126.7315);
+              applyHallCenter(curLawyer.lat || 37.4472, curLawyer.lng || 126.7315);
             }
           });
         } else {
-          applyDistrictView(curLawyer?.lat || 37.4472, curLawyer?.lng || 126.7315);
+          applyHallCenter(curLawyer.lat || 37.4472, curLawyer.lng || 126.7315);
         }
       });
     }
@@ -3700,13 +3836,15 @@
 
       const lawyers = getAllLawyers();
       const curLawyer = lawyers.find(l => l.id === state.activeLawyerId) || lawyers[0];
-      const cases = getLawyerEligibleCases(curLawyer);
+      if (!curLawyer) return;
+
+      // 관할 행정구역 소속 선별 소음만 핀 표시 (경기도/인접구 등 타 지역 핀 완전 배제)
+      const allDistrictCases = getLawyerDistrictCases(curLawyer);
       const lv = state.lawyerMap.getLevel();
-      // 구 전체 보기(레벨 7)에서도 핀과 라벨이 선명하게 보이도록 최소 크기 보장
       const baseSz = getPinSizeByLevel(lv);
       const sz = lv >= 6 ? { w: 12, h: 15, font: 10.5, hideLabel: false } : baseSz;
 
-      cases.forEach(({ post, m }, idx) => {
+      allDistrictCases.forEach(({ post, m }, idx) => {
         const kw = extractAutoPinKeyword(post);
         const isRetained = Boolean(post.retainedBy);
         const isReady = m.isLawyerReady;
@@ -3746,26 +3884,41 @@
     function renderLawyerCaseCarousel() {
       const panel = document.getElementById('lmap-case-panel');
       const indEl = document.getElementById('lmap-case-indicator');
+      const scopeEl = document.getElementById('lmap-total-scope-badge');
       const lawyers = getAllLawyers();
       const curLawyer = lawyers.find(l => l.id === state.activeLawyerId) || lawyers[0];
-      const cases = getLawyerEligibleCases(curLawyer);
+      if (!curLawyer) return;
 
-      if (!cases.length) {
+      const allDistrictCases = getLawyerDistrictCases(curLawyer);
+      const visibleCases = getLawyerVisibleCases(curLawyer, allDistrictCases);
+      scopeEl.textContent = `${curLawyer.district} 전체 ${allDistrictCases.length}건`;
+
+      if (!visibleCases.length) {
         indEl.textContent = '0 / 0';
-        panel.innerHTML = `<div class="lmap-slide"><div class="lmap-case-card" style="align-items:center; justify-content:center; text-align:center; color:var(--text-muted); font-size:14px; line-height:1.55;">
-          <strong>${curLawyer ? curLawyer.district : '주 활동지역'} 내 임계치 충족·진행 사건이 없습니다</strong>
-          <span>이웃 참여가 50% 이상 모인 사건부터 이곳에 표시됩니다</span>
-        </div></div>`;
+        if (allDistrictCases.length > 0) {
+          // 관할 전체에는 사건이 있는데 현재 화면 밖(구석 동네)에 있는 경우
+          panel.innerHTML = `<div class="lmap-slide"><div class="lmap-case-card" style="align-items:center; justify-content:center; text-align:center; gap:8px; color:var(--text-muted); font-size:14px; line-height:1.5;">
+            <strong style="color:var(--text-main);">현재 지도 화면에 표시된 ${curLawyer.district} 소음이 없습니다</strong>
+            <span>화면 밖 ${curLawyer.district} 관할에 선별 소음 <strong style="color:#7C3AED;">${allDistrictCases.length}건</strong>이 있습니다.</span>
+            <button type="button" class="btn-primary" style="width:auto; padding:0 18px; height:38px; min-height:38px; font-size:13.5px; background:#7C3AED;" onclick="document.getElementById('btn-lmap-fit-all').click()">${curLawyer.district} 전체 핀 한눈에 보기</button>
+          </div></div>`;
+        } else {
+          panel.innerHTML = `<div class="lmap-slide"><div class="lmap-case-card" style="align-items:center; justify-content:center; text-align:center; gap:6px; color:var(--text-muted); font-size:14px; line-height:1.55;">
+            <strong style="color:var(--text-main);">${curLawyer.district} 내 임계치 충족·진행 사건이 없습니다</strong>
+            <span>이웃 참여가 50% 이상 모인 ${curLawyer.district} 사건부터 표시됩니다.</span>
+          </div></div>`;
+        }
         return;
       }
 
-      if (!state.lawyerSelectedPostId || !cases.some(x => x.post.id === state.lawyerSelectedPostId)) {
-        state.lawyerSelectedPostId = cases[0].post.id;
+      if (!state.lawyerSelectedPostId || !visibleCases.some(x => x.post.id === state.lawyerSelectedPostId)) {
+        state.lawyerSelectedPostId = visibleCases[0].post.id;
+        renderLawyerMapPins();
       }
-      const curIdx = Math.max(0, cases.findIndex(x => x.post.id === state.lawyerSelectedPostId));
-      indEl.textContent = `${curIdx + 1} / ${cases.length}`;
+      const curIdx = Math.max(0, visibleCases.findIndex(x => x.post.id === state.lawyerSelectedPostId));
+      indEl.textContent = `${curIdx + 1} / ${visibleCases.length}`;
 
-      panel.innerHTML = cases.map(({ post, m }) => {
+      panel.innerHTML = visibleCases.map(({ post, m }) => {
         const who = WHO_LEVELS[post.whoLevel] || WHO_LEVELS[2];
         const kw = extractAutoPinKeyword(post);
         const loc = post.space === 'indoor' ? `${post.bldgName || post.roadAddr} (${post.floor}층 · 호수 비공개)` : post.roadAddr;
@@ -3867,8 +4020,7 @@
         retainedAt: Date.now()
       };
       saveData();
-      renderLawyerMapPins();
-      renderLawyerCaseCarousel();
+      syncLawyerMapAndCards();
       renderExpertsList();
       renderHome();
       showToast(`[${curLawyer.name} 변호사] 사건 수임 완료! 소음카드와 변호사 프로필에 즉시 반영되었습니다.`);
@@ -4104,10 +4256,11 @@
       const firm = document.getElementById('input-join-firm').value.trim();
       const bizNo = document.getElementById('input-join-bizno').value.trim();
       const region = document.getElementById('select-join-region').value;
-      const district = document.getElementById('input-join-district').value.trim() || '남동구';
+      const district = document.getElementById('input-join-district').value.trim();
       const desc = document.getElementById('input-join-desc').value.trim() || '소음 피해 이웃의 권리를 끝까지 대변하겠습니다.';
       if (!name) return showToast('변호사 성함을 입력해 주세요.');
       if (bizNo.replace(/\D/g, '').length < 10) return showToast('사업자등록번호 10자리를 입력해 주세요.');
+      if (!district) return showToast('주 활동지역(시/구/군)을 입력해 주세요.');
 
       const newLaw = {
         id: 'law-' + Date.now(),
@@ -4137,11 +4290,16 @@
       state.activeLawyerId = e.target.value;
       initLawyerMapForSelected();
     };
-    document.getElementById('btn-lmap-fit-district').onclick = () => {
+    document.getElementById('btn-lmap-center-hall').onclick = () => {
       const lawyers = getAllLawyers();
       const curLawyer = lawyers.find(l => l.id === state.activeLawyerId) || lawyers[0];
-      fitLawyerMapToDistrict(curLawyer, getLawyerEligibleCases(curLawyer));
-      renderLawyerMapPins();
+      moveLawyerMapToHall(curLawyer);
+      setTimeout(() => syncLawyerMapAndCards(), 140);
+    };
+    document.getElementById('btn-lmap-fit-all').onclick = () => {
+      const lawyers = getAllLawyers();
+      const curLawyer = lawyers.find(l => l.id === state.activeLawyerId) || lawyers[0];
+      fitLawyerMapToAllCases(curLawyer);
     };
     document.getElementById('btn-lmap-zoom-in').onclick = () => {
       if (state.lawyerMap && state.lawyerMap.getLevel() > 1) {
