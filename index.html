@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.9.0)</title>
+  <title>53데시벨 (v0.9.1)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1746,7 +1746,7 @@
     <!-- [화면 0] 휘슬 스타일 4단계 실화면 스플래시 온보딩 -->
     <section class="screen" id="screen-splash">
       <div class="sp-topbar">
-        <span class="sp-ver-pill">v0.9.0</span>
+        <span class="sp-ver-pill">v0.9.1</span>
         <button type="button" class="btn-sp-skip" id="btn-splash-skip">건너뛰기</button>
       </div>
 
@@ -1805,7 +1805,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.9.0</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.9.1</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -1889,7 +1889,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.9.0</span>
+              <span class="ver-mini-tag">v0.9.1</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -2166,7 +2166,7 @@
         <div class="sheet-title-bar">
           <div style="display:flex; align-items:center; gap:8px;">
             <h3>내 계정 · 설정</h3>
-            <span id="btn-ver-secret-tap" style="font-size:11.5px; font-weight:800; color:var(--text-muted); background:#F1F5F9; padding:3px 8px; border-radius:999px; cursor:pointer;">v0.9.0</span>
+            <span id="btn-ver-secret-tap" style="font-size:11.5px; font-weight:800; color:var(--text-muted); background:#F1F5F9; padding:3px 8px; border-radius:999px; cursor:pointer;">v0.9.1</span>
           </div>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
@@ -2365,12 +2365,12 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.9.0';
+    const APP_VERSION = 'v0.9.1';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
       LAWYER_GOAL: 5,
-      QA_ADMIN_EMAILS: [] // 추후 대표님 고정 관리자 이메일 추가 가능 (또는 내 정보 버전 5회 탭으로 즉시 활성화)
+      QA_ADMIN_EMAILS: ['slight0415@gmail.com'] // 대표님 전용 마스터 QA 관리자 계정 (로그인 즉시 자동 활성화)
     };
 
     /* ========================================================================
@@ -2406,6 +2406,7 @@
       try { return JSON.parse(localStorage.getItem('53db_qa_admin_uids') || '[]'); } catch (e) { return []; }
     }
     function isQaAdminAccount(uid, email) {
+      if (sessionStorage.getItem('53db_qa_temp_off') === '1') return false;
       if (email && CONFIG.QA_ADMIN_EMAILS.some(em => em.toLowerCase() === String(email).toLowerCase())) return true;
       if (uid && getLocalQaUids().includes(uid)) return true;
       return false;
@@ -5284,6 +5285,7 @@
       verTapTimer = setTimeout(() => { verTapCount = 0; }, 1600);
       if (verTapCount >= 5) {
         verTapCount = 0;
+        try { sessionStorage.removeItem('53db_qa_temp_off'); } catch (e) {}
         const uids = new Set(getLocalQaUids());
         uids.add(state.user.uid);
         localStorage.setItem('53db_qa_admin_uids', JSON.stringify(Array.from(uids)));
@@ -5302,13 +5304,14 @@
     };
 
     document.getElementById('btn-qa-disable').onclick = () => {
+      try { sessionStorage.setItem('53db_qa_temp_off', '1'); } catch (e) {}
       const uids = getLocalQaUids().filter(u => u !== state.user.uid);
       localStorage.setItem('53db_qa_admin_uids', JSON.stringify(uids));
       state.user.isMaster = false;
       state.user.qaVirtualMode = false;
       updateAccountHeaderBtn();
       renderAccountModal();
-      showToast('일반 회원 화면으로 전환되었습니다.');
+      showToast('일반 회원 화면으로 전환되었습니다. (다시 켜려면 버전 배지 5회 터치)');
     };
 
     document.getElementById('btn-migrate-local-to-fb').onclick = async () => {
