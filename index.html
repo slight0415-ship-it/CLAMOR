@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.60)</title>
+  <title>53데시벨 (v0.4.61)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1217,13 +1217,13 @@
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.60 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.61 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.60</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.61</span>
       </div>
 
       <div class="auth-hero">
@@ -1291,7 +1291,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.60</span>
+              <span class="ver-mini-tag">v0.4.61</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1566,11 +1566,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.60)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.61)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.60</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.61</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1689,7 +1689,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.60';
+    const APP_VERSION = 'v0.4.61';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1983,6 +1983,7 @@
       myLng: null,
       hasAutoLocated: false,
       mapLevel: 3,
+      lastMapBounds: null,
       viewportDong: '현위치',
       selectedPostId: null,
       replyTarget: null,
@@ -2196,7 +2197,28 @@
       pushNavGuard('exit-guard');
     });
 
+    function captureCurrentMapBounds() {
+      if (state.map && typeof kakao !== 'undefined') {
+        const box = document.getElementById('kakao-map');
+        if (box && box.offsetWidth > 0) {
+          const b = state.map.getBounds();
+          const sw = b.getSouthWest();
+          const ne = b.getNorthEast();
+          state.lastMapBounds = {
+            swLat: sw.getLat(), swLng: sw.getLng(),
+            neLat: ne.getLat(), neLng: ne.getLng()
+          };
+          const c = state.map.getCenter();
+          state.centerLat = c.getLat();
+          state.centerLng = c.getLng();
+        }
+      }
+    }
+
     function switchTab(tab) {
+      if (state.activeTab === 'map' && tab !== 'map') {
+        captureCurrentMapBounds();
+      }
       state.activeTab = tab;
       ['map', 'community', 'legal'].forEach(k => {
         document.getElementById(`tab-view-${k}`).hidden = (k !== tab);
@@ -2287,8 +2309,16 @@
           cLat = c.getLat();
           cLng = c.getLng();
           bounds = state.map.getBounds();
+          const sw = bounds.getSouthWest();
+          const ne = bounds.getNorthEast();
+          state.lastMapBounds = {
+            swLat: sw.getLat(), swLng: sw.getLng(),
+            neLat: ne.getLat(), neLng: ne.getLng()
+          };
         }
       }
+
+      const cached = state.lastMapBounds;
 
       return state.posts
         .filter(p => {
@@ -2297,6 +2327,9 @@
           if (!Number.isFinite(pLat) || !Number.isFinite(pLng)) return false;
           if (bounds) {
             return bounds.contain(new kakao.maps.LatLng(pLat, pLng));
+          }
+          if (cached) {
+            return pLat >= cached.swLat && pLat <= cached.neLat && pLng >= cached.swLng && pLng <= cached.neLng;
           }
           // 지도 초기화 직전에는 현재 중심 반경 약 1.2km 이내만 표시
           return calcDistSq(cLat, cLng, pLat, pLng) <= (1.2 * 1.2);
@@ -3061,26 +3094,32 @@
 
     function renderCommunityFeed() {
       const el = document.getElementById('comm-feed-list');
-      const list = [...state.posts].sort((a, b) => ((b.empathyCount || 0) + (b.comments || []).length) - ((a.empathyCount || 0) + (a.comments || []).length));
+      const dongTitle = state.viewportDong || '현재 지도';
+      const list = getFilteredPosts().sort((a, b) => ((b.empathyCount || 0) + (b.comments || []).length) - ((a.empathyCount || 0) + (a.comments || []).length));
+      const scopeBar = `<div style="padding:10px 18px; background:#F8FAFC; border-bottom:1px solid #EEF1F4; display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:var(--text-sub);">
+        <span>현재 지도 영역 · <strong style="color:var(--primary);">${dongTitle}</strong></span>
+        <span style="color:var(--text-muted);">표시 소음 ${list.length}건</span>
+      </div>`;
       if (!list.length) {
-        el.innerHTML = `<div style="text-align:center; padding:48px 20px; color:var(--text-muted); font-size:14px;">등록된 소음 제보가 없습니다.<br>소음을 등록하면 이웃들과 공감·댓글을 나눌 수 있어요.</div>`;
+        el.innerHTML = scopeBar + `<div style="text-align:center; padding:52px 20px; color:var(--text-muted); font-size:14.5px; line-height:1.55;">현재 보고 있는 지도 영역(${dongTitle})에<br>등록된 소음 제보가 없습니다.</div>`;
         return;
       }
-      el.innerHTML = list.map(p => {
+      el.innerHTML = scopeBar + list.map(p => {
         const kw = extractAutoPinKeyword(p);
         const who = WHO_LEVELS[p.whoLevel] || WHO_LEVELS[2];
         const shortLoc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr} ${p.floor}층` : p.roadAddr, p.space === 'indoor' ? p.floor : null, p.space);
         const repCnt = (p.comments || []).reduce((acc, c) => acc + ((c.replies && c.replies.length) || 0), 0);
         const totalCmt = (p.comments || []).length + repCnt;
         return `<div class="comm-card" onclick="openDetailV2('${p.id}')">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <strong style="font-size:17px; font-weight:800;">${kw}</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <strong style="font-size:17px; font-weight:800; white-space:nowrap;">${kw}</strong>
               <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
-              <span style="font-size:13.5px; font-weight:600; color:var(--text-muted);">${shortLoc}</span>
+              <span style="font-size:13.5px; font-weight:600; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${shortLoc}</span>
             </div>
-            <span style="font-size:12.5px; color:var(--text-muted);">${relTime(p.timestamp)}</span>
+            <span style="font-size:12.5px; color:var(--text-muted); white-space:nowrap; flex-shrink:0;">${relTime(p.timestamp)}</span>
           </div>
+          ${p.retainedBy ? `<div class="retained-banner" style="background:var(--lawyer-soft); border-color:var(--lawyer-border); color:var(--lawyer-main);">⚖️ ${p.retainedBy.name} 법률대응 진행 중</div>` : ''}
           <p style="font-size:15.5px; color:var(--text-main); line-height:1.52; font-weight:400;">${p.content}</p>
           <div style="font-size:13px; color:var(--text-muted);">${p.author} · ${p.day} ${formatKoreanHour(p.hour)}</div>
           <div class="comm-card-actions">
