@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.57)</title>
+  <title>53데시벨 (v0.4.58)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1043,17 +1043,45 @@
     .nm-wrap.lm-retained.selected .nm-label { background: #1E3A8A !important; color: #FFF !important; }
     .nm-wrap.lm-wait .nm-label { color: #64748B; }
     .nm-wrap.lm-wait.selected .nm-label { background: #475569 !important; color: #FFF !important; }
+
+    /* ==========================================================================
+       [v0.4.58] 게이지 2단 시인성 개선 · 최초 제보 답글 스레드 · 폰 되돌아가기 제어
+       ========================================================================== */
+    .v2-gauge-head-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .v2-gauge-scope-pill {
+      display: inline-flex; align-items: center; font-size: 12px; font-weight: 800;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(190, 18, 60, 0.1); color: #BE123C; white-space: nowrap;
+    }
+    .v2-gauge-strip.ready .v2-gauge-scope-pill {
+      background: rgba(30, 58, 138, 0.12); color: var(--primary);
+    }
+    .v2-gauge-pct-pill {
+      font-size: 13px; font-weight: 900; color: #BE123C; white-space: nowrap; flex-shrink: 0;
+    }
+    .v2-gauge-strip.ready .v2-gauge-pct-pill {
+      color: var(--primary);
+    }
+    .v2-gauge-sub-text {
+      font-size: 13.5px; font-weight: 700; color: #333D4B; line-height: 1.38; word-break: keep-all;
+    }
+    .v2-origin-replies {
+      margin-top: 8px; padding: 10px 12px; background: #F8FAFC;
+      border-radius: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.57 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.58 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.57</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.58</span>
       </div>
 
       <div class="auth-hero">
@@ -1121,7 +1149,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.57</span>
+              <span class="ver-mini-tag">v0.4.58</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1219,10 +1247,11 @@
         <div id="v2-detail-retained-slot" hidden></div>
         <!-- 법적 대응 결집 게이지 -->
         <div class="v2-gauge-strip" id="v2-gauge-strip">
-          <div class="v2-gauge-top">
-            <span id="v2-gauge-text">변호사 검토 조건까지 이웃 공감 5명 남음</span>
-            <span id="v2-gauge-pct">0 / 5명</span>
+          <div class="v2-gauge-head-row">
+            <span class="v2-gauge-scope-pill" id="v2-gauge-scope">인접 피해권</span>
+            <span class="v2-gauge-pct-pill" id="v2-gauge-pct">찬성 0%</span>
           </div>
+          <div class="v2-gauge-sub-text" id="v2-gauge-text">참여 1 / 3세대 · 법적대응 찬성 0 / 2명</div>
           <div class="v2-gauge-track">
             <div class="v2-gauge-fill" id="v2-gauge-fill" style="width:0%;"></div>
           </div>
@@ -1252,7 +1281,7 @@
           <button type="button" id="btn-cancel-reply" style="font-size:12.5px; font-weight:800; color:var(--text-sub); padding:2px 6px;">취소 ✕</button>
         </div>
         <div class="v2-comment-composer">
-          <input type="text" id="input-v2-comment" placeholder="피해 상황이나 이웃 공감을 남겨주세요..." maxlength="200">
+          <input type="text" id="input-v2-comment" placeholder="이 소음에 대한 내 증언·의견 남기기..." maxlength="200">
           <button type="button" id="btn-v2-comment-submit">등록</button>
         </div>
       </div>
@@ -1395,11 +1424,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.57)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.58)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.57</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.58</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1518,7 +1547,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.57';
+    const APP_VERSION = 'v0.4.58';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1899,12 +1928,71 @@
       return h < 24 ? `${h}시간 전` : `${Math.floor(h / 24)}일 전`;
     }
 
-    function goScreen(id) {
+    let currentScreenId = 'screen-auth';
+    let lastBackPressTs = 0;
+
+    function pushNavGuard(tag) {
+      try {
+        history.pushState({ appNav: tag, ts: Date.now() }, '', window.location.href);
+      } catch (e) {}
+    }
+
+    function goScreen(id, fromPopState = false) {
+      const prev = currentScreenId;
+      currentScreenId = id;
       ['screen-auth', 'screen-main', 'screen-detail', 'screen-write', 'screen-pin-picker', 'screen-lawyer-map'].forEach(s => {
         document.getElementById(s).hidden = (s !== id);
       });
       if (id === 'screen-main') switchTab(state.activeTab);
+      if (!fromPopState && id !== prev && id !== 'screen-auth') {
+        pushNavGuard(id);
+      }
     }
+
+    /* 안드로이드 하드웨어 되돌아가기 버튼 안전 처리 (즉시 종료 방지) */
+    window.addEventListener('popstate', () => {
+      // 1) 열려 있는 모달/오버레이가 있으면 가장 먼저 닫기
+      const modalIds = [
+        'modal-submit-done', 'modal-analysis-overlay', 'modal-precedent',
+        'modal-expert-join', 'modal-qa', 'modal-112', 'modal-dong'
+      ];
+      for (const mid of modalIds) {
+        const el = document.getElementById(mid);
+        if (el && !el.hidden) {
+          el.hidden = true;
+          pushNavGuard('modal-closed');
+          return;
+        }
+      }
+
+      // 2) 하위 화면이면 안전한 상위 화면으로 복귀
+      if (currentScreenId === 'screen-pin-picker') {
+        goScreen('screen-write', true);
+        pushNavGuard('screen-write');
+        return;
+      }
+      if (currentScreenId === 'screen-detail' || currentScreenId === 'screen-write' || currentScreenId === 'screen-lawyer-map') {
+        goScreen('screen-main', true);
+        pushNavGuard('screen-main');
+        return;
+      }
+
+      // 3) 메인 화면에서 소음지도 외의 탭이면 소음지도로 복귀
+      if (currentScreenId === 'screen-main' && state.activeTab !== 'map') {
+        switchTab('map');
+        pushNavGuard('tab-map');
+        return;
+      }
+
+      // 4) 메인(소음지도)에서는 2초 내 한 번 더 눌러야 종료
+      const now = Date.now();
+      if (now - lastBackPressTs < 2000) {
+        return;
+      }
+      lastBackPressTs = now;
+      showToast('한 번 더 누르면 종료됩니다.');
+      pushNavGuard('exit-guard');
+    });
 
     function switchTab(tab) {
       state.activeTab = tab;
@@ -2161,20 +2249,28 @@
     })();
 
     /* 소음 상세 화면 */
-    function setReplyTarget(commentId, authorName) {
+    function setReplyTarget(commentId, authorName, targetType = 'comment') {
       const banner = document.getElementById('v2-reply-banner');
       const bText = document.getElementById('v2-reply-banner-text');
       const inp = document.getElementById('input-v2-comment');
       if (!commentId) {
         state.replyTarget = null;
         if (banner) banner.hidden = true;
-        if (inp) inp.placeholder = '피해 상황이나 이웃 공감을 남겨주세요...';
-      } else {
-        state.replyTarget = { commentId, author: authorName };
-        if (bText) bText.textContent = `@${authorName}님에게 답글 남기는 중`;
+        if (inp) inp.placeholder = '이 소음에 대한 내 증언·의견 남기기...';
+      } else if (targetType === 'origin') {
+        state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName };
+        if (bText) bText.textContent = `↳ @${authorName}님 최초 제보에 답글 작성 중`;
         if (banner) banner.hidden = false;
         if (inp) {
-          inp.placeholder = `${authorName}님에게 답글 입력...`;
+          inp.placeholder = `${authorName}님 제보 바로 아래에 답글 입력...`;
+          inp.focus();
+        }
+      } else {
+        state.replyTarget = { type: 'comment', commentId, author: authorName };
+        if (bText) bText.textContent = `↳ @${authorName}님 댓글에 답글 작성 중`;
+        if (banner) banner.hidden = false;
+        if (inp) {
+          inp.placeholder = `${authorName}님 댓글 바로 아래에 답글 입력...`;
           inp.focus();
         }
       }
@@ -2263,19 +2359,35 @@
       } else if (m.isLawyerReady) {
         gaugeMsg = `임계치(${m.threshold}세대) · 법적대응 찬성 달성! 변호사 선별 완료`;
       } else if (!m.isThresholdMet) {
-        gaugeMsg = `[${m.scopeDesc}] 참여 ${m.participatingHouseholds}/${m.threshold}세대 · 찬성 ${m.lawyerVotes}/${m.requiredLawyerVotes}명`;
+        gaugeMsg = `참여 ${m.participatingHouseholds} / ${m.threshold}세대 · 법적대응 찬성 ${m.lawyerVotes} / ${m.requiredLawyerVotes}명`;
       } else {
-        gaugeMsg = `임계치 도달! 법적대응 찬성 ${m.requiredLawyerVotes - m.lawyerVotes}명 남음 (90% 기준)`;
+        gaugeMsg = `임계치 도달 · 법적대응 찬성 ${m.requiredLawyerVotes - m.lawyerVotes}명 남음 (90% 기준)`;
       }
+      document.getElementById('v2-gauge-scope').textContent = m.scopeDesc;
       document.getElementById('v2-gauge-text').textContent = gaugeMsg;
-      document.getElementById('v2-gauge-pct').textContent = `찬성 ${m.lawyerAgreeRate}%`;
+      document.getElementById('v2-gauge-pct').textContent = `법적대응 찬성 ${m.lawyerAgreeRate}%`;
       document.getElementById('v2-gauge-fill').style.width = `${pct}%`;
 
       const stLabel = post.status === 'resolved' ? '해결됨' : (post.status === 'chronic' ? '만성·재발' : '발생 중');
       const stColor = post.status === 'resolved' ? '#16A34A' : (post.status === 'chronic' ? '#1E293B' : '#E11D48');
       const comments = post.comments || [];
+      const originReplies = post.originReplies || [];
       const totalReplyCnt = comments.reduce((acc, c) => acc + ((c.replies && c.replies.length) || 0), 0);
       const totalCmtAll = comments.length + totalReplyCnt;
+      const safeOriginAuth = String(post.author || '제보자').replace(/'/g, '');
+      const originRepHtml = originReplies.length ? `
+        <div class="v2-origin-replies">
+          ${originReplies.map(r => `
+            <div class="v2-reply-item">
+              <div class="v2-reply-meta">
+                <strong>↳ ${r.author}</strong>
+                <span>${relTime(r.timestamp)}</span>
+              </div>
+              <div class="v2-reply-body">${r.text}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
 
       document.getElementById('v2-origin-card').innerHTML = `
         <div class="v2-origin-head">
@@ -2291,8 +2403,9 @@
           <span>${relTime(post.timestamp)}</span>
         </div>
         <div class="v2-origin-actions">
-          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget(null); document.getElementById('input-v2-comment').focus();">💬 이 제보에 댓글 쓰기</button>
+          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin')">↳ 이 제보에 답글 쓰기${originReplies.length ? ' ' + originReplies.length : ''}</button>
         </div>
+        ${originRepHtml}
       `;
 
       document.getElementById('v2-emp-cnt').textContent = emp;
@@ -2634,6 +2747,25 @@
       if (!post || !txt) return;
       if (!post.comments) post.comments = [];
       const cmtActorId = state.user.isMaster ? ('qa-cmt-' + Date.now()) : (state.user.accountId || 'guest-user');
+
+      if (state.replyTarget && state.replyTarget.type === 'origin') {
+        if (!Array.isArray(post.originReplies)) post.originReplies = [];
+        post.originReplies.push({
+          id: 'or-' + Date.now(),
+          author: nextVirtualNick(post.adminDong),
+          actorId: cmtActorId,
+          text: txt,
+          timestamp: Date.now()
+        });
+        inp.value = '';
+        setReplyTarget(null);
+        saveData();
+        renderDetailV2Content(post);
+        const sc = document.getElementById('v2-detail-scroll');
+        if (sc) sc.scrollTop = 180;
+        showToast('최초 제보 아래에 답글이 등록되었습니다.');
+        return;
+      }
 
       if (state.replyTarget && state.replyTarget.commentId) {
         const target = post.comments.find(c => c.id === state.replyTarget.commentId);
@@ -3549,6 +3681,7 @@
     setTimeout(() => checkForNewerVersion(false), 1200);
 
     loadData();
+    pushNavGuard('root');
     if (state.user.loggedIn) goScreen('screen-main');
   </script>
 </body>
