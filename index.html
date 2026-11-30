@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.64)</title>
+  <title>53데시벨 (v0.4.65)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1353,6 +1353,94 @@
     .nm-wrap.selected::before {
       bottom: 6px !important;
     }
+
+    /* ==========================================================================
+       [v0.4.65] 변호사 전용 맵 핀 고시인성 개편(주황 제거) · 수임완료 블루 배지 · KPI 줄바꿈 방지
+       ========================================================================== */
+    /* 변호사 전용 맵 핀 라벨: 미선택 상태에서도 지도 지명과 겹치지 않도록 선명한 배지 처리 */
+    .nm-wrap.lm-ready .nm-label,
+    .nm-wrap.lm-progress .nm-label,
+    .nm-wrap.lm-retained .nm-label {
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+      text-shadow: none !important;
+      line-height: 1.25;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.18);
+    }
+
+    /* 1) 임계치 달성 (수임 가능) - 진한 퍼플 */
+    .nm-wrap.lm-ready .nm-label {
+      background: #F5F3FF;
+      color: #6D28D9;
+      border: 1.5px solid #7C3AED;
+    }
+    .nm-wrap.lm-ready.selected .nm-label {
+      background: #6D28D9 !important;
+      color: #FFFFFF !important;
+      border-color: #6D28D9 !important;
+    }
+    .nm-wrap.lm-ready.selected::before {
+      border-color: #7C3AED;
+      background: rgba(124, 58, 237, 0.28);
+    }
+
+    /* 2) 충족 진행 중 - 주황 제거, 고대비 크림슨 레드 */
+    .nm-wrap.lm-progress .nm-label {
+      background: #FFFFFF;
+      color: #BE123C;
+      border: 1.5px solid #E11D48;
+    }
+    .nm-wrap.lm-progress.selected .nm-label {
+      background: #E11D48 !important;
+      color: #FFFFFF !important;
+      border-color: #E11D48 !important;
+    }
+    .nm-wrap.lm-progress.selected::before {
+      border-color: #E11D48;
+      background: rgba(225, 29, 72, 0.28);
+    }
+
+    /* 3) 수임 완료 - 어두운 블랙 느낌 제거, 선명한 로얄 코발트 블루 배지 */
+    .nm-wrap.lm-retained .nm-label {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1.8px solid #2563EB;
+    }
+    .nm-wrap.lm-retained.selected .nm-label {
+      background: #1D4ED8 !important;
+      color: #FFFFFF !important;
+      border-color: #1D4ED8 !important;
+    }
+    .nm-wrap.lm-retained.selected::before {
+      border-color: #2563EB;
+      background: rgba(37, 99, 235, 0.3);
+    }
+
+    /* 하단 카드 상태 칩도 고대비 레드 톤으로 통일 */
+    .lmap-status-chip.progress {
+      background: #FFF1F2 !important;
+      color: #BE123C !important;
+    }
+    .lmap-status-chip.retained {
+      background: #DBEAFE !important;
+      color: #1D4ED8 !important;
+    }
+
+    /* KPI 박스 숫자 한 줄 고정 (100% (3명) 줄바꿈 깨짐 완전 방지) */
+    .lmap-kpi-box {
+      padding: 9px 4px !important;
+    }
+    .lmap-kpi-box strong {
+      font-size: 15.5px !important;
+      white-space: nowrap !important;
+      letter-spacing: -0.03em;
+    }
+    .lmap-kpi-box strong small {
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
   </style>
 </head>
 <body>
@@ -1370,7 +1458,7 @@
       </div>
       <div class="splash-foot">
         <div class="splash-progress-track"><div class="splash-progress-bar"></div></div>
-        <div class="splash-ver" id="splash-ver-text">v0.4.64</div>
+        <div class="splash-ver" id="splash-ver-text">v0.4.65</div>
       </div>
     </div>
 
@@ -1378,7 +1466,7 @@
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.64</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.65</span>
       </div>
 
       <div class="auth-hero">
@@ -1446,7 +1534,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.64</span>
+              <span class="ver-mini-tag">v0.4.65</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1721,11 +1809,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.64)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.65)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.64</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.65</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1773,9 +1861,9 @@
       <div class="lmap-area">
         <div id="lawyer-kakao-map"></div>
         <div class="lmap-legend">
-          <span style="color:#7C3AED;"><i class="msl-dot" style="background:#7C3AED;"></i>임계치 달성</span>
-          <span style="color:#D97706;"><i class="msl-dot" style="background:#D97706;"></i>충족 진행 중</span>
-          <span style="color:#1E3A8A;"><i class="msl-dot" style="background:#1E3A8A;"></i>수임 완료</span>
+          <span style="color:#6D28D9;"><i class="msl-dot" style="background:#6D28D9;"></i>임계치 달성</span>
+          <span style="color:#E11D48;"><i class="msl-dot" style="background:#E11D48;"></i>충족 진행 중</span>
+          <span style="color:#1D4ED8;"><i class="msl-dot" style="background:#1D4ED8;"></i>수임 완료</span>
         </div>
         <div class="map-zoom-col" style="bottom:12px;">
           <button type="button" class="btn-zoom" id="btn-lmap-zoom-in">+</button>
@@ -1857,7 +1945,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.64';
+    const APP_VERSION = 'v0.4.65';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -3978,7 +4066,7 @@
         const kw = extractAutoPinKeyword(post);
         const isRetained = Boolean(post.retainedBy);
         const isReady = m.isLawyerReady;
-        const theme = isRetained ? 'blue' : (isReady ? 'purple' : 'orange');
+        const theme = isRetained ? 'blue' : (isReady ? 'purple' : 'red');
         const cls = isRetained ? 'lm-retained' : (isReady ? 'lm-ready' : 'lm-progress');
         const isSel = post.id === state.lawyerSelectedPostId;
 
@@ -4087,8 +4175,8 @@
 
             <div class="lmap-kpi-grid">
               <div class="lmap-kpi-box"><span>신뢰지수</span><strong class="blue">${m.cis}%</strong></div>
-              <div class="lmap-kpi-box"><span>참여 / 임계치</span><strong class="${m.isThresholdMet ? 'ready' : ''}">${m.participatingHouseholds} / ${m.threshold}세대</strong></div>
-              <div class="lmap-kpi-box"><span>법적대응 찬성</span><strong class="${m.isVoteMet ? 'ready' : ''}">${m.lawyerAgreeRate}% (${m.lawyerVotes}명)</strong></div>
+              <div class="lmap-kpi-box"><span>참여 / 임계치</span><strong class="${m.isThresholdMet ? 'ready' : ''}">${m.participatingHouseholds}/${m.threshold}<small>세대</small></strong></div>
+              <div class="lmap-kpi-box"><span>법적대응 찬성</span><strong class="${m.isVoteMet ? 'ready' : ''}">${m.lawyerAgreeRate}%<small>(${m.lawyerVotes}명)</small></strong></div>
             </div>
 
             <div style="background:#F8FAFC; border:1px solid #EEF1F4; border-radius:10px; padding:8px 10px; font-size:13px; color:var(--text-sub); line-height:1.45;">
