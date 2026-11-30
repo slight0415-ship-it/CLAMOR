@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.63)</title>
+  <title>53데시벨 (v0.4.64)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1277,17 +1277,108 @@
     /* 충족되어가는 예비 사건 핀 (앰버/오렌지) */
     .nm-wrap.lm-progress .nm-label { color: #D97706; }
     .nm-wrap.lm-progress.selected .nm-label { background: #D97706 !important; color: #FFF !important; }
+
+    /* ==========================================================================
+       [v0.4.64] 브랜드 스플래시 화면 · 지도 핀 모바일 터치 영역(44px) 보강
+       ========================================================================== */
+    .splash-screen {
+      position: absolute; inset: 0; z-index: 400;
+      background: linear-gradient(160deg, #1E3A8A 0%, #172554 62%, #0F172A 100%);
+      color: #FFFFFF;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: calc(48px + var(--safe-top)) 24px calc(36px + var(--safe-bottom));
+      opacity: 1; transition: opacity 0.38s ease, visibility 0.38s ease;
+    }
+    .splash-screen.fade-out {
+      opacity: 0; pointer-events: none; visibility: hidden;
+    }
+    .splash-center {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 16px;
+    }
+    .splash-logo-wrap {
+      position: relative; width: 104px; height: 104px;
+      display: grid; place-items: center;
+    }
+    @keyframes splashWave {
+      0% { transform: scale(0.92); opacity: 0.72; }
+      100% { transform: scale(1.48); opacity: 0; }
+    }
+    .splash-wave-ring {
+      position: absolute; inset: 0; border-radius: 28px;
+      border: 2.5px solid rgba(255, 255, 255, 0.48);
+      animation: splashWave 1.4s infinite ease-out;
+      pointer-events: none;
+    }
+    .splash-logo-box {
+      position: relative; width: 92px; height: 92px; border-radius: 24px;
+      background: #FFFFFF; color: #1E3A8A;
+      font-size: 42px; font-weight: 900; letter-spacing: -0.04em;
+      display: grid; place-items: center;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .splash-title {
+      font-size: 28px; font-weight: 900; letter-spacing: -0.03em; color: #FFFFFF;
+    }
+    .splash-sub {
+      font-size: 15.5px; font-weight: 600; color: #DBEAFE; line-height: 1.5; word-break: keep-all;
+    }
+    .splash-foot {
+      width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .splash-progress-track {
+      width: 140px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); overflow: hidden;
+    }
+    @keyframes splashLoad {
+      0% { width: 12%; }
+      100% { width: 100%; }
+    }
+    .splash-progress-bar {
+      height: 100%; border-radius: 999px; background: #FFFFFF;
+      animation: splashLoad 1.2s ease-out forwards;
+    }
+    .splash-ver {
+      font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.62); letter-spacing: 0.02em;
+    }
+
+    /* 지도 핀 모바일 터치 히트박스 보강 (외형 유지 + 투명 여백으로 터치 감도 개선) */
+    .nm-wrap {
+      padding: 8px 10px 4px !important;
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: flex-end;
+      pointer-events: auto !important;
+      touch-action: manipulation;
+    }
+    .nm-wrap.selected::before {
+      bottom: 6px !important;
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.63 구동</div>
+    <!-- [스플래시] 브랜드 구동 화면 (1.25초 자동 페이드아웃 · 터치 시 즉시 진입) -->
+    <div class="splash-screen" id="splash-screen" role="presentation">
+      <div style="height:16px;"></div>
+      <div class="splash-center">
+        <div class="splash-logo-wrap">
+          <div class="splash-wave-ring"></div>
+          <div class="splash-logo-box">53</div>
+        </div>
+        <div class="splash-title">53데시벨</div>
+        <div class="splash-sub">참지 말고 기록하고,<br>이웃과 함께 법적 대응해요</div>
+      </div>
+      <div class="splash-foot">
+        <div class="splash-progress-track"><div class="splash-progress-bar"></div></div>
+        <div class="splash-ver" id="splash-ver-text">v0.4.64</div>
+      </div>
+    </div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.63</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.64</span>
       </div>
 
       <div class="auth-hero">
@@ -1355,7 +1446,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.63</span>
+              <span class="ver-mini-tag">v0.4.64</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1630,11 +1721,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.63)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.64)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.63</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.64</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1766,7 +1857,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.63';
+    const APP_VERSION = 'v0.4.64';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1804,14 +1895,52 @@
       }
     } catch (e) {}
 
-    /* 구동 시작 시 버전 배너 2.4초 표시 */
-    (function showBootVersion() {
-      const b = document.getElementById('boot-version-banner');
-      if (!b) return;
-      b.textContent = `53데시벨 ${APP_VERSION} 시작`;
-      setTimeout(() => b.classList.add('fade-out'), 2100);
-      setTimeout(() => { b.hidden = true; }, 2500);
+    /* [v0.4.64] 스플래시 화면 제어 (1.25초 후 자연스럽게 페이드아웃 · 터치 시 즉시 스킵) */
+    (function initSplashScreen() {
+      const sp = document.getElementById('splash-screen');
+      if (!sp) return;
+      const vt = document.getElementById('splash-ver-text');
+      if (vt) vt.textContent = APP_VERSION;
+      let closed = false;
+      const closeSplash = () => {
+        if (closed) return;
+        closed = true;
+        sp.classList.add('fade-out');
+        setTimeout(() => { sp.hidden = true; }, 400);
+      };
+      sp.addEventListener('click', closeSplash, { once: true });
+      setTimeout(closeSplash, 1250);
     })();
+
+    /* [v0.4.64] 모바일 카카오맵 핀 터치 보강 유틸 (드래그 오작동 방지 + 즉시 탭 인식) */
+    function bindPinTap(el, onTap) {
+      let sx = 0, sy = 0, moved = false, lastFireTs = 0;
+      const fire = (e) => {
+        const now = Date.now();
+        if (now - lastFireTs < 320) return;
+        lastFireTs = now;
+        if (e && e.stopPropagation) e.stopPropagation();
+        onTap();
+      };
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) {
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          moved = false;
+        }
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) {
+          if (Math.abs(e.touches[0].clientX - sx) > 10 || Math.abs(e.touches[0].clientY - sy) > 10) {
+            moved = true;
+          }
+        }
+      }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (!moved) fire(e);
+      }, { passive: true });
+      el.addEventListener('click', (e) => fire(e));
+    }
 
     const WHO_LEVELS = {
       1: { db: '58dB', full: '58dB (대화 수준)', desc: '집중·휴식 방해 수준', color: '#D97706' },
@@ -2459,7 +2588,7 @@
           ? `<div class="nm-label" style="font-size:${sz.font}px;">${kw}</div>`
           : '';
         el.innerHTML = `${labelHtml}${buildRingPinSvg(theme, 'nm-pin-svg', sz.w, sz.h)}`;
-        el.onclick = () => {
+        bindPinTap(el, () => {
           state.selectedPostId = post.id;
           renderPins();
           const feedEl = document.getElementById('feed-list');
@@ -2474,12 +2603,13 @@
           } else {
             renderHome();
           }
-        };
+        });
 
         const ov = new kakao.maps.CustomOverlay({
           position: new kakao.maps.LatLng(post.lat, post.lng),
           content: el,
-          yAnchor: 0.9,
+          yAnchor: 0.88,
+          clickable: true,
           zIndex: isSel ? 999 : (20 + idx)
         });
         ov.setMap(state.map);
@@ -2635,7 +2765,7 @@
           const pinEl = document.createElement('div');
           pinEl.className = `nm-wrap st-${theme} selected`;
           pinEl.innerHTML = `<div class="nm-label" style="font-size:${sz.font}px;">${kw}</div>${buildRingPinSvg(theme, 'nm-pin-svg', sz.w, sz.h)}`;
-          state.detailMiniOverlay = new kakao.maps.CustomOverlay({ position: pos, content: pinEl, yAnchor: 0.9, zIndex: 50 });
+          state.detailMiniOverlay = new kakao.maps.CustomOverlay({ position: pos, content: pinEl, yAnchor: 0.88, clickable: true, zIndex: 50 });
           state.detailMiniOverlay.setMap(state.detailMiniMap);
         };
         if (!state.detailMiniMap) {
@@ -3842,7 +3972,7 @@
       const allDistrictCases = getLawyerDistrictCases(curLawyer);
       const lv = state.lawyerMap.getLevel();
       const baseSz = getPinSizeByLevel(lv);
-      const sz = lv >= 6 ? { w: 12, h: 15, font: 10.5, hideLabel: false } : baseSz;
+      const sz = lv >= 6 ? { w: 14, h: 18, font: 11, hideLabel: false } : baseSz;
 
       allDistrictCases.forEach(({ post, m }, idx) => {
         const kw = extractAutoPinKeyword(post);
@@ -3855,7 +3985,7 @@
         const el = document.createElement('div');
         el.className = `nm-wrap ${cls}${isSel ? ' selected' : ''}`;
         el.innerHTML = `<div class="nm-label" style="font-size:${sz.font}px;">${isRetained ? '⚖️ ' : (isReady ? '★ ' : '')}${kw}</div>${buildRingPinSvg(theme, 'nm-pin-svg', sz.w, sz.h)}`;
-        el.onclick = () => {
+        bindPinTap(el, () => {
           state.lawyerSelectedPostId = post.id;
           renderLawyerMapPins();
           const wrap = document.getElementById('lmap-case-panel');
@@ -3867,13 +3997,16 @@
             wrap.scrollTo({ left: slides[tIdx].offsetLeft, behavior: 'smooth' });
             clearTimeout(suppressLawyerCarouselSync._t);
             suppressLawyerCarouselSync._t = setTimeout(() => { suppressLawyerCarouselSync = false; }, 420);
+          } else {
+            renderLawyerCaseCarousel();
           }
-        };
+        });
 
         const ov = new kakao.maps.CustomOverlay({
           position: new kakao.maps.LatLng(post.lat, post.lng),
           content: el,
-          yAnchor: 0.9,
+          yAnchor: 0.88,
+          clickable: true,
           zIndex: isSel ? 999 : (isReady ? 200 + idx : 50 + idx)
         });
         ov.setMap(state.lawyerMap);
