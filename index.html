@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.58)</title>
+  <title>53데시벨 (v0.4.59)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1071,17 +1071,100 @@
       margin-top: 8px; padding: 10px 12px; background: #F8FAFC;
       border-radius: 12px; display: flex; flex-direction: column; gap: 8px;
     }
+
+    /* ==========================================================================
+       [v0.4.59] 변호사 메뉴 퍼플 컬러 통일 · 소음카드 우측 수임 배지 · 텍스트 분석 태그
+       ========================================================================== */
+    :root {
+      --lawyer-main: #7C3AED;
+      --lawyer-soft: #F5F3FF;
+      --lawyer-border: #DDD6FE;
+    }
+
+    /* 메인 하단 소음카드 2단 분할 (좌: 제목·위치 / 우: 2줄 수임 배지 -> 세로 깨짐 원천 차단) */
+    .sc-top-split {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .sc-top-left {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;
+    }
+    .sc-retained-side {
+      flex-shrink: 0; background: var(--lawyer-soft); border: 1px solid var(--lawyer-border);
+      color: var(--lawyer-main); border-radius: 10px; padding: 6px 10px;
+      text-align: right; line-height: 1.32; max-width: 148px;
+    }
+    .sc-retained-side strong {
+      display: block; font-size: 12.5px; font-weight: 800; color: var(--lawyer-main);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sc-retained-side span {
+      display: block; font-size: 11px; font-weight: 700; color: #5B21B6; opacity: 0.9;
+    }
+
+    /* 상세 화면 수임 배지도 퍼플 통일 */
+    .retained-banner.full {
+      background: var(--lawyer-soft) !important;
+      border-bottom: 1px solid var(--lawyer-border) !important;
+      color: var(--lawyer-main) !important;
+    }
+
+    /* 변호사 탭 & 변호사 전용 맵 퍼플 컬러 통일 */
+    #tab-view-legal .btn-lawyer-map-open {
+      background: var(--lawyer-soft) !important;
+      border-color: var(--lawyer-border) !important;
+      color: var(--lawyer-main) !important;
+    }
+    #tab-view-legal #btn-legal-expert-join {
+      color: var(--lawyer-main) !important;
+    }
+    #tab-view-legal .btn-ul-tab.active::after {
+      background: var(--lawyer-main) !important;
+    }
+    #tab-view-legal .lp-region-tag {
+      color: var(--lawyer-main) !important;
+    }
+    #tab-view-legal .lp-status-bar.active-case {
+      background: var(--lawyer-soft) !important;
+      border-color: var(--lawyer-border) !important;
+      color: var(--lawyer-main) !important;
+    }
+    #tab-view-legal .lp-dot.live {
+      background: var(--lawyer-main) !important;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22) !important;
+    }
+    .btn-nav-tab[data-tab="legal"].active {
+      color: var(--lawyer-main) !important;
+    }
+
+    /* 변호사 전용 맵 패널 상단 잘림 수정 + 퍼플 통일 */
+    .lmap-area { height: 45% !important; }
+    .lmap-panel {
+      display: block !important;
+      padding: 14px 16px calc(26px + var(--safe-bottom)) !important;
+    }
+    .lmap-panel > * + * { margin-top: 10px; }
+    #lmap-region-badge { color: var(--lawyer-main) !important; }
+    .lmap-kpi-box strong.blue { color: var(--lawyer-main) !important; }
+    .lmap-kpi-box strong.ready { color: var(--lawyer-main) !important; }
+
+    /* 텍스트 분석 감지 태그 */
+    .nlp-detected-box {
+      margin-top: 6px; padding: 8px 10px; border-radius: 9px;
+      background: #F8FAFC; border: 1px solid #E2E8F0;
+      font-size: 12px; color: #334155; line-height: 1.5;
+    }
+    .nlp-detected-box strong { color: var(--primary); font-weight: 800; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.58 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.59 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.58</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.59</span>
       </div>
 
       <div class="auth-hero">
@@ -1149,7 +1232,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.58</span>
+              <span class="ver-mini-tag">v0.4.59</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1424,11 +1507,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.58)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.59)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.58</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.59</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1547,7 +1630,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.58';
+    const APP_VERSION = 'v0.4.59';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1608,19 +1691,79 @@
       return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
     }
 
-    function extractHourFromComment(text, fallbackHour) {
+    /* [v0.4.59] 한국어 자연어 시간대 다중 추출 엔진 (정확한 시각 + 범위 + 대낮/아침/저녁/한밤중 등 자연어 모두 파싱) */
+    function extractHoursFromText(text, fallbackHour = null) {
       const s = String(text || '');
-      const m = s.match(/(새벽|아침|오전|낮|오후|저녁|밤)?\s*(\d{1,2})\s*시/);
-      if (!m) return Number(fallbackHour);
-      let hr = parseInt(m[2], 10);
-      if (isNaN(hr) || hr > 23) return Number(fallbackHour);
-      const period = m[1] || '';
-      if ((period === '오후' || period === '저녁' || period === '밤') && hr >= 1 && hr <= 11) {
-        hr += 12;
-      } else if (period === '새벽' && hr === 12) {
-        hr = 0;
+      if (!s.trim()) return fallbackHour !== null ? [((Number(fallbackHour) % 24) + 24) % 24] : [];
+      const found = new Set();
+
+      const normalizeHr = (raw, period) => {
+        let hr = parseInt(raw, 10);
+        if (isNaN(hr) || hr < 0 || hr > 24) return null;
+        if (hr === 24) hr = 0;
+        if ((period === '오후' || period === '저녁' || period === '밤' || period === '야밤') && hr >= 1 && hr <= 11) {
+          hr += 12;
+        } else if ((period === '새벽' || period === '심야' || period === '자정') && hr === 12) {
+          hr = 0;
+        }
+        return ((hr % 24) + 24) % 24;
+      };
+
+      // 1) 시간 범위 패턴 (예: 새벽 2~4시, 오후 3시부터 5시)
+      const rangeRe = /(새벽|심야|아침|오전|낮|대낮|오후|저녁|밤|야밤)?\s*(\d{1,2})\s*시?\s*(?:~|-|에서|부터)\s*(\d{1,2})\s*시/g;
+      let rm;
+      let stripped = s;
+      while ((rm = rangeRe.exec(s)) !== null) {
+        const p = rm[1] || '';
+        const h1 = normalizeHr(rm[2], p);
+        const h2 = normalizeHr(rm[3], p);
+        if (h1 !== null && h2 !== null) {
+          let cur = h1;
+          for (let step = 0; step < 6; step++) {
+            found.add(cur);
+            if (cur === h2) break;
+            cur = (cur + 1) % 24;
+          }
+        }
+        stripped = stripped.replace(rm[0], ' ');
       }
-      return ((hr % 24) + 24) % 24;
+
+      // 2) 단일 숫자 시각 패턴 (예: 새벽 4시, 14시, 밤 11시 반, 2시)
+      const singleRe = /(새벽|심야|아침|오전|낮|대낮|오후|저녁|밤|야밤)?\s*(\d{1,2})\s*시/g;
+      let sm;
+      while ((sm = singleRe.exec(stripped)) !== null) {
+        const h = normalizeHr(sm[2], sm[1] || '');
+        if (h !== null) found.add(h);
+        stripped = stripped.replace(sm[0], ' ');
+      }
+
+      // 3) 숫자 없는 자연어 시간대 표현 (예: 대낮, 아침, 점심, 저녁, 한밤중, 자정, 새벽, 야밤, 퇴근 후)
+      const kwMap = [
+        { re: /(자정|한밤중|심야)/, hr: 0 },
+        { re: /(새벽)/, hr: (fallbackHour !== null && Number(fallbackHour) >= 0 && Number(fallbackHour) <= 5) ? Number(fallbackHour) : 2 },
+        { re: /(아침|출근)/, hr: 8 },
+        { re: /(오전)/, hr: 10 },
+        { re: /(점심|정오)/, hr: 12 },
+        { re: /(대낮|한낮|낮에|낮에도|낮시간|낮\b)/, hr: 14 },
+        { re: /(오후)/, hr: 15 },
+        { re: /(저녁|퇴근)/, hr: 19 },
+        { re: /(야밤|밤마다|밤에|밤에도|밤시간|취침|자려|잘\s*때)/, hr: 22 }
+      ];
+      kwMap.forEach(item => {
+        if (item.re.test(stripped)) {
+          found.add(((item.hr % 24) + 24) % 24);
+        }
+      });
+
+      if (!found.size && fallbackHour !== null) {
+        found.add(((Number(fallbackHour) % 24) + 24) % 24);
+      }
+      return Array.from(found).sort((a, b) => a - b);
+    }
+
+    function extractHourFromComment(text, fallbackHour) {
+      const hrs = extractHoursFromText(text, fallbackHour);
+      return hrs.length ? hrs[0] : ((Number(fallbackHour) % 24) + 24) % 24;
     }
 
     /* 제보 본인이면서 마스터QA(매 등록 시 새 가상주민)가 아닌 경우에만 상태 변경 허용 */
@@ -2189,14 +2332,16 @@
         const locTitle = p.space === 'indoor' ? `${p.bldgName || p.roadAddr} (${p.floor}층)` : p.roadAddr;
         return `<div class="spot-slide" data-id="${p.id}">
           <div class="spot-card" onclick="openDetailV2('${p.id}')">
-            <div class="sc-meta-row">
-              <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-                <span class="sc-cat-txt">${kw}</span>
-                <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
+            <div class="sc-top-split">
+              <div class="sc-top-left">
+                <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                  <span class="sc-cat-txt">${kw}</span>
+                  <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
+                </div>
+                <div class="sc-loc-main">${locTitle}</div>
               </div>
+              ${p.retainedBy ? `<div class="sc-retained-side"><strong>⚖️ ${p.retainedBy.name}</strong><span>법률대응 진행 중</span></div>` : ''}
             </div>
-            <div class="sc-loc-main">${locTitle}</div>
-            ${p.retainedBy ? `<div class="retained-banner">⚖️ ${p.retainedBy.name} 법률대응 진행 중</div>` : ''}
             <div class="sc-desc">${p.content}</div>
             <div class="sc-actions">
               <span style="font-size:13.5px; font-weight:700; color:var(--text-muted); white-space:nowrap;">${p.author} · ${relTime(p.timestamp)}</span>
@@ -2343,7 +2488,7 @@
       if (retainedSlot) {
         if (post.retainedBy) {
           retainedSlot.hidden = false;
-          retainedSlot.innerHTML = `<div class="retained-banner full"><span>⚖️ <strong>${post.retainedBy.name}</strong> 법률대응 진행 중</span><span style="font-size:11.5px; color:var(--secondary);">수임 완료</span></div>`;
+          retainedSlot.innerHTML = `<div class="retained-banner full"><span>⚖️ <strong>${post.retainedBy.name}</strong> 법률대응 진행 중</span><span style="font-size:11.5px; color:#7C3AED; font-weight:800;">수임 완료</span></div>`;
         } else {
           retainedSlot.hidden = true;
           retainedSlot.innerHTML = '';
@@ -2465,10 +2610,36 @@
       const seenActorHour = new Set();
       const hourCounts = new Array(24).fill(0);
 
-      // 1) 최초 제보 (1칸)
+      const textDetectedHours = new Set();
+
+      // 1) 최초 제보: 선택 시각(baseHour) + 제보 본문 텍스트에서 추가 감지된 시간대(예: "대낮" -> 14시) 모두 반영
       const originActor = post.authorAccountId || ('origin-' + post.id);
-      seenActorHour.add(`${originActor}_${baseHour}`);
-      hourCounts[baseHour] += 1;
+      const originTextHrs = extractHoursFromText(post.content, null);
+      const originHrs = new Set([baseHour, ...originTextHrs]);
+      originTextHrs.forEach(h => textDetectedHours.add(h));
+      originHrs.forEach(hr => {
+        const key = `${originActor}_${hr}`;
+        if (!seenActorHour.has(key)) {
+          seenActorHour.add(key);
+          hourCounts[hr] += 1;
+        }
+      });
+
+      // 1-B) 최초 제보 바로 아래 답글(originReplies) 텍스트 분석 반영
+      (post.originReplies || []).forEach((r, i) => {
+        const aid = r.actorId || r.author || `or-${i}`;
+        uniqueParticipants.add(aid);
+        const rTextHrs = extractHoursFromText(r.text, null);
+        rTextHrs.forEach(h => textDetectedHours.add(h));
+        const hrs = rTextHrs.length ? rTextHrs : [baseHour];
+        hrs.forEach(hr => {
+          const key = `${aid}_${hr}`;
+          if (!seenActorHour.has(key)) {
+            seenActorHour.add(key);
+            hourCounts[hr] += 1;
+          }
+        });
+      });
 
       // 2) 저도 들었어요(공감)
       if (empRecords) {
@@ -2493,16 +2664,35 @@
         }
       }
 
-      // 3) 이웃 댓글(증언) - 같은 사람이 같은 시간대에 이미 공감했으면 칸 중복 안 쌓고, 다른 시간대 언급 시 해당 시간대에 추가
+      // 3) 이웃 댓글(증언) & 대댓글(replies) 텍스트 실시간 재분석 반영
       comments.forEach((c, i) => {
         const aid = c.actorId || c.author || `cmt-${i}`;
-        const hr = (typeof c.hour === 'number') ? ((c.hour % 24) + 24) % 24 : extractHourFromComment(c.text, baseHour);
         uniqueParticipants.add(aid);
-        const key = `${aid}_${hr}`;
-        if (!seenActorHour.has(key)) {
-          seenActorHour.add(key);
-          hourCounts[hr] += 1;
-        }
+        const cTextHrs = extractHoursFromText(c.text, null);
+        cTextHrs.forEach(h => textDetectedHours.add(h));
+        const hrs = cTextHrs.length ? cTextHrs : [baseHour];
+        hrs.forEach(hr => {
+          const key = `${aid}_${hr}`;
+          if (!seenActorHour.has(key)) {
+            seenActorHour.add(key);
+            hourCounts[hr] += 1;
+          }
+        });
+
+        (c.replies || []).forEach((r, ri) => {
+          const raid = r.actorId || r.author || `rep-${i}-${ri}`;
+          uniqueParticipants.add(raid);
+          const rTextHrs = extractHoursFromText(r.text, null);
+          rTextHrs.forEach(h => textDetectedHours.add(h));
+          const rHrs = rTextHrs.length ? rTextHrs : [baseHour];
+          rHrs.forEach(hr => {
+            const key = `${raid}_${hr}`;
+            if (!seenActorHour.has(key)) {
+              seenActorHour.add(key);
+              hourCounts[hr] += 1;
+            }
+          });
+        });
       });
 
       const uniqueCnt = uniqueParticipants.size;
@@ -2556,7 +2746,8 @@
         cis, uniqueCnt, participatingHouseholds, empCount, commentCount: comments.length,
         hourCounts, totalSignals, peakHour, peakVal,
         threshold, scopeDesc, requiredLawyerVotes, lawyerVotes, lawyerAgreeRate,
-        isThresholdMet, isVoteMet, isLawyerReady
+        isThresholdMet, isVoteMet, isLawyerReady,
+        textDetectedHoursList: Array.from(textDetectedHours).sort((a, b) => a - b)
       };
     }
 
@@ -2661,6 +2852,9 @@
           <div class="nd-24h-stack-grid">${stackColsHtml}</div>
           <div class="nd-24h-axis-24">${axis24Html}</div>
           <div style="text-align:right; font-size:11px; font-weight:600; color:var(--text-muted);">(단위: 시 · 0시~23시)</div>
+          <div class="nlp-detected-box">
+            <strong>텍스트 분석 감지 시간대:</strong> ${m.textDetectedHoursList.length ? m.textDetectedHoursList.map(h => formatKoreanHour(h)).join(' · ') : formatKoreanHour(post.hour) + ' (입력 시각 기준)'}
+          </div>
         </div>
 
         ${statusEditorHtml}
