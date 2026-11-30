@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.59)</title>
+  <title>53데시벨 (v0.4.60)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1154,17 +1154,76 @@
       font-size: 12px; color: #334155; line-height: 1.5;
     }
     .nlp-detected-box strong { color: var(--primary); font-weight: 800; }
+
+    /* ==========================================================================
+       [v0.4.60] 고시인성(고령친화) 신뢰도 카드 · 진한 원색 배지 · 참조정보 정돈
+       ========================================================================== */
+    .v2-trust-hero {
+      background: #0F172A !important;
+      border-radius: 16px !important;
+      padding: 16px !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22) !important;
+      display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;
+    }
+    .v2-trust-top {
+      display: flex; align-items: center; gap: 14px !important;
+    }
+    .v2-trust-score-box {
+      border-radius: 14px !important;
+      padding: 10px 14px !important;
+      text-align: center;
+      min-width: 100px !important;
+      flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+    .v2-trust-score-box.tier-high { background: #6D28D9 !important; }
+    .v2-trust-score-box.tier-mid  { background: #1D4ED8 !important; }
+    .v2-trust-score-box.tier-low  { background: #B45309 !important; }
+    .v2-trust-score-box span {
+      display: block; font-size: 12.5px !important; font-weight: 800 !important;
+      color: #FFFFFF !important; opacity: 0.92; margin-bottom: 2px;
+    }
+    .v2-trust-score-box strong {
+      display: block; font-size: 32px !important; font-weight: 900 !important;
+      line-height: 1.08 !important; color: #FFFFFF !important; letter-spacing: -0.02em;
+    }
+    .v2-trust-stage-badge {
+      display: inline-block; font-size: 13px; font-weight: 900; padding: 4px 10px;
+      border-radius: 8px; margin-bottom: 7px; letter-spacing: -0.01em;
+    }
+    .v2-trust-stage-badge.retained { background: #7C3AED; color: #FFFFFF; }
+    .v2-trust-stage-badge.ready    { background: #FACC15; color: #0F172A; }
+    .v2-trust-stage-badge.voting   { background: #FDE68A; color: #0F172A; }
+    .v2-trust-stage-badge.gather   { background: #E2E8F0; color: #0F172A; }
+
+    .v2-trust-main-line {
+      font-size: 16px; font-weight: 800; color: #FFFFFF; line-height: 1.4; word-break: keep-all;
+    }
+    .v2-trust-sub-line {
+      font-size: 14.5px; font-weight: 600; color: #E2E8F0; line-height: 1.4; margin-top: 3px;
+    }
+    .v2-trust-foot-meta {
+      padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 13.5px; font-weight: 600; color: #CBD5E1;
+    }
+    .v2-bldg-ref-line {
+      margin-top: 4px; padding-top: 8px; border-top: 1px dashed #E2E8F0;
+      font-size: 13px; font-weight: 600; color: #64748B; line-height: 1.45;
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.59 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.60 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.59</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.60</span>
       </div>
 
       <div class="auth-hero">
@@ -1232,7 +1291,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.59</span>
+              <span class="ver-mini-tag">v0.4.60</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1351,7 +1410,7 @@
 
         <div class="v2-comments-wrap">
           <div class="v2-comments-head">
-            <span>이웃 증언 · 댓글 <strong id="v2-comment-cnt" style="color:var(--primary);">0</strong></span>
+            <span>이웃 댓글 <strong id="v2-comment-cnt" style="color:var(--primary);">0</strong></span>
             <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">행정동 실거주민 자동표기</span>
           </div>
           <div id="v2-comments-list"></div>
@@ -1364,7 +1423,7 @@
           <button type="button" id="btn-cancel-reply" style="font-size:12.5px; font-weight:800; color:var(--text-sub); padding:2px 6px;">취소 ✕</button>
         </div>
         <div class="v2-comment-composer">
-          <input type="text" id="input-v2-comment" placeholder="이 소음에 대한 내 증언·의견 남기기..." maxlength="200">
+          <input type="text" id="input-v2-comment" placeholder="이 소음에 대한 내 의견 남기기..." maxlength="200">
           <button type="button" id="btn-v2-comment-submit">등록</button>
         </div>
       </div>
@@ -1507,11 +1566,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.59)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.60)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.59</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.60</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1630,7 +1689,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.59';
+    const APP_VERSION = 'v0.4.60';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -2401,7 +2460,7 @@
       if (!commentId) {
         state.replyTarget = null;
         if (banner) banner.hidden = true;
-        if (inp) inp.placeholder = '이 소음에 대한 내 증언·의견 남기기...';
+        if (inp) inp.placeholder = '이 소음에 대한 내 의견 남기기...';
       } else if (targetType === 'origin') {
         state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName };
         if (bText) bText.textContent = `↳ @${authorName}님 최초 제보에 답글 작성 중`;
@@ -2561,7 +2620,7 @@
       document.getElementById('v2-comment-cnt').textContent = totalCmtAll;
       const listEl = document.getElementById('v2-comments-list');
       if (!comments.length) {
-        listEl.innerHTML = `<div class="v2-empty-comments">아직 등록된 이웃 댓글이 없습니다.<br>아래 입력창에서 첫 번째 증언을 남겨주세요.</div>`;
+        listEl.innerHTML = `<div class="v2-empty-comments">아직 등록된 이웃 댓글이 없습니다.<br>아래 입력창에서 첫 번째 댓글을 남겨주세요.</div>`;
       } else {
         listEl.innerHTML = comments.map(c => {
           const reps = c.replies || [];
@@ -2763,7 +2822,14 @@
       const totalSignals = m.totalSignals;
       const peakHour = m.peakHour;
       const peakVal = m.peakVal;
-      const trustGrade = cis >= 85 ? '법률 제출 권장 (매우 높음)' : (cis >= 75 ? '증거 유효 (높음)' : '초기 제보 (이웃 공감 필요)');
+      const scoreTierCls = cis >= 85 ? 'tier-high' : (cis >= 75 ? 'tier-mid' : 'tier-low');
+      const stageInfo = post.retainedBy
+        ? { text: '변호사 법률대응 진행 중', cls: 'retained' }
+        : (m.isLawyerReady
+            ? { text: '변호사 수임 가능 단계', cls: 'ready' }
+            : (m.isThresholdMet
+                ? { text: '법적대응 찬성 모집 중', cls: 'voting' }
+                : { text: '이웃 참여 모집 중', cls: 'gather' }));
       const fullLoc = post.space === 'indoor' ? `${post.bldgName || post.roadAddr} (${post.floor}층 · 호수 비공개)` : post.roadAddr;
       const stLabel = post.status === 'resolved' ? '해결됨' : (post.status === 'chronic' ? '만성·재발' : '발생 중');
 
@@ -2802,38 +2868,32 @@
           <div class="v2-an-mono-meta">추출 키워드: ${extractAutoPinKeyword(post)} · ${who.desc}</div>
         </div>
 
-        <!-- 2) 소음발생위치 · 발생일(요일/반복) · 시간대 (모노톤 절제) -->
+        <!-- 2) 소음발생위치 · 발생일(요일/반복) · 시간대 + 건물 참고 정보 (모노톤) -->
         <div class="v2-an-card mono">
           <span class="v2-an-lbl">2. 발생 위치 · 일시 · 반복 패턴</span>
           <div class="v2-an-mono-sub"><strong>위치:</strong> ${fullLoc}</div>
           ${post.jibunAddr ? `<div class="v2-an-mono-meta">${post.jibunAddr}</div>` : ''}
           <div class="v2-an-mono-sub"><strong>발생일:</strong> ${getKoreanWeekday(post.timestamp)} · ${post.day}</div>
           <div class="v2-an-mono-sub"><strong>시간대:</strong> ${formatKoreanHour(post.hour)}</div>
+          ${post.bldgSummary ? `<div class="v2-bldg-ref-line">건물 참고: ${post.bldgSummary}</div>` : ''}
         </div>
 
-        <!-- 3) 신뢰도 (고시인성 컬러 집중) -->
+        <!-- 3) 신뢰도 (진한 원색 고대비 · 고령친화 시인성) -->
         <div class="v2-trust-hero">
           <div class="v2-trust-top">
-            <div class="v2-trust-score-box">
+            <div class="v2-trust-score-box ${scoreTierCls}">
               <span>신뢰지수</span>
               <strong>${cis}%</strong>
             </div>
             <div style="flex:1; min-width:0;">
-              <span class="v2-trust-grade-pill">${trustGrade}</span>
-              <div style="font-size:14px; font-weight:700; color:#F8FAFC; line-height:1.45; word-break:keep-all;">
-                변호사 법률 검토용 객관 지표<br>
-                참여 이웃 ${m.uniqueCnt}명 (중복 제외) · 증언 ${comments.length}건
-              </div>
+              <span class="v2-trust-stage-badge ${stageInfo.cls}">${stageInfo.text}</span>
+              <div class="v2-trust-main-line">참여 이웃 ${m.uniqueCnt}명 (중복 제외)</div>
+              <div class="v2-trust-sub-line">공감 ${empCount}명 · 댓글 ${comments.length}건</div>
             </div>
           </div>
-          <div class="v2-trust-bar-track">
-            <div class="v2-trust-bar-fill" style="width:${cis}%;"></div>
-          </div>
-          <div class="v2-trust-chips">
-            <span class="v2-trust-chip ok">✓ 좌표인증 (${post.adminDong})</span>
-            <span class="v2-trust-chip">이웃 공감 ${empCount}명</span>
-            <span class="v2-trust-chip">증언 댓글 ${comments.length}건</span>
-            <span class="v2-trust-chip warn">${post.bldgSummary || '주거 건물 구조'}</span>
+          <div class="v2-trust-foot-meta">
+            <span>위치 확인 · ${post.adminDong}</span>
+            <span>법적대응 찬성 ${m.lawyerAgreeRate}%</span>
           </div>
         </div>
 
@@ -2996,7 +3056,7 @@
       renderDetailV2Content(post);
       initDetailMiniMap(post);
       renderPins();
-      showToast('이웃 증언이 등록되었습니다.');
+      showToast('댓글이 등록되었습니다.');
     };
 
     function renderCommunityFeed() {
