@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.9.2)</title>
+  <title>53데시벨 (v0.9.3)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1839,6 +1839,55 @@
       padding: 11px 16px calc(14px + var(--safe-bottom));
       display: flex; gap: 8px; align-items: center;
     }
+
+    /* ==========================================================================
+       [v0.9.3] 소음 올리기 버튼 색상 과잉 제거 · 층수 미상 체크 토글 · 하단 이전/다음 균형 배치
+       ========================================================================== */
+    #screen-write .btn-sel {
+      background: #FFFFFF !important;
+      border: 1px solid #DFE4EA !important;
+      color: #333D4B !important;
+      font-weight: 600 !important;
+    }
+    #screen-write .btn-sel.active {
+      background: #EFF6FF !important;
+      border: 1.5px solid #1E3A8A !important;
+      color: #1E3A8A !important;
+      font-weight: 800 !important;
+    }
+    .btn-write-loc-pick {
+      height: 36px; padding: 0 12px; border-radius: 9px;
+      background: #FFFFFF; border: 1px solid #CBD5E1; color: #191F28;
+      font-size: 13.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+    .w-floor-unknown-toggle {
+      display: flex; align-items: center; gap: 9px;
+      padding: 10px 12px; border-radius: 10px;
+      background: #F8FAFC; border: 1px solid #E2E8F0;
+      font-size: 13.5px; font-weight: 700; color: #475569; cursor: pointer;
+    }
+    .w-floor-unknown-toggle input {
+      width: 17px; height: 17px; accent-color: #1E3A8A; flex-shrink: 0;
+    }
+    .w-floor-unknown-toggle.checked {
+      background: #EFF6FF; border-color: #BFDBFE; color: #1E3A8A;
+    }
+    .w-chat-footer {
+      padding: 10px 16px calc(12px + var(--safe-bottom)) !important;
+      gap: 9px !important;
+    }
+    .btn-w-prev {
+      flex: 1; height: 46px; border-radius: 11px;
+      background: #F1F5F9; border: 1px solid #DFE4EA; color: #334155;
+      font-size: 15.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-w-next {
+      flex: 1.45; height: 46px; min-height: 46px; border-radius: 11px;
+      background: var(--primary); color: #FFFFFF;
+      font-size: 15.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
   </style>
 </head>
 <body>
@@ -1846,7 +1895,7 @@
     <!-- [화면 0] 휘슬 스타일 4단계 실화면 스플래시 온보딩 -->
     <section class="screen" id="screen-splash">
       <div class="sp-topbar">
-        <span class="sp-ver-pill">v0.9.2</span>
+        <span class="sp-ver-pill">v0.9.3</span>
         <button type="button" class="btn-sp-skip" id="btn-splash-skip">건너뛰기</button>
       </div>
 
@@ -1905,7 +1954,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.9.2</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.9.3</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -1989,7 +2038,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.9.2</span>
+              <span class="ver-mini-tag">v0.9.3</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -2141,7 +2190,7 @@
     <!-- [화면 4] 5단계 대화형 소음 올리기 -->
     <section class="screen" id="screen-write" hidden>
       <header class="flat-topbar">
-        <button type="button" class="btn-top-ghost" id="btn-write-prev-or-close">닫기</button>
+        <button type="button" class="btn-top-ghost" id="btn-write-close">닫기</button>
         <h2 id="write-step-title" style="font-size:16px; font-weight:900;">소음 올리기 (1 / 5)</h2>
         <span style="font-size:12px; font-weight:800; color:var(--secondary);">호수 비공개</span>
       </header>
@@ -2162,9 +2211,9 @@
           </div>
         </div>
 
-        <!-- STEP 1: 공간 구분 -->
+        <!-- STEP 1: 공간 구분 (초기 무채색) -->
         <div class="w-step-panel" data-wstep="1">
-          <button type="button" class="w-choice-card active" data-space="indoor">
+          <button type="button" class="w-choice-card" data-space="indoor">
             <div>
               <strong>건물 내 소음</strong>
               <span>층간 발망치 · 벽간 · 반려동물 · 배관 소음</span>
@@ -2189,7 +2238,7 @@
                 <strong id="write-road-addr" style="display:block; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">현재 위치 확인 중...</strong>
                 <span id="write-jibun-addr" style="display:block; font-size:12px; color:var(--text-muted); margin-top:2px;">지도에서 정확한 소음 발생지를 맞춰주세요</span>
               </div>
-              <button type="button" class="btn-outline" id="btn-write-pick-map" style="background:var(--primary); color:#FFF; border-color:var(--primary);">위치 선택</button>
+              <button type="button" class="btn-write-loc-pick" id="btn-write-pick-map">위치 선택</button>
             </div>
           </div>
 
@@ -2198,10 +2247,6 @@
             <div class="flat-input-box" style="height:42px;">
               <input type="text" id="input-write-bldg" placeholder="아파트/건물명 및 동 (예: 향촌휴먼시아 101동)">
             </div>
-            <div class="w-floor-mode-grid">
-              <button type="button" class="btn-sel active" id="btn-floor-mode-exact">발생 층 직접 입력</button>
-              <button type="button" class="btn-sel" id="btn-floor-mode-unknown">윗집·인근 추정 (미상)</button>
-            </div>
             <div id="write-floor-exact-wrap" style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:13.5px; font-weight:700; color:#BE123C; white-space:nowrap;">소음 발생 층</span>
               <div class="flat-input-box" style="flex:1; height:42px;">
@@ -2209,13 +2254,17 @@
                 <span style="font-size:14px; font-weight:800; color:var(--text-muted);">층</span>
               </div>
             </div>
+            <label class="w-floor-unknown-toggle" id="lbl-floor-unknown">
+              <input type="checkbox" id="chk-floor-unknown">
+              <span>정확한 층수를 모르겠어요 (윗집·인근 추정)</span>
+            </label>
             <div class="w-floor-unknown-note" id="write-floor-unknown-note" hidden>
               정확한 층수를 알기 어려워도 괜찮습니다.<br><strong>'층수 미상 (인근 추정)'</strong>으로 안전하게 기록되며, 이웃 댓글로 함께 좁혀갈 수 있습니다.
             </div>
           </div>
         </div>
 
-        <!-- STEP 3: 소음 종류 · 체감 강도 -->
+        <!-- STEP 3: 소음 종류 · 체감 강도 (초기 무채색) -->
         <div class="w-step-panel" data-wstep="3" hidden>
           <div class="w-form-card">
             <div class="w-sub-lbl">소음 종류</div>
@@ -2225,18 +2274,18 @@
             <div class="w-sub-lbl">체감 강도 (WHO 환경소음 기준)</div>
             <div style="display:flex; flex-direction:column; gap:7px;" id="write-who-grid">
               <button type="button" class="btn-sel" data-lv="1" style="text-align:left;">58dB (대화 수준) — 집중·휴식 방해</button>
-              <button type="button" class="btn-sel active" data-lv="2" style="text-align:left;">82dB (청소기 수준) — 매우 시끄러움</button>
+              <button type="button" class="btn-sel" data-lv="2" style="text-align:left;">82dB (청소기 수준) — 매우 시끄러움</button>
               <button type="button" class="btn-sel" data-lv="3" style="text-align:left;">102dB (열차 통과 수준) — 즉각 고통</button>
             </div>
           </div>
         </div>
 
-        <!-- STEP 4: 발생 빈도 · 시각 -->
+        <!-- STEP 4: 발생 빈도 · 시각 (초기 무채색) -->
         <div class="w-step-panel" data-wstep="4" hidden>
           <div class="w-form-card">
             <div class="w-sub-lbl">발생 빈도</div>
             <div class="pill-grid-3" id="write-day-grid">
-              <button type="button" class="btn-sel active" data-day="오늘">오늘</button>
+              <button type="button" class="btn-sel" data-day="오늘">오늘</button>
               <button type="button" class="btn-sel" data-day="어제">어제</button>
               <button type="button" class="btn-sel" data-day="3~4일 전">3~4일 전</button>
               <button type="button" class="btn-sel" data-day="며칠에 한 번">며칠에 한 번</button>
@@ -2261,8 +2310,9 @@
       </div>
 
       <div class="w-chat-footer" id="write-chat-footer" hidden>
-        <button type="button" class="btn-primary" id="btn-write-next">다음 단계로 →</button>
-        <button type="button" class="btn-primary" id="btn-submit-post" hidden>소음 등록하기</button>
+        <button type="button" class="btn-w-prev" id="btn-write-prev">이전</button>
+        <button type="button" class="btn-w-next" id="btn-write-next">다음</button>
+        <button type="button" class="btn-w-next" id="btn-submit-post" hidden>소음 등록하기</button>
       </div>
     </section>
 
@@ -2319,7 +2369,7 @@
         <div class="sheet-title-bar">
           <div style="display:flex; align-items:center; gap:8px;">
             <h3>내 계정 · 설정</h3>
-            <span id="btn-ver-secret-tap" style="font-size:11.5px; font-weight:800; color:var(--text-muted); background:#F1F5F9; padding:3px 8px; border-radius:999px; cursor:pointer;">v0.9.2</span>
+            <span id="btn-ver-secret-tap" style="font-size:11.5px; font-weight:800; color:var(--text-muted); background:#F1F5F9; padding:3px 8px; border-radius:999px; cursor:pointer;">v0.9.3</span>
           </div>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
@@ -2518,7 +2568,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.9.2';
+    const APP_VERSION = 'v0.9.3';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -4359,11 +4409,14 @@
 
     function renderWriteCategories() {
       const cats = state.writeDraft.space === 'indoor' ? CAT_INDOOR : CAT_OUTDOOR;
-      state.writeDraft.category = cats[0].label;
-      state.writeDraft.group = cats[0].group;
+      const validCur = cats.find(c => c.label === state.writeDraft.category);
+      if (!validCur) {
+        state.writeDraft.category = '';
+        state.writeDraft.group = state.writeDraft.space === 'indoor' ? 'indoor' : 'const';
+      }
       document.getElementById('write-indoor-floor-box').hidden = (state.writeDraft.space !== 'indoor');
       const grid = document.getElementById('write-cat-grid');
-      grid.innerHTML = cats.map((c, i) => `<button type="button" class="btn-sel ${i === 0 ? 'active' : ''}" data-cat="${c.label}" data-grp="${c.group}">${c.label}</button>`).join('');
+      grid.innerHTML = cats.map(c => `<button type="button" class="btn-sel ${state.writeDraft.category === c.label ? 'active' : ''}" data-cat="${c.label}" data-grp="${c.group}">${c.label}</button>`).join('');
       grid.querySelectorAll('.btn-sel').forEach(b => {
         b.onclick = () => {
           grid.querySelectorAll('.btn-sel').forEach(x => x.classList.remove('active'));
@@ -4376,10 +4429,13 @@
 
     function setWriteFloorMode(isUnknown) {
       state.writeDraft.floorUnknown = Boolean(isUnknown);
-      document.getElementById('btn-floor-mode-exact').classList.toggle('active', !isUnknown);
-      document.getElementById('btn-floor-mode-unknown').classList.toggle('active', Boolean(isUnknown));
+      const chk = document.getElementById('chk-floor-unknown');
+      const lbl = document.getElementById('lbl-floor-unknown');
+      if (chk) chk.checked = Boolean(isUnknown);
+      if (lbl) lbl.classList.toggle('checked', Boolean(isUnknown));
       document.getElementById('write-floor-exact-wrap').hidden = Boolean(isUnknown);
       document.getElementById('write-floor-unknown-note').hidden = !isUnknown;
+      if (isUnknown) document.getElementById('input-write-floor').value = '';
     }
 
     function renderWriteStep(step) {
@@ -4389,7 +4445,7 @@
 
       document.getElementById('write-step-title').textContent = `소음 올리기 (${s} / 5)`;
       document.getElementById('write-progress-fill').style.width = `${s * 20}%`;
-      document.getElementById('btn-write-prev-or-close').textContent = (s === 1) ? '닫기' : '← 이전';
+
 
       const bubbles = {
         1: '소음 때문에 많이 힘드셨죠?<br>이웃과 함께 해결할 수 있도록 차근차근 기록해 드릴게요.<br><br><strong>먼저 어떤 공간에서 들리는 소음인가요?</strong>',
@@ -4477,6 +4533,12 @@
       document.getElementById('write-jibun-addr').textContent = '지도에서 정확한 소음 발생지를 맞춰주세요';
       document.getElementById('input-write-bldg').value = '';
       document.getElementById('input-write-floor').value = '';
+      state.writeDraft.category = '';
+      state.writeDraft.whoLevel = null;
+      state.writeDraft.day = '';
+      document.querySelectorAll('#screen-write [data-space]').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('#write-who-grid .btn-sel').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('#write-day-grid .btn-sel').forEach(x => x.classList.remove('active'));
       setWriteFloorMode(false);
       renderWriteCategories();
       renderWriteStep(1);
@@ -4534,9 +4596,9 @@
         bldgName: isIndoor ? (bldgInput || state.draftLoc.bldgName || state.draftLoc.roadAddr) : '',
         floor: isIndoor ? floorVal : null,
         floorUnknown: isIndoor ? Boolean(state.writeDraft.floorUnknown || !floorVal) : false,
-        day: state.writeDraft.day,
+        day: state.writeDraft.day || '오늘',
         hour: Number(document.getElementById('select-write-hour').value),
-        whoLevel: state.writeDraft.whoLevel,
+        whoLevel: state.writeDraft.whoLevel || 2,
         status: 'active',
         content,
         author: nextVirtualNick(dong),
@@ -5354,26 +5416,33 @@
 
     document.getElementById('btn-open-write').onclick = openWriteScreen;
     document.getElementById('btn-comm-write').onclick = openWriteScreen;
-    document.getElementById('btn-write-prev-or-close').onclick = () => {
+    document.getElementById('btn-write-close').onclick = () => goScreen('screen-main');
+    document.getElementById('btn-write-prev').onclick = () => {
       if (state.writeDraft.step > 1) renderWriteStep(state.writeDraft.step - 1);
       else goScreen('screen-main');
     };
     document.getElementById('btn-write-next').onclick = () => {
-      if (state.writeDraft.step === 2 && state.writeDraft.space === 'indoor' && !state.writeDraft.floorUnknown) {
+      const st = state.writeDraft.step;
+      if (st === 2 && state.writeDraft.space === 'indoor' && !state.writeDraft.floorUnknown) {
         const fl = parseInt(document.getElementById('input-write-floor').value, 10);
         if (!fl || fl < 1) {
-          showToast('소음 발생 층수를 입력하거나 [윗집·인근 추정(미상)]을 선택해 주세요.');
+          showToast('소음 발생 층수를 입력하거나 아래 [층수 모르겠어요]를 체크해 주세요.');
           document.getElementById('input-write-floor').focus();
           return;
         }
       }
-      renderWriteStep(state.writeDraft.step + 1);
+      if (st === 3) {
+        if (!state.writeDraft.category) return showToast('소음 종류를 선택해 주세요.');
+        if (!state.writeDraft.whoLevel) return showToast('체감 강도를 선택해 주세요.');
+      }
+      if (st === 4) {
+        if (!state.writeDraft.day) return showToast('발생 빈도를 선택해 주세요.');
+      }
+      renderWriteStep(st + 1);
     };
-    document.getElementById('btn-floor-mode-exact').onclick = () => {
-      setWriteFloorMode(false);
-      document.getElementById('input-write-floor').focus();
+    document.getElementById('chk-floor-unknown').onchange = (e) => {
+      setWriteFloorMode(e.target.checked);
     };
-    document.getElementById('btn-floor-mode-unknown').onclick = () => setWriteFloorMode(true);
     document.getElementById('btn-close-detail').onclick = () => goScreen('screen-main');
     document.getElementById('btn-open-analysis-overlay').onclick = openAnalysisOverlay;
     document.getElementById('btn-close-analysis-overlay').onclick = () => { document.getElementById('modal-analysis-overlay').hidden = true; };
