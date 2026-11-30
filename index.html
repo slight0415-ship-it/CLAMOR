@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>53데시벨 (v0.4.56)</title>
+  <title>53데시벨 (v0.4.57)</title>
 
   <link id="pwa-manifest-link" rel="manifest">
   <script>
@@ -1047,13 +1047,13 @@
 </head>
 <body>
   <div class="app-shell">
-    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.56 구동</div>
+    <div class="boot-version-banner" id="boot-version-banner">53데시벨 v0.4.57 구동</div>
 
     <!-- [화면 1] 로그인 / QA 진입 -->
     <section class="screen" id="screen-auth">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--primary); border-color:var(--primary);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.56</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v0.4.57</span>
       </div>
 
       <div class="auth-hero">
@@ -1121,7 +1121,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v0.4.56</span>
+              <span class="ver-mini-tag">v0.4.57</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -1395,11 +1395,11 @@
     <div class="sheet-backdrop" id="modal-qa" hidden>
       <div class="native-modal-sheet">
         <div class="sheet-title-bar">
-          <h3>QA 테스트 · 데이터 관리 (v0.4.56)</h3>
+          <h3>QA 테스트 · 데이터 관리 (v0.4.57)</h3>
           <button type="button" class="btn-outline" id="btn-close-qa">닫기</button>
         </div>
         <div style="background:var(--bg-subtle); border:1px solid var(--border-line); border-radius:12px; padding:12px; font-size:13.5px; line-height:1.6;">
-          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.56</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
+          <div>• 현재 버전: <strong style="color:var(--primary);">v0.4.57</strong> · 계정: <strong id="qa-user-label" style="color:var(--primary);">마스터QA</strong></div>
           <div>• 등록 소음: <strong id="qa-post-cnt">0건</strong> · 다음 가상주민 번호: <strong id="qa-seq-cnt">01</strong></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1466,6 +1466,13 @@
           <h3>변호사 입점 신청</h3>
           <button type="button" class="btn-outline" id="btn-close-expert-join">닫기</button>
         </div>
+        <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:11px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:12px; font-weight:800; color:var(--primary);">초기 파트너 입점 혜택 (1순위 구 활동)</div>
+            <div style="font-size:13px; color:var(--text-sub); margin-top:2px;"><span style="text-decoration:line-through; color:var(--text-muted);">정가 월 99,000원</span> → <strong style="color:#E11D48;">월 0원 (초기 무료)</strong></div>
+          </div>
+          <span style="font-size:11.5px; font-weight:800; background:var(--primary); color:#FFF; padding:4px 8px; border-radius:999px; white-space:nowrap;">베타 무료</span>
+        </div>
         <div class="flat-input-box"><input type="text" id="input-join-name" placeholder="변호사 성함 (예: 홍길동)"></div>
         <div class="flat-input-box"><input type="text" id="input-join-firm" placeholder="소속 법무법인 또는 법률사무소 (선택 · 개인 개업 시 비워두기)"></div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1511,7 +1518,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v0.4.56';
+    const APP_VERSION = 'v0.4.57';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -1928,7 +1935,7 @@
         if (state.map && typeof kakao !== 'undefined') {
           state.map.setCenter(new kakao.maps.LatLng(lat, lng));
           syncDongLabel(lat, lng);
-          renderPins();
+          renderHome();
         }
       }, (msg) => {
         if (!silent) showToast(msg);
@@ -1939,7 +1946,7 @@
       if (typeof kakao === 'undefined' || !kakao.maps) return;
       if (state.map) {
         state.map.relayout();
-        renderPins();
+        renderHome();
         return;
       }
       kakao.maps.load(() => {
@@ -1972,10 +1979,44 @@
       });
     }
 
+    function calcDistSq(lat1, lng1, lat2, lng2) {
+      const dLat = (Number(lat1) - Number(lat2)) * 111.32;
+      const dLng = (Number(lng1) - Number(lng2)) * 88.8;
+      return dLat * dLat + dLng * dLng;
+    }
+
     function getFilteredPosts() {
+      let cLat = state.centerLat;
+      let cLng = state.centerLng;
+      let bounds = null;
+
+      if (state.map && typeof kakao !== 'undefined') {
+        const box = document.getElementById('kakao-map');
+        if (box && box.offsetWidth > 0) {
+          const c = state.map.getCenter();
+          cLat = c.getLat();
+          cLng = c.getLng();
+          bounds = state.map.getBounds();
+        }
+      }
+
       return state.posts
-        .filter(p => state.mapFilter === 'all' || p.group === state.mapFilter)
-        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        .filter(p => {
+          if (state.mapFilter !== 'all' && p.group !== state.mapFilter) return false;
+          const pLat = Number(p.lat), pLng = Number(p.lng);
+          if (!Number.isFinite(pLat) || !Number.isFinite(pLng)) return false;
+          if (bounds) {
+            return bounds.contain(new kakao.maps.LatLng(pLat, pLng));
+          }
+          // 지도 초기화 직전에는 현재 중심 반경 약 1.2km 이내만 표시
+          return calcDistSq(cLat, cLng, pLat, pLng) <= (1.2 * 1.2);
+        })
+        .sort((a, b) => {
+          const da = calcDistSq(cLat, cLng, a.lat, a.lng);
+          const db = calcDistSq(cLat, cLng, b.lat, b.lng);
+          if (Math.abs(da - db) > 0.0001) return da - db;
+          return (b.timestamp || 0) - (a.timestamp || 0);
+        });
     }
 
     function renderPins() {
@@ -2042,8 +2083,8 @@
       if (!list.length) {
         idxEl.textContent = '0 / 0';
         feedEl.innerHTML = `<div class="spot-slide"><div class="spot-card" style="align-items:center; justify-content:center; text-align:center; color:var(--text-muted);" onclick="openWriteScreen()">
-          <strong style="font-size:15px; color:var(--text-main);">아직 등록된 소음이 없어요</strong>
-          <span style="font-size:13px;">우측 상단 [+ 소음 올리기]로 첫 제보를 남겨보세요</span>
+          <strong style="font-size:15px; color:var(--text-main);">현재 지도에 등록된 소음이 없어요</strong>
+          <span style="font-size:13px;">동네를 검색하거나 [+ 소음 올리기]로 첫 제보를 남겨보세요</span>
         </div></div>`;
         return;
       }
@@ -3301,8 +3342,13 @@
       if (!q || typeof kakao === 'undefined') return;
       new kakao.maps.services.Places().keywordSearch(q, (data, st) => {
         if (st === kakao.maps.services.Status.OK && data[0] && state.map) {
-          state.map.setCenter(new kakao.maps.LatLng(Number(data[0].y), Number(data[0].x)));
+          const lat = Number(data[0].y), lng = Number(data[0].x);
+          state.centerLat = lat; state.centerLng = lng;
+          state.selectedPostId = null;
+          state.map.setCenter(new kakao.maps.LatLng(lat, lng));
           document.getElementById('search-drawer').hidden = true;
+          syncDongLabel(lat, lng);
+          setTimeout(() => renderHome(), 120);
         } else showToast('검색 결과가 없습니다.');
       });
     };
@@ -3316,8 +3362,10 @@
     document.querySelectorAll('#modal-dong [data-lat]').forEach(b => {
       b.onclick = () => {
         state.centerLat = Number(b.dataset.lat); state.centerLng = Number(b.dataset.lng);
+        state.selectedPostId = null;
         if (state.map) state.map.setCenter(new kakao.maps.LatLng(state.centerLat, state.centerLng));
         document.getElementById('modal-dong').hidden = true;
+        setTimeout(() => renderHome(), 120);
       };
     });
 
