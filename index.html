@@ -1665,8 +1665,12 @@
 
     #screen-auth {
       overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
       gap: 14px;
     }
+    #screen-auth::-webkit-scrollbar { display: none; }
     .btn-google-auth {
       width: 100%; height: 48px; border-radius: 12px;
       background: #FFFFFF; color: #191F28; border: 1.5px solid #D1D6DB;
@@ -1722,10 +1726,12 @@
       transition: width 0.24s ease;
     }
     .w-chat-wrap {
-      flex: 1; min-height: 0; overflow-y: auto; background: #F8FAFC;
+      flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background: #F8FAFC;
+      overscroll-behavior: contain; scrollbar-width: none;
       padding: 16px 16px calc(24px + var(--safe-bottom));
       display: flex; flex-direction: column; gap: 14px;
     }
+    .w-chat-wrap::-webkit-scrollbar { display: none; }
     .w-bot-row {
       display: flex; align-items: flex-start; gap: 10px;
     }
@@ -2813,6 +2819,10 @@
     }
     function requireLoginForAction(actionLabel = '이용') {
       if (state.user && state.user.loggedIn) return true;
+      ['modal-expert-join', 'modal-qa', 'modal-inquiry', 'modal-112', 'modal-dong', 'modal-precedent', 'modal-analysis-overlay'].forEach(mid => {
+        const mel = document.getElementById(mid);
+        if (mel) mel.hidden = true;
+      });
       showToast(`${actionLabel}을(를) 하려면 먼저 로그인해 주세요.`);
       goScreen('screen-auth');
       return false;
@@ -3681,6 +3691,7 @@
           center: new kakao.maps.LatLng(state.centerLat, state.centerLng),
           level: state.mapLevel
         });
+        state.map.setDraggable(true);
         kakao.maps.event.addListener(state.map, 'zoom_changed', () => {
           const box = document.getElementById('kakao-map');
           if (!box || box.offsetWidth === 0 || document.getElementById('screen-main').hidden) return;
@@ -5050,6 +5061,7 @@
           const pos = new kakao.maps.LatLng(state.draftLoc.lat, state.draftLoc.lng);
           if (!state.pickerMap) {
             state.pickerMap = new kakao.maps.Map(box, { center: pos, level: initLevel });
+            state.pickerMap.setDraggable(true);
             state.pickerMap.setZoomable(true);
             kakao.maps.event.addListener(state.pickerMap, 'zoom_changed', () => {
               const pBox = document.getElementById('picker-kakao-map');
@@ -5379,8 +5391,14 @@
     function openLawyerMapScreen(lawyerId = null) {
       const lawyers = getAllLawyers();
       if (!lawyers.length) {
-        showToast('먼저 변호사 입점을 등록해 주세요.');
-        document.getElementById('btn-legal-expert-join').click();
+        const myUid = (state.user && state.user.uid) || '';
+        const hasPending = (state.experts || []).some(ex => getLawyerApprovalStatus(ex) === 'pending' && ((myUid && ex.ownerUid === myUid) || (state.user && state.user.isMaster)));
+        if (hasPending) {
+          showToast('현재 관리자 자격 검증(승인 대기) 중입니다. 승인 완료 후 전용맵을 이용할 수 있습니다.');
+          return;
+        }
+        showToast('먼저 변호사 입점을 신청해 주세요.');
+        openJoinModal();
         return;
       }
 
@@ -6276,6 +6294,7 @@
 
     /* 변호사 서브탭 · 입점 · 변호사 전용 맵 · 쉬운 판례 이벤트 */
     const openJoinModal = () => {
+      if (!requireLoginForAction('변호사 입점 신청')) return;
       state.joinPhotoData = '';
       state.joinEvidenceData = '';
       document.getElementById('join-photo-status').textContent = '프로필 사진 (선택)';
@@ -6283,7 +6302,10 @@
       if (evEl) evEl.textContent = '자격 증빙 (변호사 신분증·사업자등록증 권장)';
       document.getElementById('modal-expert-join').hidden = false;
     };
-    document.getElementById('btn-auth-expert-join').onclick = openJoinModal;
+    document.getElementById('btn-auth-expert-join').onclick = () => {
+      if (state.user && state.user.loggedIn) openJoinModal();
+      else showToast('변호사 입점은 먼저 아래에서 회원가입·로그인 후 [변호사] 탭에서 신청해 주세요.');
+    };
     document.getElementById('btn-legal-expert-join').onclick = openJoinModal;
     document.getElementById('btn-close-expert-join').onclick = () => { document.getElementById('modal-expert-join').hidden = true; };
     document.getElementById('btn-close-precedent').onclick = () => { document.getElementById('modal-precedent').hidden = true; };

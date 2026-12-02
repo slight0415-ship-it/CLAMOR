@@ -1575,8 +1575,7 @@
         document.getElementById('admin-shell').hidden = true;
         document.getElementById('auth-gate').hidden = false;
         if (user) {
-          showAuthErr(`접근 거부: ${user.email} 계정은 마스터 관리자가 아닙니다.`);
-          await auth.signOut();
+          showAuthErr(`접근 제한: 현재 브라우저에 일반 계정(${user.email})이 로그인되어 있습니다. 위 [Google 마스터 계정으로 로그인] 버튼을 눌러 관리자 계정으로 전환해 주세요.`);
         }
       }
     });
