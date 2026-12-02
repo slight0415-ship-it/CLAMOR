@@ -14,8 +14,10 @@
   <meta http-equiv="Expires" content="0">
   <title>53데시벨 (v0.9.6)</title>
 
-<link rel="manifest" href="./manifest.json">
+  <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="shortcut icon" href="./icon-192.png">
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -23,14 +25,6 @@
       });
     }
   </script>
-        ]
-      };
-      try {
-        document.getElementById("pwa-manifest-link").href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj));
-      } catch (e) {}
-    })();
-  </script>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231E3A8A'/%3E%3Ctext x='96' y='118' text-anchor='middle' fill='%23FFFFFF' font-family='sans-serif' font-size='76' font-weight='900'%3E53%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
   <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=20b24a9df15474b70785b099967431b3&libraries=services,clusterer&autoload=false"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -2505,6 +2499,7 @@
           <button type="button" class="btn-outline" id="btn-replay-splash" style="height:40px;">안내 화면 다시 보기</button>
           <button type="button" class="btn-outline" id="btn-open-policy-from-acc" style="height:40px;">개인정보처리방침</button>
         </div>
+        <button type="button" class="btn-outline" id="btn-open-inquiry" style="width:100%; height:42px; color:var(--primary); border-color:#BFDBFE; background:#EFF6FF;">💬 1:1 문의하기 · 내 문의 내역 (Q&A)</button>
 
         <div id="acc-auth-actions" style="display:flex; flex-direction:column; gap:8px;">
           <button type="button" class="btn-primary" id="btn-acc-goto-login" style="height:44px; min-height:44px; font-size:15px;" hidden>로그인 / 회원가입 하기</button>
@@ -2527,6 +2522,7 @@
             <span>가상 이웃 시뮬레이션 (입력마다 새 주민번호)</span>
             <input type="checkbox" id="chk-qa-virtual" checked style="width:18px; height:18px; accent-color:#7C3AED;">
           </label>
+          <a href="./admin.html" target="_blank" class="btn-outline" style="width:100%; height:40px; background:#1E3A8A; color:#FFF; border-color:#1E3A8A; text-decoration:none;">🖥️ PC 통합 관리자 센터 열기 (변호사 승인·Q&A)</a>
           <button type="button" class="btn-outline" id="btn-migrate-local-to-fb" style="width:100%; height:40px; background:#7C3AED; color:#FFF; border-color:#7C3AED;">☁️ 기존 로컬 테스트 데이터 → Firebase 서버 올리기</button>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <button type="button" class="btn-outline" id="btn-export-json" style="height:38px; background:var(--secondary); color:#FFF; border-color:var(--secondary);">JSON 복사(백업)</button>
@@ -2672,8 +2668,15 @@
             사진 선택<input type="file" id="input-join-photo" accept="image/*" hidden>
           </label>
         </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#FFFBEB; border:1px dashed #F59E0B; border-radius:10px;">
+          <span id="join-evidence-status" style="font-size:13px; color:#92400E; font-weight:700;">자격 증빙 (변호사 신분증·사업자등록증 권장)</span>
+          <label style="padding:6px 12px; border-radius:8px; background:#D97706; color:#FFF; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap;">
+            증빙 첨부<input type="file" id="input-join-evidence" accept="image/*" hidden>
+          </label>
+        </div>
         <textarea class="write-textarea" id="input-join-desc" style="min-height:74px;" placeholder="관련 경력이 있다면 적어주세요. 신진 변호사라면 소음 피해 해결에 대한 각오와 열정을 적어주세요."></textarea>
-        <button type="button" class="btn-primary" id="btn-submit-expert-join">변호사 입점 등록</button>
+        <div style="font-size:12px; color:var(--text-muted); line-height:1.45;">※ 무자격 사칭 방지를 위해 운영팀에서 대한변호사협회 등록 및 사업자 진위를 확인한 후 최종 승인 시 정식 노출됩니다.</div>
+        <button type="button" class="btn-primary" id="btn-submit-expert-join">변호사 입점 신청 (관리자 승인)</button>
       </div>
     </div>
 
@@ -2685,6 +2688,28 @@
           <button type="button" class="btn-outline" id="btn-close-precedent">닫기</button>
         </div>
         <div id="prec-modal-body" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- 모달: 1:1 문의하기 (Q&A) -->
+    <div class="sheet-backdrop" id="modal-inquiry" hidden>
+      <div class="native-modal-sheet">
+        <div class="sheet-title-bar">
+          <h3>💬 1:1 문의하기 (Q&A)</h3>
+          <button type="button" class="btn-outline" id="btn-close-inquiry">닫기</button>
+        </div>
+        <select id="select-inquiry-cat" style="width:100%; height:42px; border-radius:10px; border:1px solid var(--border-strong); padding:0 12px; font-size:14.5px; font-weight:700; background:#FFF;">
+          <option value="서비스 이용 문의">서비스 이용 문의</option>
+          <option value="소음 제보·신고 문의">소음 제보·신고 문의</option>
+          <option value="변호사 입점·승인 문의">변호사 입점·승인 문의</option>
+          <option value="오류 제보·건의사항">오류 제보·건의사항</option>
+        </select>
+        <textarea class="write-textarea" id="input-inquiry-msg" style="min-height:92px;" maxlength="1500" placeholder="궁금한 점이나 건의사항을 남겨주시면 운영팀에서 확인 후 답변드립니다."></textarea>
+        <button type="button" class="btn-primary" id="btn-submit-inquiry" style="height:44px; min-height:44px; font-size:15px;">문의 접수하기</button>
+        <div style="border-top:1px solid var(--border-line); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <strong style="font-size:14px; color:var(--text-main);">내 문의 내역 및 답변</strong>
+          <div id="my-inquiries-list" style="display:flex; flex-direction:column; gap:8px; max-height:30vh; overflow-y:auto;"></div>
+        </div>
       </div>
     </div>
 
@@ -3525,7 +3550,7 @@
       // 1) 열려 있는 모달/오버레이가 있으면 가장 먼저 닫기
       const modalIds = [
         'modal-submit-done', 'modal-analysis-overlay', 'modal-precedent',
-        'modal-home-dong', 'modal-policy', 'modal-expert-join', 'modal-qa', 'modal-112', 'modal-dong'
+        'modal-inquiry', 'modal-home-dong', 'modal-policy', 'modal-expert-join', 'modal-qa', 'modal-112', 'modal-dong'
       ];
       for (const mid of modalIds) {
         const el = document.getElementById(mid);
@@ -4244,7 +4269,7 @@
       const totalWitnessCmts = getTotalCommentCount(post);
       const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, totalWitnessCmts * 3)); // 이웃 교차검증 (최대 30점)
 
-      const cis = Math.min(100, sPhys + sNight + sRep + sPeer);
+      const nri = Math.min(100, sPhys + sNight + sRep + sPeer); // NRI (Noise Risk & Reliability Index)
       const totalSignals = hourCounts.reduce((a, b) => a + b, 0);
       let peakHour = baseHour;
       let peakVal = 0;
@@ -4271,13 +4296,40 @@
           scopeDesc = '소규모 인접 3세대 (직하·옆집)';
         }
       } else {
-        if (/바이크|차량|공사|기계/.test(post.category || '')) {
-          threshold = 8;
-          scopeDesc = '실외 반경 100m 광역 영향권';
+        /* [특허 동기화] 실외 소음 3차원 음향 전파 영역(수평 반경 + 수직 도달 층수) 및 인접 건축물 세대 밀도 연동 동적 임계치 */
+        const isNightTime = (baseHour >= 22 || baseHour <= 5);
+        const vertMaxFloor = isNightTime ? 16 : 8; // 야간 외벽 반사·울림 반영(15~16층), 주간 8층
+        const isWideOutdoor = /바이크|차량|공사|기계/.test(post.category || '');
+        const horizRadiusM = isWideOutdoor ? 100 : (isNightTime ? 30 : 50);
+        const minThreshold = isWideOutdoor ? 8 : 6;
+
+        const radiusKmSq = Math.pow(horizRadiusM / 1000, 2);
+        const nearbyBldgPosts = (state.posts || []).filter(p => {
+          if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return false;
+          if (!Number(p.bldgFloors) && !Number(p.bldgHouseholds)) return false;
+          return calcDistSq(post.lat, post.lng, p.lat, p.lng) <= radiusKmSq;
+        });
+
+        let estimatedPoolHouseholds = 0;
+        if (nearbyBldgPosts.length > 0) {
+          const seenBldgs = new Set();
+          nearbyBldgPosts.forEach(p => {
+            const bKey = (p.bldgName || '').trim() || `${Number(p.lat).toFixed(4)}_${Number(p.lng).toFixed(4)}`;
+            if (seenBldgs.has(bKey)) return;
+            seenBldgs.add(bKey);
+            const floors = Number(p.bldgFloors) || 16;
+            const hhlds = Number(p.bldgHouseholds) || (floors * 4);
+            const effRatio = Math.min(1, vertMaxFloor / Math.max(1, floors));
+            estimatedPoolHouseholds += Math.round(hhlds * effRatio);
+          });
         } else {
-          threshold = 6;
-          scopeDesc = '실외 반경 50m (약 16층 영향권)';
+          const estNearbyBldgs = isWideOutdoor ? 5 : 3;
+          const effFloors = Math.min(16, vertMaxFloor);
+          estimatedPoolHouseholds = estNearbyBldgs * effFloors * 4;
         }
+
+        threshold = Math.max(minThreshold, Math.min(30, Math.ceil(estimatedPoolHouseholds * 0.05)));
+        scopeDesc = `실외 반경 ${horizRadiusM}m · 수직 ${vertMaxFloor}층 영향권 (추정 ${estimatedPoolHouseholds}세대)`;
       }
 
       // 3세대가 임계치인 경우 2세대 이상, 그 외에는 임계치의 90% 이상 찬성 필수
@@ -4290,7 +4342,7 @@
       const isLawyerReady = isThresholdMet && isVoteMet;
 
       return {
-        cis, sPhys, sDb, sImpulse, isImpulseShock, sNight, sRep, sPeer, uniqueCnt, participatingHouseholds, empCount, commentCount: comments.length,
+        nri, sPhys, sDb, sImpulse, isImpulseShock, sNight, sRep, sPeer, uniqueCnt, participatingHouseholds, empCount, commentCount: comments.length,
         hourCounts, totalSignals, peakHour, peakVal,
         threshold, scopeDesc, requiredLawyerVotes, lawyerVotes, lawyerAgreeRate,
         isThresholdMet, isVoteMet, isLawyerReady,
@@ -4305,12 +4357,12 @@
       const m = computePostMetrics(post);
       const empCount = m.empCount;
       const comments = post.comments || [];
-      const cis = m.cis;
+      const nri = m.nri;
       const hourCounts = m.hourCounts;
       const totalSignals = m.totalSignals;
       const peakHour = m.peakHour;
       const peakVal = m.peakVal;
-      const scoreTierCls = cis >= 80 ? 'tier-high' : (cis >= 60 ? 'tier-mid' : 'tier-low');
+      const scoreTierCls = nri >= 80 ? 'tier-high' : (nri >= 60 ? 'tier-mid' : 'tier-low');
       const stageInfo = post.retainedBy
         ? { text: '변호사 법률대응 진행 중', cls: 'retained' }
         : (m.isLawyerReady
@@ -4371,7 +4423,7 @@
           <div class="v2-trust-top" style="align-items:stretch;">
             <div class="v2-trust-score-box ${scoreTierCls}" style="display:flex; flex-direction:column; justify-content:center;">
               <span>신뢰지수</span>
-              <strong>${cis}<small style="font-size:15px; font-weight:800; margin-left:1px;">점</small></strong>
+              <strong>${nri}<small style="font-size:15px; font-weight:800; margin-left:1px;">점</small></strong>
             </div>
             <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -4882,9 +4934,12 @@
         if (first && first.useAprDay) {
           const yr = String(first.useAprDay).slice(0, 4);
           const flr = first.grndFlrCnt || '';
+          const hhld = Number(first.hhldCnt) || 0;
           const post = state.posts.find(p => p.id === postId);
           if (post) {
-            post.bldgSummary = `${yr}년 준공 · 지상 ${flr}층 · ${first.strctCdNm || '철근콘크리트'}`;
+            post.bldgFloors = Number(first.grndFlrCnt) || 0;
+            post.bldgHouseholds = hhld;
+            post.bldgSummary = `${yr}년 준공 · 지상 ${flr}층 · ${hhld ? hhld + '세대 · ' : ''}${first.strctCdNm || '철근콘크리트'}`;
             saveData();
             fbSavePost(post);
           }
@@ -5066,10 +5121,18 @@
     state.lawyerHallCenter = null;
     state.lawyerSelectedPostId = null;
     state.joinPhotoData = '';
+    state.joinEvidenceData = '';
 
-    function getAllLawyers() {
+    function getLawyerApprovalStatus(ex) {
+      if (ex && (ex.approvalStatus === 'pending' || ex.approvalStatus === 'rejected' || ex.approvalStatus === 'approved')) {
+        return ex.approvalStatus;
+      }
+      return 'approved'; // 기존 승인제도 도입 전 등록 데이터 호환
+    }
+
+    function getAllLawyers(includeUnapproved = false) {
       const custom = (state.experts || [])
-        .filter(ex => !ex.role || ex.role === '변호사')
+        .filter(ex => (!ex.role || ex.role === '변호사') && (includeUnapproved || getLawyerApprovalStatus(ex) === 'approved'))
         .map((ex, idx) => ({
           id: ex.id || ('law-u-' + idx),
           ownerUid: ex.ownerUid || '',
@@ -5081,6 +5144,8 @@
           lat: ex.lat || null,
           lng: ex.lng || null,
           photo: ex.photo || '',
+          approvalStatus: getLawyerApprovalStatus(ex),
+          rejectReason: ex.rejectReason || '',
           bio: ex.desc || '소음 피해 이웃과 끝까지 함께하며 법적 해결을 이끌어내겠습니다.'
         }));
       return [...custom, ...DEFAULT_LAWYERS];
@@ -5093,19 +5158,42 @@
 
     function renderExpertsList() {
       const el = document.getElementById('registered-experts-list');
-      const lawyers = getAllLawyers();
+      const lawyers = getAllLawyers(false);
+      const myUid = (state.user && state.user.uid) || '';
+      const myPendingList = (state.experts || []).filter(ex => {
+        const st = getLawyerApprovalStatus(ex);
+        if (st === 'approved') return false;
+        return Boolean((myUid && ex.ownerUid === myUid) || (state.user && state.user.isMaster));
+      });
+
+      const myPendingHtml = myPendingList.map(ex => {
+        const st = getLawyerApprovalStatus(ex);
+        const isRej = st === 'rejected';
+        const bg = isRej ? '#FEF2F2' : '#FFFBEB';
+        const bd = isRej ? '#FECACA' : '#FDE68A';
+        const tc = isRej ? '#B91C1C' : '#92400E';
+        const title = isRej ? `입점 보완/반려 — ${ex.name} 변호사` : `입점 승인 심사 중 — ${ex.name} 변호사 (${ex.district || ''})`;
+        const desc = isRej
+          ? `사유: ${ex.rejectReason || '자격 확인 보완 필요'} (재신청 또는 1:1 문의 바랍니다)`
+          : '운영팀에서 대한변협 등록 및 사업자 진위를 확인 중입니다. 승인 즉시 정식 노출됩니다.';
+        return `<div style="margin:12px 16px 0; padding:12px 14px; border-radius:12px; background:${bg}; border:1px solid ${bd}; color:${tc}; font-size:13px; line-height:1.5;">
+          <strong style="display:block; font-size:14px; margin-bottom:2px;">${isRej ? '✕ ' : '⏳ '}${title}</strong>
+          <span>${desc}</span>
+        </div>`;
+      }).join('');
+
       if (!lawyers.length) {
-        el.innerHTML = `
-          <div style="padding:52px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
-            <div style="font-size:16px; font-weight:800; color:var(--text-main);">아직 입점한 변호사가 없습니다</div>
-            <div style="font-size:14px; color:var(--text-muted); line-height:1.55;">우측 상단 <strong>[+ 입점]</strong> 버튼으로<br>주 활동지역(시/구/군)을 입력해 입점해 보세요.</div>
-            <button type="button" class="btn-primary" style="width:auto; padding:0 22px; height:42px; min-height:42px; font-size:14.5px; background:#7C3AED;" onclick="document.getElementById('btn-legal-expert-join').click()">+ 변호사 입점 등록하기</button>
+        el.innerHTML = myPendingHtml + `
+          <div style="padding:48px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
+            <div style="font-size:16px; font-weight:800; color:var(--text-main);">현재 승인 완료된 활동 변호사가 없습니다</div>
+            <div style="font-size:14px; color:var(--text-muted); line-height:1.55;">우측 상단 <strong>[+ 입점]</strong> 버튼으로 신청하시면<br>관리자 자격 검증 후 전용맵이 활성화됩니다.</div>
+            <button type="button" class="btn-primary" style="width:auto; padding:0 22px; height:42px; min-height:42px; font-size:14.5px; background:#7C3AED;" onclick="document.getElementById('btn-legal-expert-join').click()">+ 변호사 입점 신청하기</button>
           </div>
         `;
         return;
       }
 
-      el.innerHTML = lawyers.map(l => {
+      el.innerHTML = myPendingHtml + lawyers.map(l => {
         const activePost = state.posts.find(p => p.retainedBy && p.retainedBy.id === l.id);
         const firmText = l.firm ? `(${l.firm})` : '';
         const areaText = `${l.region.replace(/광역시|특별시|특별자치시|특별자치도|도/g, '')} ${l.district}`.trim();
@@ -5264,9 +5352,9 @@
         })
         .sort((a, b) => {
           const score = (item) => {
-            if (item.m.isLawyerReady && !item.post.retainedBy) return 300 + item.m.cis;
-            if (!item.post.retainedBy) return 200 + Math.round((item.m.participatingHouseholds / item.m.threshold) * 50) + item.m.cis;
-            return 100 + item.m.cis;
+            if (item.m.isLawyerReady && !item.post.retainedBy) return 300 + item.m.nri;
+            if (!item.post.retainedBy) return 200 + Math.round((item.m.participatingHouseholds / item.m.threshold) * 50) + item.m.nri;
+            return 100 + item.m.nri;
           };
           return score(b) - score(a);
         });
@@ -5530,7 +5618,7 @@
             </div>
 
             <div class="lmap-kpi-grid">
-              <div class="lmap-kpi-box"><span>신뢰지수</span><strong class="blue">${m.cis}점</strong></div>
+              <div class="lmap-kpi-box"><span>신뢰지수</span><strong class="blue">${m.nri}점</strong></div>
               <div class="lmap-kpi-box"><span>참여 / 임계치</span><strong class="${m.isThresholdMet ? 'ready' : ''}">${m.participatingHouseholds}/${m.threshold}<small>세대</small></strong></div>
               <div class="lmap-kpi-box"><span>법적대응 찬성</span><strong class="${m.isVoteMet ? 'ready' : ''}">${m.lawyerAgreeRate}%<small>(${m.lawyerVotes}명)</small></strong></div>
             </div>
@@ -6025,7 +6113,7 @@
         ? (state.user.email || `UID: ${String(state.user.uid || '').slice(0, 10)}`)
         : '로그인하면 소음 제보·공감·댓글·변호사 입점이 가능합니다.';
       document.getElementById('qa-post-cnt').textContent = `${state.posts.length}건`;
-      document.getElementById('qa-lawyer-cnt').textContent = `${state.experts.length}명`;
+      document.getElementById('qa-lawyer-cnt').textContent = `${getAllLawyers(false).length}명`;
       document.getElementById('qa-seq-cnt').textContent = String(state.qaSeq);
       document.getElementById('btn-acc-goto-login').hidden = isLog;
       document.getElementById('acc-logged-btns').hidden = !isLog;
@@ -6185,7 +6273,10 @@
     /* 변호사 서브탭 · 입점 · 변호사 전용 맵 · 쉬운 판례 이벤트 */
     const openJoinModal = () => {
       state.joinPhotoData = '';
+      state.joinEvidenceData = '';
       document.getElementById('join-photo-status').textContent = '프로필 사진 (선택)';
+      const evEl = document.getElementById('join-evidence-status');
+      if (evEl) evEl.textContent = '자격 증빙 (변호사 신분증·사업자등록증 권장)';
       document.getElementById('modal-expert-join').hidden = false;
     };
     document.getElementById('btn-auth-expert-join').onclick = openJoinModal;
@@ -6236,6 +6327,31 @@
       else e.target.value = `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
     };
 
+    document.getElementById('input-join-evidence').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxW = 720, maxH = 720;
+            const scale = Math.min(1, maxW / img.width, maxH / img.height);
+            const cw = Math.round(img.width * scale), ch = Math.round(img.height * scale);
+            const c = document.createElement('canvas');
+            c.width = cw; c.height = ch;
+            c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+            state.joinEvidenceData = c.toDataURL('image/jpeg', 0.78);
+          } catch (err) {
+            state.joinEvidenceData = '';
+          }
+          document.getElementById('join-evidence-status').textContent = `✓ 증빙 이미지 첨부됨 (${file.name.slice(0, 12)})`;
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
     document.getElementById('btn-submit-expert-join').onclick = () => {
       const name = document.getElementById('input-join-name').value.trim().replace(/\s*변호사$/, '');
       const firm = document.getElementById('input-join-firm').value.trim();
@@ -6247,21 +6363,20 @@
       if (bizNo.replace(/\D/g, '').length < 10) return showToast('사업자등록번호 10자리를 입력해 주세요.');
       if (!district) return showToast('주 활동지역(시/구/군)을 입력해 주세요.');
 
-      if (!requireLoginForAction('변호사 입점 등록')) return;
+      if (!requireLoginForAction('변호사 입점 신청')) return;
       const newLaw = {
         id: 'law-' + Date.now(),
         ownerUid: state.user.uid || '',
         ownerEmail: state.user.email || '',
         role: '변호사',
+        approvalStatus: 'pending',
         name, firm, bizNo, region, district,
         photo: state.joinPhotoData || '',
+        evidencePhoto: state.joinEvidenceData || '',
         desc,
         createdAt: Date.now()
       };
       state.experts.unshift(newLaw);
-      state.activeLawyerId = newLaw.id;
-      state.loggedInLawyerId = newLaw.id;
-      try { localStorage.setItem('53db_v2_logged_lawyer', newLaw.id); } catch (e) {}
       saveData();
       fbSaveLawyer(newLaw);
       document.getElementById('input-join-name').value = '';
@@ -6269,9 +6384,79 @@
       document.getElementById('input-join-bizno').value = '';
       document.getElementById('input-join-desc').value = '';
       state.joinPhotoData = '';
+      state.joinEvidenceData = '';
       document.getElementById('modal-expert-join').hidden = true;
       renderExpertsList();
-      showToast(`[${district}] ${name} 변호사 입점 완료! 카드를 터치해 전용맵으로 들어가세요.`);
+      showToast(`[${district}] ${name} 변호사 입점 신청 완료! 관리자 확인 후 승인됩니다.`);
+    };
+
+    /* 1:1 문의하기 (Q&A) 연동 (Firestore inquiries 컬렉션 <-> PC admin.html) */
+    async function loadMyInquiries() {
+      const box = document.getElementById('my-inquiries-list');
+      if (!box) return;
+      if (!fbDb || !state.user || !state.user.uid) {
+        box.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:14px 0;">로그인 후 내 문의 내역을 확인할 수 있습니다.</div>';
+        return;
+      }
+      box.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:14px 0;">문의 내역 불러오는 중...</div>';
+      try {
+        const snap = await fbDb.collection('inquiries').where('uid', '==', state.user.uid).get();
+        const items = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        if (!items.length) {
+          box.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:14px 0;">아직 접수한 1:1 문의가 없습니다.</div>';
+          return;
+        }
+        const escTxt = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        box.innerHTML = items.map(q => {
+          const isAns = q.status === 'answered';
+          return `<div style="background:#F8FAFC; border:1px solid var(--border-line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:5px; font-size:13px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong style="color:var(--text-main);">[${escTxt(q.category || '일반 문의')}]</strong>
+              <span style="font-size:11.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:${isAns ? '#DCFCE7' : '#FEF3C7'}; color:${isAns ? '#15803D' : '#B45309'};">${isAns ? '답변 완료' : '답변 대기'}</span>
+            </div>
+            <div style="color:var(--text-sub); line-height:1.45; white-space:pre-wrap;">${escTxt(q.message)}</div>
+            ${q.adminReply ? `<div style="margin-top:4px; padding:8px 10px; background:#EFF6FF; border-radius:8px; color:#1E3A8A; font-weight:600; line-height:1.45;"><strong>운영팀 답변:</strong> ${escTxt(q.adminReply)}</div>` : ''}
+          </div>`;
+        }).join('');
+      } catch (err) {
+        box.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:14px 0;">문의 내역을 불러오지 못했습니다. (Firestore 규칙 반영 후 확인해 주세요)</div>';
+      }
+    }
+
+    document.getElementById('btn-open-inquiry').onclick = () => {
+      if (!requireLoginForAction('1:1 문의')) return;
+      document.getElementById('modal-qa').hidden = true;
+      document.getElementById('modal-inquiry').hidden = false;
+      loadMyInquiries();
+    };
+    document.getElementById('btn-close-inquiry').onclick = () => {
+      document.getElementById('modal-inquiry').hidden = true;
+    };
+    document.getElementById('btn-submit-inquiry').onclick = async () => {
+      if (!requireLoginForAction('1:1 문의 접수')) return;
+      const cat = document.getElementById('select-inquiry-cat').value;
+      const msg = document.getElementById('input-inquiry-msg').value.trim();
+      if (!msg) return showToast('문의 내용을 입력해 주세요.');
+      if (!fbDb) return showToast('서버에 연결할 수 없습니다.');
+      const docId = 'inq-' + Date.now();
+      try {
+        await fbDb.collection('inquiries').doc(docId).set({
+          id: docId,
+          uid: state.user.uid || '',
+          email: state.user.email || '',
+          category: cat,
+          message: msg,
+          status: 'open',
+          adminReply: '',
+          createdAt: Date.now()
+        });
+        document.getElementById('input-inquiry-msg').value = '';
+        showToast('✓ 1:1 문의가 접수되었습니다.');
+        loadMyInquiries();
+      } catch (err) {
+        console.warn('inquiry err:', err);
+        showToast('문의 접수 권한이 필요합니다. (Firestore 규칙 반영 확인)');
+      }
     };
 
     document.getElementById('btn-open-lawyer-cases').onclick = () => openLawyerMapScreen();
