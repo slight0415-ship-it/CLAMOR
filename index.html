@@ -2001,6 +2001,121 @@
     .comm-thread-body {
       font-size: 14px; font-weight: 400; color: var(--text-sub); line-height: 1.48; word-break: keep-all;
     }
+
+    /* ==========================================================================
+       [v0.9.7] 프로필 아이콘 · 반대의견 점등 토글 · 2단 고정 대댓글 · 호수 자동 블라인드 · 검토 접수
+       ========================================================================== */
+    .btn-top-profile {
+      height: 34px; padding: 0 8px; border-radius: 999px;
+      background: #F4F6F8; border: 1px solid #E2E8F0;
+      color: var(--text-sub); font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-top-profile.is-logged {
+      width: 34px; padding: 0; background: #EFF6FF; border-color: #BFDBFE; color: var(--primary);
+    }
+    .btn-top-profile.is-qa {
+      padding: 0 9px; background: #F5F3FF; border-color: #DDD6FE; color: #7C3AED;
+    }
+
+    .btn-more-dots {
+      width: 28px; height: 28px; border-radius: 8px;
+      color: #94A3B8; font-size: 17px; font-weight: 900; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .btn-more-dots:active { background: #F1F5F9; color: var(--text-main); }
+
+    /* 댓글 입력창 [반대의견] 점등 토글 */
+    @keyframes oppLampPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.72); opacity: 1; }
+      50% { box-shadow: 0 0 8px 3px rgba(225, 29, 72, 0.45); opacity: 0.82; }
+    }
+    .btn-opposite-toggle {
+      height: 40px; padding: 0 10px; border-radius: 999px;
+      background: #F4F6F8; border: 1.5px solid #DFE4EA;
+      color: #64748B; font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; flex-shrink: 0; transition: all 0.16s ease;
+    }
+    .opp-lamp {
+      width: 8px; height: 8px; border-radius: 50%; background: #CBD5E1; flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+    .btn-opposite-toggle.active {
+      background: #FFF1F2; border-color: #E11D48; color: #BE123C;
+    }
+    .btn-opposite-toggle.active .opp-lamp {
+      background: #E11D48; animation: oppLampPulse 1.15s infinite ease-in-out;
+    }
+    .v2-comment-composer.opp-mode input {
+      border-color: #FDA4AF !important; background: #FFF5F7 !important;
+    }
+    .v2-comment-composer.opp-mode button#btn-v2-comment-submit {
+      background: #BE123C !important;
+    }
+
+    /* 등록된 반대의견 점등 배지 및 강조 스타일 */
+    .opp-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 999px;
+      background: #FFE4E6; border: 1px solid #FDA4AF; color: #BE123C;
+      font-size: 11px; font-weight: 900; white-space: nowrap; flex-shrink: 0;
+      margin-right: 5px;
+    }
+    .opp-badge::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: #E11D48; box-shadow: 0 0 6px rgba(225, 29, 72, 0.75);
+    }
+    .v2-comment-item.is-opposite {
+      background: #FFF9FA; border-left: 3.5px solid #E11D48;
+      padding-left: 14.5px !important;
+    }
+
+    /* 2단계 들여쓰기 고정 대댓글/대대댓글 카드 (3단계 이상부터는 2단계 너비와 일치) */
+    .v2-replies-list, .v2-origin-replies {
+      margin-top: 8px; padding: 0 !important; background: transparent !important;
+      border-radius: 0 !important; display: flex; flex-direction: column; gap: 7px !important;
+    }
+    .v2-reply-item {
+      background: #F8FAFC; border: 1px solid #EEF1F4; border-left: 2.5px solid #CBD5E1;
+      border-radius: 10px; padding: 9px 11px !important;
+      display: flex; flex-direction: column; gap: 4px !important;
+      border-bottom: 1px solid #EEF1F4 !important;
+    }
+    .v2-reply-item.depth-1 { margin-left: 12px; }
+    .v2-reply-item.depth-2 { margin-left: 24px; background: #F4F7FB; border-left-color: #94A3B8; }
+    .v2-reply-item.depth-3 { margin-left: 24px; background: #F4F7FB; border-left-color: #94A3B8; }
+    .v2-reply-item.is-opposite {
+      background: #FFF5F7 !important; border-color: #FECDD3 !important;
+      border-left: 3px solid #E11D48 !important;
+    }
+    .v2-reply-body {
+      padding-left: 0 !important; font-size: 14.5px; color: var(--text-main); line-height: 1.5; word-break: keep-all;
+    }
+    .reply-mention {
+      color: var(--primary); font-weight: 800; margin-right: 4px; font-size: 13px;
+    }
+    .v2-reply-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px;
+    }
+
+    /* 호수 자동 비공개 안내 박스 */
+    .unit-mask-notice {
+      margin-top: 8px; padding: 9px 11px; border-radius: 10px;
+      background: #EFF6FF; border: 1px solid #BFDBFE;
+      color: #1E3A8A; font-size: 12.5px; font-weight: 700; line-height: 1.48; text-align: left;
+    }
+
+    /* 마이페이지 내 제보 요약 리스트 */
+    .my-posts-mini-list {
+      display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto;
+    }
+    .my-post-mini-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 9px; background: #F8FAFC; border: 1px solid #E2E8F0;
+      font-size: 13px; color: var(--text-main); cursor: pointer; text-align: left;
+    }
   </style>
 </head>
 <body>
@@ -2122,7 +2237,7 @@
           <button type="button" class="btn-top-search-bar" id="btn-toggle-search">
             🔍 <span>동네·아파트 검색</span>
           </button>
-          <button type="button" class="btn-top-ghost" id="btn-open-qa">내 정보</button>
+          <button type="button" class="btn-top-profile" id="btn-open-qa" aria-label="내 정보 및 설정" title="내 정보"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
           <button type="button" class="btn-112-badge" id="btn-global-112">▲ 112</button>
         </header>
 
@@ -2233,7 +2348,10 @@
       <header class="flat-topbar">
         <button type="button" class="btn-top-home" id="btn-close-detail" aria-label="메인화면으로"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>메인</span></button>
         <h2 id="detail-topbar-title" style="font-size:16.5px; font-weight:900;">소음 현장</h2>
-        <button type="button" class="btn-112-badge" id="btn-detail-112">▲ 112</button>
+        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+          <button type="button" class="btn-112-badge" id="btn-detail-112">▲ 112</button>
+          <button type="button" class="btn-more-dots" id="btn-detail-more" aria-label="게시물 검토 접수" title="게시물 검토 접수">⋮</button>
+        </div>
       </header>
 
       <div class="v2-detail-scroll" id="v2-detail-scroll">
@@ -2288,7 +2406,10 @@
           <span id="v2-reply-banner-text">@이웃에게 답글 남기는 중</span>
           <button type="button" id="btn-cancel-reply" style="font-size:12.5px; font-weight:800; color:var(--text-sub); padding:2px 6px;">취소 ✕</button>
         </div>
-        <div class="v2-comment-composer">
+        <div class="v2-comment-composer" id="v2-comment-composer">
+          <button type="button" class="btn-opposite-toggle" id="btn-toggle-opposite" aria-pressed="false" title="사실과 다른 점이나 반론을 남길 때 켜세요">
+            <span class="opp-lamp"></span><span>반대의견</span>
+          </button>
           <input type="text" id="input-v2-comment" placeholder="이 소음에 대한 내 의견 남기기..." maxlength="200">
           <button type="button" id="btn-v2-comment-submit">등록</button>
         </div>
@@ -2504,6 +2625,11 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <button type="button" class="btn-outline" id="btn-replay-splash" style="height:40px;">안내 화면 다시 보기</button>
           <button type="button" class="btn-outline" id="btn-open-policy-from-acc" style="height:40px;">개인정보처리방침</button>
+        </div>
+        <div class="unit-mask-notice" style="margin-top:0;">🔒 <strong>호수 자동 비공개 안내:</strong> 본인 보호와 법적 분쟁 예방을 위해 제보·댓글의 모든 호수 표기는 자동으로 <strong>***호</strong> 처리됩니다.</div>
+        <div id="my-posts-section" hidden style="display:flex; flex-direction:column; gap:6px;">
+          <strong style="font-size:13.5px; color:var(--text-main);">내가 기록한 소음 제보</strong>
+          <div class="my-posts-mini-list" id="my-posts-list"></div>
         </div>
         <button type="button" class="btn-outline" id="btn-open-inquiry" style="width:100%; height:42px; color:var(--primary); border-color:#BFDBFE; background:#EFF6FF;">💬 1:1 문의하기 · 내 문의 내역 (Q&A)</button>
 
@@ -2723,6 +2849,20 @@
       </div>
     </div>
 
+    <!-- 모달: 부적절 게시물 운영팀 검토 접수 (사유 직접 입력 필수) -->
+    <div class="sheet-backdrop" id="modal-report" hidden style="z-index:220;">
+      <div class="native-modal-sheet">
+        <div class="sheet-title-bar">
+          <h3>운영팀 게시물 검토 접수</h3>
+          <button type="button" class="btn-outline" id="btn-close-report">닫기</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-sub); line-height:1.5;">욕설·스팸·허위사실 등 운영팀 검토가 필요한 구체적인 사유를 직접 입력해 주세요. 단순 의견 차이는 댓글의 <strong>[반대의견]</strong> 기능을 이용해 주세요.</p>
+        <div id="report-target-preview" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:9px 11px; font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+        <textarea class="write-textarea" id="input-report-reason" style="min-height:86px;" maxlength="500" placeholder="검토가 필요한 구체적인 사유를 입력해 주세요 (최소 5자 이상)"></textarea>
+        <button type="button" class="btn-primary" id="btn-submit-report" style="height:44px; min-height:44px; font-size:15px;">운영팀에 검토 요청하기</button>
+      </div>
+    </div>
+
     <!-- 소음 올리기 완료 안내 모달 -->
     <div class="submit-done-backdrop" id="modal-submit-done" hidden>
       <div class="submit-done-card" role="dialog" aria-modal="true">
@@ -2819,7 +2959,7 @@
     }
     function requireLoginForAction(actionLabel = '이용') {
       if (state.user && state.user.loggedIn) return true;
-      ['modal-expert-join', 'modal-qa', 'modal-inquiry', 'modal-112', 'modal-dong', 'modal-precedent', 'modal-analysis-overlay'].forEach(mid => {
+      ['modal-report', 'modal-expert-join', 'modal-qa', 'modal-inquiry', 'modal-112', 'modal-dong', 'modal-precedent', 'modal-analysis-overlay'].forEach(mid => {
         const mel = document.getElementById(mid);
         if (mel) mel.hidden = true;
       });
@@ -2827,21 +2967,44 @@
       goScreen('screen-auth');
       return false;
     }
+    const PROFILE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+
+    function maskUnitNumbers(rawText) {
+      let s = String(rawText || '');
+      let masked = false;
+      const pat1 = /(?:지하\s*)?(?:[Bb]\s*\d{1,4}|\d{2,4})\s*호(?:실)?(?![선점차기봉두박흡])/g;
+      if (pat1.test(s)) {
+        masked = true;
+        s = s.replace(pat1, '***호');
+      }
+      const pat2 = /(\d{1,4}\s*동\s+)(?:[Bb]?\d{3,4})(?!\s*[층동명원개시분초])/g;
+      if (pat2.test(s)) {
+        masked = true;
+        s = s.replace(pat2, '$1***호');
+      }
+      return { text: s, masked };
+    }
+
+    function safeDisplayText(rawText) {
+      return maskUnitNumbers(rawText).text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function updateAccountHeaderBtn() {
       const btn = document.getElementById('btn-open-qa');
       if (!btn) return;
+      btn.classList.remove('is-logged', 'is-qa');
       if (!state.user || !state.user.loggedIn) {
-        btn.textContent = '로그인';
+        btn.innerHTML = `${PROFILE_SVG}<span>로그인</span>`;
         btn.style.color = 'var(--primary)';
-        btn.style.fontWeight = '800';
       } else if (state.user.isMaster) {
-        btn.textContent = 'QA';
+        btn.classList.add('is-qa');
+        btn.innerHTML = `${PROFILE_SVG}<span>QA</span>`;
         btn.style.color = '#7C3AED';
-        btn.style.fontWeight = '900';
       } else {
-        btn.textContent = '내 정보';
-        btn.style.color = 'var(--text-sub)';
-        btn.style.fontWeight = '700';
+        btn.classList.add('is-logged');
+        btn.innerHTML = PROFILE_SVG;
+        btn.style.color = 'var(--primary)';
       }
     }
     function hydratePostUserFlags() {
@@ -3333,6 +3496,8 @@
       selectedPostId: null,
       detailReturnTarget: 'screen-main',
       replyTarget: null,
+      oppositeMode: false,
+      reportContext: null,
       map: null,
       overlays: [],
       myLocOverlay: null,
@@ -3527,7 +3692,7 @@
       const el = document.getElementById('toast-bar');
       el.textContent = msg; el.hidden = false;
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.hidden = true; }, 1650);
+      showToast._t = setTimeout(() => { el.hidden = true; }, String(msg || '').length > 26 ? 2800 : 1650);
     }
 
     function relTime(ts) {
@@ -3564,7 +3729,7 @@
       // 1) 열려 있는 모달/오버레이가 있으면 가장 먼저 닫기
       const modalIds = [
         'modal-submit-done', 'modal-analysis-overlay', 'modal-precedent',
-        'modal-inquiry', 'modal-home-dong', 'modal-policy', 'modal-expert-join', 'modal-qa', 'modal-112', 'modal-dong'
+        'modal-report', 'modal-inquiry', 'modal-home-dong', 'modal-policy', 'modal-expert-join', 'modal-qa', 'modal-112', 'modal-dong'
       ];
       for (const mid of modalIds) {
         const el = document.getElementById(mid);
@@ -3861,7 +4026,7 @@
               </div>
               ${p.retainedBy ? `<div class="sc-retained-side"><strong>⚖️ ${p.retainedBy.name}</strong><span>법률대응 진행 중</span></div>` : ''}
             </div>
-            <div class="sc-desc">${p.content}</div>
+            <div class="sc-desc">${safeDisplayText(p.content)}</div>
             <div class="sc-actions">
               <span class="sc-author-meta">${p.author} · ${relTime(p.timestamp)}</span>
               <div class="sc-actions-btns">
@@ -3913,31 +4078,50 @@
     })();
 
     /* 소음 상세 화면 */
-    function setReplyTarget(commentId, authorName, targetType = 'comment') {
+    function setOppositeMode(flag) {
+      state.oppositeMode = Boolean(flag);
+      const btn = document.getElementById('btn-toggle-opposite');
+      const comp = document.getElementById('v2-comment-composer');
+      const inp = document.getElementById('input-v2-comment');
+      if (btn) {
+        btn.classList.toggle('active', state.oppositeMode);
+        btn.setAttribute('aria-pressed', state.oppositeMode ? 'true' : 'false');
+      }
+      if (comp) comp.classList.toggle('opp-mode', state.oppositeMode);
+      if (inp) {
+        if (state.oppositeMode) {
+          inp.placeholder = state.replyTarget
+            ? `@${state.replyTarget.author}님 의견에 반대의견(근거) 입력...`
+            : '사실과 다른 점이나 반대의견(근거)을 입력해 주세요...';
+        } else {
+          inp.placeholder = state.replyTarget
+            ? `${state.replyTarget.author}님에게 답글 입력...`
+            : '이 소음에 대한 내 의견 남기기...';
+        }
+      }
+    }
+
+    function setReplyTarget(commentId, authorName, targetType = 'comment', nextDepth = 1) {
       const banner = document.getElementById('v2-reply-banner');
       const bText = document.getElementById('v2-reply-banner-text');
       const inp = document.getElementById('input-v2-comment');
       if (!commentId) {
         state.replyTarget = null;
         if (banner) banner.hidden = true;
-        if (inp) inp.placeholder = '이 소음에 대한 내 의견 남기기...';
       } else if (targetType === 'origin') {
-        state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName };
-        if (bText) bText.textContent = `↳ @${authorName}님 최초 제보에 답글 작성 중`;
+        const d = Math.max(1, Number(nextDepth) || 1);
+        state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName, depth: d };
+        if (bText) bText.textContent = `↳ @${authorName}님에게 답글 작성 중`;
         if (banner) banner.hidden = false;
-        if (inp) {
-          inp.placeholder = `${authorName}님 제보 바로 아래에 답글 입력...`;
-          inp.focus();
-        }
+        if (inp) inp.focus();
       } else {
-        state.replyTarget = { type: 'comment', commentId, author: authorName };
-        if (bText) bText.textContent = `↳ @${authorName}님 댓글에 답글 작성 중`;
+        const d = Math.max(1, Number(nextDepth) || 1);
+        state.replyTarget = { type: 'comment', commentId, author: authorName, depth: d };
+        if (bText) bText.textContent = `↳ @${authorName}님에게 답글 작성 중`;
         if (banner) banner.hidden = false;
-        if (inp) {
-          inp.placeholder = `${authorName}님 댓글 바로 아래에 답글 입력...`;
-          inp.focus();
-        }
+        if (inp) inp.focus();
       }
+      setOppositeMode(state.oppositeMode);
     }
 
     function updateDetailBackButton() {
@@ -3991,6 +4175,7 @@
         state.detailReturnTarget = 'screen-main';
       }
       state.selectedPostId = postId;
+      setOppositeMode(false);
       setReplyTarget(null);
       updateDetailBackButton();
       goScreen('screen-detail');
@@ -4086,17 +4271,33 @@
       const originReplies = post.originReplies || [];
       const totalCmtAll = getTotalCommentCount(post);
       const safeOriginAuth = String(post.author || '제보자').replace(/'/g, '');
+      const renderReplyCards = (list, parentId, targetType) => list.map(r => {
+        const d = Math.min(3, Math.max(1, Number(r.depth) || 1));
+        const oppCls = r.isOpposite ? ' is-opposite' : '';
+        const oppBadge = r.isOpposite ? '<span class="opp-badge">반대의견</span>' : '';
+        const mention = r.replyToAuthor ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
+        const safeRepAuth = String(r.author || '이웃').replace(/'/g, '');
+        const nextD = Math.min(3, d + 1);
+        return `
+          <div class="v2-reply-item depth-${d}${oppCls}">
+            <div class="v2-reply-meta">
+              <strong>${oppBadge}↳ ${r.author}</strong>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span>${relTime(r.timestamp)}</span>
+                <button type="button" class="btn-more-dots" style="width:22px; height:22px; font-size:14px;" onclick="openReportModal('답글','${post.id}','${r.id || ''}')" aria-label="검토 접수">⋮</button>
+              </div>
+            </div>
+            <div class="v2-reply-body">${mention}${safeDisplayText(r.text)}</div>
+            <div class="v2-reply-actions">
+              <button type="button" class="btn-c-act" onclick="setReplyTarget('${parentId}','${safeRepAuth}','${targetType}',${nextD})">↳ 답글·반론 쓰기</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
       const originRepHtml = originReplies.length ? `
         <div class="v2-origin-replies">
-          ${originReplies.map(r => `
-            <div class="v2-reply-item">
-              <div class="v2-reply-meta">
-                <strong>↳ ${r.author}</strong>
-                <span>${relTime(r.timestamp)}</span>
-              </div>
-              <div class="v2-reply-body">${r.text}</div>
-            </div>
-          `).join('')}
+          ${renderReplyCards(originReplies, 'origin', 'origin')}
         </div>
       ` : '';
 
@@ -4108,13 +4309,13 @@
           </div>
           <span style="font-size:12.5px; font-weight:700; color:${stColor}; flex-shrink:0; white-space:nowrap;">● ${stLabel}</span>
         </div>
-        <div class="v2-origin-body">${post.content}</div>
+        <div class="v2-origin-body">${safeDisplayText(post.content)}</div>
         <div class="v2-origin-foot">
           <span>${post.day} · ${formatKoreanHour(post.hour)} 발생 · ${post.category}</span>
           <span>${relTime(post.timestamp)}</span>
         </div>
         <div class="v2-origin-actions">
-          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin')">↳ 이 제보에 답글 쓰기${originReplies.length ? ' ' + originReplies.length : ''}</button>
+          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1)">↳ 이 제보에 답글 쓰기${originReplies.length ? ' ' + originReplies.length : ''}</button>
         </div>
         ${originRepHtml}
       `;
@@ -4135,28 +4336,25 @@
           const reps = c.replies || [];
           const repHtml = reps.length ? `
             <div class="v2-replies-list">
-              ${reps.map(r => `
-                <div class="v2-reply-item">
-                  <div class="v2-reply-meta">
-                    <strong>↳ ${r.author}</strong>
-                    <span>${relTime(r.timestamp)}</span>
-                  </div>
-                  <div class="v2-reply-body">${r.text}</div>
-                </div>
-              `).join('')}
+              ${renderReplyCards(reps, c.id, 'comment')}
             </div>
           ` : '';
           const safeAuth = String(c.author || '이웃').replace(/'/g, '');
+          const oppCls = c.isOpposite ? ' is-opposite' : '';
+          const oppBadge = c.isOpposite ? '<span class="opp-badge">반대의견</span>' : '';
           return `
-            <div class="v2-comment-item">
+            <div class="v2-comment-item${oppCls}">
               <div class="v2-c-meta">
-                <strong>${c.author}</strong>
-                <span>${relTime(c.timestamp)}</span>
+                <strong>${oppBadge}${c.author}</strong>
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <span>${relTime(c.timestamp)}</span>
+                  <button type="button" class="btn-more-dots" style="width:24px; height:24px; font-size:15px;" onclick="openReportModal('댓글','${post.id}','${c.id}')" aria-label="검토 접수">⋮</button>
+                </div>
               </div>
-              <div class="v2-c-body">${c.text}</div>
+              <div class="v2-c-body">${safeDisplayText(c.text)}</div>
               <div class="v2-c-actions">
                 <button type="button" class="btn-c-act ${c.likes > 0 ? 'active' : ''}" onclick="likeComment('${post.id}','${c.id}')">👍 공감 ${c.likes || 0}</button>
-                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}')">↳ 답글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
+                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}','comment',1)">↳ 답글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
               </div>
               ${repHtml}
             </div>
@@ -4612,33 +4810,43 @@
     };
 
     document.getElementById('btn-cancel-reply').onclick = () => setReplyTarget(null);
+    document.getElementById('btn-toggle-opposite').onclick = () => setOppositeMode(!state.oppositeMode);
 
     document.getElementById('btn-v2-comment-submit').onclick = () => {
       if (!requireLoginForAction('댓글 작성')) return;
       const post = state.posts.find(p => p.id === state.selectedPostId);
       const inp = document.getElementById('input-v2-comment');
-      const txt = inp.value.trim();
-      if (!post || !txt) return;
+      const rawTxt = inp.value.trim();
+      if (!post || !rawTxt) return;
       if (!post.comments) post.comments = [];
+      const maskedRes = maskUnitNumbers(rawTxt);
+      const txt = maskedRes.text;
+      const isOpp = Boolean(state.oppositeMode);
       const cmtActorId = isMasterVirtualMode() ? ('qa-cmt-' + Date.now()) : (state.user.uid || state.user.accountId);
+      const maskNoticeMsg = '🔒 본인 보호와 법적 분쟁 예방을 위해 호수 표기는 자동 비공개(***호) 처리되었습니다.';
 
       if (state.replyTarget && state.replyTarget.type === 'origin') {
         if (!Array.isArray(post.originReplies)) post.originReplies = [];
+        const d = Math.min(3, Math.max(1, Number(state.replyTarget.depth) || 1));
         post.originReplies.push({
           id: 'or-' + Date.now(),
           author: nextVirtualNick(post.adminDong),
           actorId: cmtActorId,
           text: txt,
+          depth: d,
+          replyToAuthor: d >= 2 ? state.replyTarget.author : '',
+          isOpposite: isOpp,
           timestamp: Date.now()
         });
         inp.value = '';
+        setOppositeMode(false);
         setReplyTarget(null);
         saveData();
         fbSavePost(post);
         renderDetailV2Content(post);
         const sc = document.getElementById('v2-detail-scroll');
         if (sc) sc.scrollTop = 180;
-        showToast('최초 제보 아래에 답글이 등록되었습니다.');
+        showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 답글이 등록되었습니다.' : '최초 제보 아래에 답글이 등록되었습니다.'));
         return;
       }
 
@@ -4646,19 +4854,24 @@
         const target = post.comments.find(c => c.id === state.replyTarget.commentId);
         if (target) {
           if (!Array.isArray(target.replies)) target.replies = [];
+          const d = Math.min(3, Math.max(1, Number(state.replyTarget.depth) || 1));
           target.replies.push({
             id: 'r-' + Date.now(),
             author: nextVirtualNick(post.adminDong),
             actorId: cmtActorId,
             text: txt,
+            depth: d,
+            replyToAuthor: d >= 2 ? state.replyTarget.author : '',
+            isOpposite: isOpp,
             timestamp: Date.now()
           });
           inp.value = '';
+          setOppositeMode(false);
           setReplyTarget(null);
           saveData();
           fbSavePost(post);
           renderDetailV2Content(post);
-          showToast('답글이 등록되었습니다.');
+          showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 답글이 등록되었습니다.' : '답글이 등록되었습니다.'));
           return;
         }
       }
@@ -4668,18 +4881,20 @@
         author: nextVirtualNick(post.adminDong),
         actorId: cmtActorId,
         text: txt,
+        isOpposite: isOpp,
         likes: 0,
         replies: [],
         hour: extractHourFromComment(txt, post.hour),
         timestamp: Date.now()
       });
       inp.value = '';
+      setOppositeMode(false);
       saveData();
       fbSavePost(post);
       renderDetailV2Content(post);
       initDetailMiniMap(post);
       renderPins();
-      showToast('댓글이 등록되었습니다.');
+      showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견이 등록되었습니다.' : '댓글이 등록되었습니다.'));
     };
 
     function renderCommunityFeed() {
@@ -4708,24 +4923,24 @@
         // 최초 제보 답글 + 이웃 댓글 + 대댓글 스레드 전부 수집해 표시
         const threadItems = [];
         (p.originReplies || []).forEach(r => {
-          threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: false });
+          threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite) });
         });
         (p.comments || []).forEach(c => {
-          threadItems.push({ author: c.author, text: c.text, timestamp: c.timestamp, isSub: false });
+          threadItems.push({ author: c.author, text: c.text, timestamp: c.timestamp, isSub: false, isOpposite: Boolean(c.isOpposite) });
           (c.replies || []).forEach(r => {
-            threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: true });
+            threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: true, isOpposite: Boolean(r.isOpposite) });
           });
         });
 
         const threadHtml = threadItems.length ? `
           <div class="comm-thread-box" onclick="event.stopPropagation(); openDetailV2('${p.id}', false);">
             ${threadItems.map(it => `
-              <div class="comm-thread-item ${it.isSub ? 'is-sub' : ''}">
+              <div class="comm-thread-item ${it.isSub ? 'is-sub' : ''}" ${it.isOpposite ? 'style="background:#FFF5F7; padding:6px 8px; border-radius:8px; border-left:2.5px solid #E11D48;"' : ''}>
                 <div class="comm-thread-meta">
-                  <strong>${it.author}</strong>
+                  <strong>${it.isOpposite ? '<span class="opp-badge">반대의견</span>' : ''}${it.author}</strong>
                   <span>${relTime(it.timestamp)}</span>
                 </div>
-                <div class="comm-thread-body">${it.text}</div>
+                <div class="comm-thread-body">${safeDisplayText(it.text)}</div>
               </div>
             `).join('')}
           </div>
@@ -4964,10 +5179,15 @@
 
     document.getElementById('btn-submit-post').onclick = () => {
       const isIndoor = state.writeDraft.space === 'indoor';
-      const bldgInput = document.getElementById('input-write-bldg').value.trim();
+      const rawBldgInput = document.getElementById('input-write-bldg').value.trim();
+      const bldgMasked = maskUnitNumbers(rawBldgInput);
+      const bldgInput = bldgMasked.text;
       const rawFl = parseInt(document.getElementById('input-write-floor').value, 10);
       const floorVal = (isIndoor && !state.writeDraft.floorUnknown && rawFl > 0) ? rawFl : null;
-      const content = document.getElementById('input-write-content').value.trim() || `${state.writeDraft.category} 소음이 심해 고통스럽습니다.`;
+      const rawContent = document.getElementById('input-write-content').value.trim() || `${state.writeDraft.category} 소음이 심해 고통스럽습니다.`;
+      const contentMasked = maskUnitNumbers(rawContent);
+      const content = contentMasked.text;
+      const wasUnitMasked = Boolean(contentMasked.masked || bldgMasked.masked);
       const dong = state.draftLoc.adminDong || state.viewportDong || '만수2동';
 
       const newPost = {
@@ -5015,6 +5235,7 @@
         <div>• 추출 키워드: <strong>${kw}</strong> (${WHO_LEVELS[newPost.whoLevel].db})</div>
         <div>• 발생 위치: <strong>${locLabel}</strong></div>
         <div>• 발생 일시: <strong>${newPost.day} · ${formatKoreanHour(newPost.hour)}</strong></div>
+        ${wasUnitMasked ? '<div class="unit-mask-notice">🔒 본인 보호와 법적 분쟁 예방을 위해 모든 호수 표기는 자동 비공개(<strong>***호</strong>) 처리되었습니다.</div>' : ''}
         ${isMasterVirtualMode() ? '<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #CBD5E1; color:#0284C7; font-weight:700;">※ QA 시뮬레이션: 새 가상 주민으로 서버에 등록되었습니다.</div>' : ''}
       `;
       document.getElementById('modal-submit-done').hidden = false;
@@ -6142,7 +6363,73 @@
       document.getElementById('qa-admin-section').hidden = !isQa;
       const chk = document.getElementById('chk-qa-virtual');
       if (chk) chk.checked = Boolean(state.user.qaVirtualMode !== false);
+
+      const mySec = document.getElementById('my-posts-section');
+      const myList = document.getElementById('my-posts-list');
+      if (mySec && myList) {
+        const myUid = (state.user && state.user.uid) || '';
+        const mine = isLog && myUid ? state.posts.filter(p => p.authorAccountId === myUid).slice(0, 5) : [];
+        if (mine.length) {
+          mySec.hidden = false;
+          myList.innerHTML = mine.map(p => {
+            const kw = extractAutoPinKeyword(p);
+            return `<button type="button" class="my-post-mini-item" onclick="document.getElementById('modal-qa').hidden=true; openDetailV2('${p.id}')">
+              <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong>${kw}</strong> · ${p.adminDong}</span>
+              <span style="font-size:11.5px; color:var(--text-muted); flex-shrink:0;">${relTime(p.timestamp)} ›</span>
+            </button>`;
+          }).join('');
+        } else {
+          mySec.hidden = true;
+          myList.innerHTML = '';
+        }
+      }
     }
+
+    window.openReportModal = function(targetType, postId, targetId = '') {
+      if (!requireLoginForAction('게시물 검토 접수')) return;
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      state.reportContext = { targetType, postId, targetId };
+      const preview = document.getElementById('report-target-preview');
+      if (preview) {
+        const kw = extractAutoPinKeyword(post);
+        preview.textContent = `대상: [${targetType}] ${post.adminDong} · ${kw} 현장`;
+      }
+      const inp = document.getElementById('input-report-reason');
+      if (inp) inp.value = '';
+      document.getElementById('modal-report').hidden = false;
+    };
+
+    document.getElementById('btn-detail-more').onclick = () => {
+      if (state.selectedPostId) openReportModal('소음 제보', state.selectedPostId, '');
+    };
+    document.getElementById('btn-close-report').onclick = () => {
+      document.getElementById('modal-report').hidden = true;
+    };
+    document.getElementById('btn-submit-report').onclick = async () => {
+      if (!requireLoginForAction('게시물 검토 접수')) return;
+      const reason = (document.getElementById('input-report-reason').value || '').trim();
+      if (reason.length < 5) return showToast('검토 사유를 최소 5자 이상 구체적으로 입력해 주세요.');
+      if (!fbDb || !state.reportContext) return showToast('서버에 연결할 수 없습니다.');
+      const ctx = state.reportContext;
+      const docId = 'inq-rep-' + Date.now();
+      try {
+        await fbDb.collection('inquiries').doc(docId).set({
+          id: docId,
+          uid: state.user.uid || '',
+          email: state.user.email || '',
+          category: '[게시물 검토 요청]',
+          message: `[대상: ${ctx.targetType} / post:${ctx.postId}${ctx.targetId ? ' / item:' + ctx.targetId : ''}]\n사유: ${reason}`,
+          status: 'open',
+          createdAt: Date.now()
+        });
+        document.getElementById('modal-report').hidden = true;
+        showToast('운영팀에 검토 요청이 접수되었습니다.');
+      } catch (err) {
+        console.warn('report submit err:', err);
+        showToast('접수 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+    };
 
     document.getElementById('btn-open-qa').onclick = () => {
       if (!state.user || !state.user.loggedIn) {
