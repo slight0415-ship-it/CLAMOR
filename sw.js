@@ -1,4 +1,4 @@
-const CACHE_NAME = '53db-shell-v096';
+const CACHE_NAME = '53db-shell-v100';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -13,6 +13,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // 페이지 진입(navigate) 요청만 오프라인 폴백 처리, Firebase/Kakao/Cloudflare API는 100% 실시간 통과
   if (event.request.mode !== 'navigate') return;
 
   event.respondWith(
