@@ -1,8 +1,10 @@
-/* 53데시벨 v1.0.1 경량 패치 (112 문자 신고 고도화 + PC 위치 오차 방어) */
+/* 53데시벨 v1.0.2 경량 패치 (112 문자 신고 고도화 + PC 위치 오차 방어 + 플랫 53dB 로고 통일) */
 (function () {
   'use strict';
 
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
+  const NEW_LOGO_SRC = './icon-192.png?v=1.0.2';
+  const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
   const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
   function getAppState() {
@@ -18,6 +20,51 @@
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  /* =========================================================================
+     0. 앱 내부 구 3D 로고 → 새 플랫 53dB 로고(icon-192.png) 자동 통일
+     ========================================================================= */
+  function replaceOldLogos(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const imgs = scope.querySelectorAll('img');
+    imgs.forEach((img) => {
+      if (img.dataset.logoUnified) return;
+      const src = img.getAttribute('src') || '';
+      const alt = img.getAttribute('alt') || '';
+      const isOldLogo = src.includes(OLD_LOGO_SIG) ||
+        (src.startsWith('data:image/webp;base64,') && (alt.includes('53') || alt.includes('로고') || img.className.includes('logo') || img.className.includes('avatar')));
+
+      if (isOldLogo) {
+        img.dataset.logoUnified = '1';
+        img.src = NEW_LOGO_SRC;
+        img.style.borderRadius = '22%';
+        img.style.objectFit = 'cover';
+        img.style.boxShadow = '0 4px 12px rgba(11, 27, 68, 0.22)';
+      }
+    });
+  }
+
+  function setupLogoUnify() {
+    // 브라우저 탭 파비콘 및 애플 터치 아이콘 최신화
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((lnk) => {
+      lnk.href = NEW_LOGO_SRC;
+    });
+
+    replaceOldLogos(document);
+
+    // 소음 올리기 단계 전환·안내 화면 다시보기 등 동적 렌더링 로고도 즉시 통일
+    const logoObs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.addedNodes && m.addedNodes.length) {
+          replaceOldLogos(document);
+          break;
+        }
+      }
+    });
+    if (document.body) {
+      logoObs.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   /* =========================================================================
@@ -47,7 +94,6 @@
       ? WHO_LEVELS[post.whoLevel]
       : { full: '체감 강도 높음' };
 
-    // 1) 발생 시각 + 반복 패턴
     const dayStr = post.day || '반복 발생';
     const peakH = (metrics && typeof metrics.peakHour === 'number')
       ? metrics.peakHour
@@ -57,7 +103,6 @@
       : '';
     const patternStr = hourStr ? ` (패턴: ${dayStr} · ${hourStr} 집중)` : ` (패턴: ${dayStr})`;
 
-    // 2) 출동 가능한 전체 주소 조합 (도로명 + 지번 + 건물명 + 층수)
     const road = (post.roadAddr || '').trim();
     const jibun = (post.jibunAddr || '').trim();
     const bldg = (post.bldgName || '').trim();
@@ -76,7 +121,6 @@
       addr += ' 인근 도로/외부';
     }
 
-    // 3) AI 규칙 기반 사건 내용 요약 (본문 + 이웃 댓글 키워드 분석)
     const rawBody = String(post.content || '').replace(/\s+/g, ' ').trim();
     const cmtTexts = (post.comments || []).map((c) => String(c.text || '')).join(' ');
     const combined = `${rawBody} ${cmtTexts}`;
@@ -93,7 +137,6 @@
     ];
     const detected = kwRules.filter((r) => r.re.test(combined)).map((r) => r.label);
 
-    // 본문 핵심 요약 (호수 직접 표기만 안전하게 순화)
     const cleanBody = rawBody.replace(/\d+\s*호/g, '인근 세대').slice(0, 75);
     let summary = '';
     if (detected.length > 0) {
@@ -132,7 +175,6 @@
     const copyBtn = document.getElementById('btn-copy-112');
     if (!modal || !previewBox || !smsLink) return;
 
-    // 편집 가능한 textarea 생성 (기존 #sms-preview-text는 숨겨 호환성 유지)
     let editor = document.getElementById('sms-edit-textarea');
     if (!editor) {
       previewBox.style.display = 'none';
@@ -161,7 +203,6 @@
       });
     }
 
-    // 복사 버튼이 수정된 textarea 내용을 복사하도록 덮어쓰기
     if (copyBtn && !copyBtn.dataset.patched112) {
       copyBtn.dataset.patched112 = '1';
       copyBtn.addEventListener('click', (e) => {
@@ -178,7 +219,6 @@
       }, true);
     }
 
-    // 모달이 열릴 때마다 최신 분석 문구로 자동 채우기
     const refresh112 = () => {
       const smartText = buildSmart112Text();
       editor.value = smartText;
@@ -216,7 +256,6 @@
   }
 
   function setupLocationGuard() {
-    // 1) 오차 500m 초과 IP 좌표 차단
     window.requestDeviceLocation = function (onSuccess, onFail) {
       if (!navigator.geolocation) {
         if (onFail) onFail('위치 서비스를 지원하지 않는 브라우저입니다.');
@@ -252,7 +291,6 @@
       );
     };
 
-    // 2) 지도 초기화 후 사용자가 직접 이동한 위치 기억 + PC 재접속 시 복원
     let mapHooked = false;
     const pollMap = setInterval(() => {
       const st = getAppState();
@@ -264,13 +302,11 @@
       mapHooked = true;
       clearInterval(pollMap);
 
-      // 드래그 이동 종료 시 현재 중심 좌표 저장
       kakao.maps.event.addListener(st.map, 'dragend', () => {
         const c = st.map.getCenter();
         saveManualLocation(c.getLat(), c.getLng());
       });
 
-      // PC 환경: 저장된 수동 위치가 있으면 즉시 복원, 없고 제보가 있으면 첫 제보 위치로 이동
       if (IS_DESKTOP) {
         const saved = loadManualLocation();
         const target = saved || (st.posts && st.posts.length > 0 && st.posts[0].lat && st.posts[0].lng
@@ -287,11 +323,11 @@
       }
     }, 400);
 
-    // 20초 후 폴링 자동 종료
     setTimeout(() => clearInterval(pollMap), 20000);
   }
 
   function initPatch() {
+    setupLogoUnify();
     setup112Upgrade();
     setupLocationGuard();
   }
