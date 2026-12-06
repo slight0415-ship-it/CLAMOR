@@ -1,9 +1,9 @@
-/* 53데시벨 v1.0.3 경량 패치 (온보딩 스플래시 UI/문구 개선 + 미리보기 복구 + 112 고도화 + 로고 통일) */
+/* 53데시벨 v1.0.4 경량 패치 (스플래시 1번 세로정렬/문구/WHO 완벽 수정 + 고화질 미리보기 자동 연결 + 112 고도화) */
 (function () {
   'use strict';
 
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
-  const NEW_LOGO_SRC = './icon-192.png?v=1.0.3';
+  const NEW_LOGO_SRC = './icon-192.png?v=1.0.4';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
   const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -58,52 +58,61 @@
 
     replaceOldLogos(document);
 
-    const logoObs = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        if (m.addedNodes && m.addedNodes.length) {
-          replaceOldLogos(document);
-          patchOnboardingUI();
-          break;
-        }
-      }
+    const logoObs = new MutationObserver(() => {
+      replaceOldLogos(document);
+      patchOnboardingUI();
     });
     if (document.body) {
-      logoObs.observe(document.body, { childList: true, subtree: true });
+      logoObs.observe(document.body, { childList: true, subtree: true, characterData: true });
     }
   }
 
   /* =========================================================================
-     0-1. 스플래시(온보딩) 1번 & 4번 화면 UI·문구 패치
+     0-1. 스플래시(온보딩) UI·문구 완벽 수정 + 고화질 미리보기 자동 연결
      ========================================================================= */
+  function trySwapHDImage(img, hdUrl) {
+    if (!img || img.dataset.hdChecked) return;
+    img.dataset.hdChecked = '1';
+    const tester = new Image();
+    tester.onload = () => {
+      img.src = hdUrl;
+      img.style.imageRendering = 'auto';
+    };
+    tester.src = hdUrl;
+  }
+
   function patchOnboardingUI() {
     const allEls = document.querySelectorAll('div, section, p, h1, h2, h3, span');
 
     allEls.forEach((el) => {
-      // 1) 1번 화면 상단 문구 교체
-      if (el.childElementCount === 0 && el.textContent.trim() === '참지 말고 기록하고, 이웃과 함께') {
-        if (el.dataset.patchedSplash1) return;
-        el.dataset.patchedSplash1 = '1';
+      const txt = (el.textContent || '').trim();
+
+      // 1) 1번 화면 상단 문구 강제 교체
+      if (el.childElementCount === 0 && txt.includes('참지 말고 기록하고')) {
         el.textContent = '더이상 참지마세요.';
         el.style.cssText = 'font-size:16px; font-weight:600; color:#475569; text-align:center; margin-bottom:6px; letter-spacing:-0.02em;';
 
         const nextEl = el.nextElementSibling;
-        if (nextEl && nextEl.textContent.trim() === '53데시벨') {
+        if (nextEl && (nextEl.textContent || '').trim() === '53데시벨') {
           nextEl.innerHTML = '주민들과 소음피해를<br>공유하세요.';
           nextEl.style.cssText = 'font-size:22px; font-weight:800; color:#0F172A; text-align:center; line-height:1.35; letter-spacing:-0.03em; margin:0 auto;';
         }
 
-        let container = el.closest('[id*="onboard"], [class*="onboard"], [id*="splash"], [class*="splash"], [class*="modal"], [class*="overlay"]');
-        if (!container) container = el.parentElement && el.parentElement.parentElement;
-        if (container) {
-          container.style.background = '#FFFFFF';
-          container.style.backgroundColor = '#FFFFFF';
+        const splashRoot = el.closest('[id*="splash"], [class*="splash"], [id*="onboard"], [class*="onboard"]');
+        if (splashRoot) {
+          splashRoot.style.background = '#FFFFFF';
+          splashRoot.style.backgroundColor = '#FFFFFF';
         }
       }
 
-      // 2) 1번 화면 WHO 경고 문구 카드 박스 제거 & 아이콘 축소 + 하단 '53데시벨' 추가
-      if (el.childElementCount === 0 && el.textContent.trim() === 'WHO 환경소음 가이드라인') {
-        if (el.dataset.patchedWho) return;
-        el.dataset.patchedWho = '1';
+      // 2) 1번 화면 중앙 로고(세로 중앙 정렬) + WHO 경고 문구(박스 제거 & 중앙 배치)
+      if (el.childElementCount === 0 && txt === 'WHO 환경소음 가이드라인') {
+        if (el.dataset.patchedWhoV4) return;
+        el.dataset.patchedWhoV4 = '1';
+
+        // WHO 배지 중앙 정렬
+        el.style.display = 'inline-block';
+        el.style.margin = '0 auto 10px auto';
 
         const cardBox = el.closest('div[style], div[class]') || el.parentElement;
         if (cardBox) {
@@ -112,16 +121,27 @@
           cardBox.style.boxShadow = 'none';
           cardBox.style.border = 'none';
           cardBox.style.borderRadius = '0';
-          cardBox.style.padding = '0 20px';
-          cardBox.style.marginTop = '42px';
+          cardBox.style.padding = '0 24px';
+          cardBox.style.marginTop = '44px';
           cardBox.style.textAlign = 'center';
+          cardBox.style.display = 'flex';
+          cardBox.style.flexDirection = 'column';
+          cardBox.style.alignItems = 'center';
 
           const slideWrap = cardBox.parentElement;
           if (slideWrap) {
             slideWrap.style.background = '#FFFFFF';
             const centerImg = slideWrap.querySelector('img');
-            if (centerImg && !centerImg.dataset.patchedSplashLogo) {
-              centerImg.dataset.patchedSplashLogo = '1';
+            if (centerImg && !centerImg.dataset.patchedSplashLogoV4) {
+              centerImg.dataset.patchedSplashLogoV4 = '1';
+
+              // 가로 정렬(flex row) 방지를 위해 전용 세로 중앙 래퍼로 감싸기
+              const logoWrap = document.createElement('div');
+              logoWrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; margin:24px auto 0 auto;';
+
+              centerImg.parentNode.insertBefore(logoWrap, centerImg);
+              logoWrap.appendChild(centerImg);
+
               centerImg.src = NEW_LOGO_SRC;
               centerImg.style.width = '76px';
               centerImg.style.height = '76px';
@@ -130,24 +150,41 @@
               centerImg.style.borderRadius = '18px';
               centerImg.style.boxShadow = '0 6px 18px rgba(11, 27, 68, 0.14)';
               centerImg.style.display = 'block';
-              centerImg.style.margin = '28px auto 12px auto';
+              centerImg.style.margin = '0 auto 12px auto';
 
               const brandLabel = document.createElement('div');
               brandLabel.textContent = '53데시벨';
-              brandLabel.style.cssText = 'font-size:17px; font-weight:800; color:#0F172A; text-align:center; letter-spacing:-0.02em; margin-bottom:4px;';
-              centerImg.insertAdjacentElement('afterend', brandLabel);
+              brandLabel.style.cssText = 'font-size:18px; font-weight:800; color:#0F172A; text-align:center; letter-spacing:-0.02em;';
+              logoWrap.appendChild(brandLabel);
             }
           }
         }
       }
 
       // 3) 4번 화면 상단 문구 교체
-      if (el.childElementCount === 0 && el.textContent.trim() === '피해주민 수임료 0원') {
+      if (el.childElementCount === 0 && txt === '피해주민 수임료 0원') {
         el.textContent = '기록이 모여 시작되는 무료 법률 대응';
       }
-      if (el.childElementCount === 0 && el.textContent.trim() === '변호사가 먼저 찾아와 해결해요') {
+      if (el.childElementCount === 0 && txt === '변호사가 먼저 찾아와 해결해요') {
         el.innerHTML = '누적된 피해 사례,<br>변호사가 직접 찾아옵니다';
         el.style.lineHeight = '1.35';
+      }
+
+      // 4) 2·3·4번 고화질 미리보기 자동 교체 (GitHub에 splash-2/3/4.png 업로드 시 즉시 적용)
+      if (el.childElementCount === 0 && txt === '우리 동네 소음지도') {
+        const slide = el.closest('[class*="slide"], [class*="step"], section, div');
+        const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
+        if (img) trySwapHDImage(img, './splash-2.png?v=1.0.4');
+      }
+      if (el.childElementCount === 0 && txt === '실시간 소음 패턴 분석') {
+        const slide = el.closest('[class*="slide"], [class*="step"], section, div');
+        const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
+        if (img) trySwapHDImage(img, './splash-3.png?v=1.0.4');
+      }
+      if (el.childElementCount === 0 && txt.includes('변호사가 직접 찾아옵니다')) {
+        const slide = el.closest('[class*="slide"], [class*="step"], section, div');
+        const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
+        if (img) trySwapHDImage(img, './splash-4.png?v=1.0.4');
       }
     });
   }
@@ -275,152 +312,4 @@
       ].join(';');
 
       const tip = document.createElement('div');
-      tip.style.cssText = 'font-size:12px; color:#64748B; margin-top:-4px;';
-      tip.textContent = '※ 발송 전 현장 상황이나 추가 위치 안내를 직접 수정할 수 있습니다.';
-
-      previewBox.parentNode.insertBefore(editor, previewBox.nextSibling);
-      editor.parentNode.insertBefore(tip, editor.nextSibling);
-
-      editor.addEventListener('input', () => {
-        const val = editor.value;
-        previewBox.textContent = val;
-        smsLink.href = buildSmsHref(val);
-      });
-    }
-
-    if (copyBtn && !copyBtn.dataset.patched112) {
-      copyBtn.dataset.patched112 = '1';
-      copyBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const text = editor.value || previewBox.textContent || '';
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => safeToast('112 신고 문구가 복사되었습니다.'));
-        } else {
-          editor.select();
-          document.execCommand('copy');
-          safeToast('112 신고 문구가 복사되었습니다.');
-        }
-      }, true);
-    }
-
-    const refresh112 = () => {
-      const smartText = buildSmart112Text();
-      editor.value = smartText;
-      previewBox.textContent = smartText;
-      smsLink.href = buildSmsHref(smartText);
-    };
-
-    const obs = new MutationObserver(() => {
-      if (!modal.hidden) {
-        setTimeout(refresh112, 0);
-      }
-    });
-    obs.observe(modal, { attributes: true, attributeFilter: ['hidden'] });
-  }
-
-  /* =========================================================================
-     2. PC 위치 오차(장수서창동 튕김) 방어 및 수동 이동 위치 기억
-     ========================================================================= */
-  function saveManualLocation(lat, lng) {
-    if (!lat || !lng) return;
-    try {
-      localStorage.setItem(MANUAL_LOC_KEY, JSON.stringify({ lat: Number(lat), lng: Number(lng), ts: Date.now() }));
-    } catch (e) {}
-  }
-
-  function loadManualLocation() {
-    try {
-      const raw = localStorage.getItem(MANUAL_LOC_KEY);
-      if (!raw) return null;
-      const obj = JSON.parse(raw);
-      return (obj && obj.lat && obj.lng) ? obj : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function setupLocationGuard() {
-    window.requestDeviceLocation = function (onSuccess, onFail) {
-      if (!navigator.geolocation) {
-        if (onFail) onFail('위치 서비스를 지원하지 않는 브라우저입니다.');
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 0;
-
-          if (acc > 500) {
-            if (onFail) onFail('PC 환경은 위치 오차가 큽니다. 상단 동네 선택이나 검색창을 이용해 주세요.');
-            return;
-          }
-
-          const st = getAppState();
-          if (st) {
-            st.myLat = lat;
-            st.myLng = lng;
-          }
-          try {
-            if (typeof STORAGE_KEYS !== 'undefined' && STORAGE_KEYS.LAST_GPS) {
-              localStorage.setItem(STORAGE_KEYS.LAST_GPS, JSON.stringify({ lat, lng, ts: Date.now() }));
-            }
-          } catch (e) {}
-          if (onSuccess) onSuccess(lat, lng);
-        },
-        () => {
-          if (onFail) onFail('현재 위치를 확인할 수 없습니다. 상단 동네 선택이나 검색창을 이용해 주세요.');
-        },
-        { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
-      );
-    };
-
-    let mapHooked = false;
-    const pollMap = setInterval(() => {
-      const st = getAppState();
-      if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
-      if (mapHooked) {
-        clearInterval(pollMap);
-        return;
-      }
-      mapHooked = true;
-      clearInterval(pollMap);
-
-      kakao.maps.event.addListener(st.map, 'dragend', () => {
-        const c = st.map.getCenter();
-        saveManualLocation(c.getLat(), c.getLng());
-      });
-
-      if (IS_DESKTOP) {
-        const saved = loadManualLocation();
-        const target = saved || (st.posts && st.posts.length > 0 && st.posts[0].lat && st.posts[0].lng
-          ? { lat: st.posts[0].lat, lng: st.posts[0].lng }
-          : null);
-
-        if (target) {
-          st.centerLat = target.lat;
-          st.centerLng = target.lng;
-          st.map.setCenter(new kakao.maps.LatLng(target.lat, target.lng));
-          if (typeof syncDongLabel === 'function') syncDongLabel(target.lat, target.lng);
-          if (typeof renderHome === 'function') renderHome();
-        }
-      }
-    }, 400);
-
-    setTimeout(() => clearInterval(pollMap), 20000);
-  }
-
-  function initPatch() {
-    setupLogoUnify();
-    patchOnboardingUI();
-    setup112Upgrade();
-    setupLocationGuard();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPatch);
-  } else {
-    initPatch();
-  }
-})();
+      tip.style.cssText = 'font-size:12px;
