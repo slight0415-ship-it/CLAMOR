@@ -1,10 +1,10 @@
-/* 53데시벨 v1.0.5 경량 패치 (변호사 매칭 연락처 제공 사전동의 + 스플래시 UI/고화질 + 112 고도화 + 로고 통일) */
+/* 53데시벨 v1.0.6 경량 패치 (스플래시 WHO 좌측정렬 + 2·3·4번 고화질 교체 및 크기 100% 통일 + 변호사 매칭 사전동의 + 112 고도화) */
 (function () {
   'use strict';
 
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
-  const NEW_LOGO_SRC = './icon-192.png?v=1.0.5';
+  const NEW_LOGO_SRC = './icon-192.png?v=1.0.6';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
   const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -30,7 +30,7 @@
     const scope = root && root.querySelectorAll ? root : document;
     const imgs = scope.querySelectorAll('img');
     imgs.forEach((img) => {
-      if (img.dataset.logoUnified) return;
+      if (img.dataset.logoUnified || img.dataset.hdTarget) return;
       const src = img.getAttribute('src') || '';
       const alt = img.getAttribute('alt') || '';
       const cls = typeof img.className === 'string' ? img.className : '';
@@ -71,21 +71,76 @@
   }
 
   /* =========================================================================
-     0-1. 스플래시(온보딩) UI·문구 수정 + 고화질 미리보기 자동 연결
+     0-1. 스플래시(온보딩) UI·문구 수정 + 2·3·4번 고화질 교체 및 사이즈 100% 통일
      ========================================================================= */
-  function trySwapHDImage(img, hdUrl) {
-    if (!img || img.dataset.hdChecked) return;
-    img.dataset.hdChecked = '1';
+  function findSlideImageNear(el) {
+    let cur = el.parentElement;
+    for (let depth = 0; depth < 6 && cur; depth++) {
+      const imgs = cur.querySelectorAll('img');
+      if (imgs.length === 1) {
+        return imgs[0];
+      }
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function applyUnifiedPreviewStyle(img, hdUrl) {
+    if (!img) return;
+    if (img.dataset.patchedSplashLogoV6) return;
+
+    img.dataset.hdTarget = hdUrl;
+
+    // 2·3·4번 폰 화면 프레임 및 이미지 크기를 100% 동일 규격으로 통일
+    const frame = img.parentElement;
+    if (frame && frame.tagName === 'DIV' && frame.querySelectorAll('img').length === 1) {
+      frame.style.width = '252px';
+      frame.style.height = '432px';
+      frame.style.maxWidth = '74vw';
+      frame.style.maxHeight = '52vh';
+      frame.style.margin = '14px auto 0 auto';
+      frame.style.padding = '0';
+      frame.style.overflow = 'hidden';
+      frame.style.borderRadius = '24px';
+      frame.style.background = '#FFFFFF';
+      frame.style.border = '1px solid #E2E8F0';
+      frame.style.boxShadow = '0 12px 30px rgba(15, 23, 42, 0.10)';
+      frame.style.display = 'flex';
+      frame.style.alignItems = 'flex-start';
+      frame.style.justifyContent = 'center';
+      frame.style.boxSizing = 'border-box';
+    }
+
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.maxWidth = 'none';
+    img.style.maxHeight = 'none';
+    img.style.objectFit = 'cover';
+    img.style.objectPosition = 'top center';
+    img.style.display = 'block';
+    img.style.borderRadius = '0';
+    img.style.margin = '0';
+
+    if (img.dataset.hdApplied === hdUrl) return;
+    img.dataset.hdApplied = hdUrl;
+
     const tester = new Image();
     tester.onload = () => {
-      img.src = hdUrl;
-      img.style.imageRendering = 'auto';
+      if (img.dataset.hdTarget === hdUrl) {
+        img.src = hdUrl;
+      }
     };
     tester.src = hdUrl;
   }
 
   function patchOnboardingUI() {
-    const allEls = document.querySelectorAll('div, section, p, h1, h2, h3, span');
+    const splashRoot = document.getElementById('screen-splash') || document;
+    if (splashRoot && splashRoot !== document) {
+      splashRoot.style.background = '#FFFFFF';
+      splashRoot.style.backgroundColor = '#FFFFFF';
+    }
+
+    const allEls = splashRoot.querySelectorAll('div, section, p, h1, h2, h3, span');
 
     allEls.forEach((el) => {
       const txt = (el.textContent || '').trim();
@@ -100,21 +155,15 @@
           nextEl.innerHTML = '주민들과 소음피해를<br>공유하세요.';
           nextEl.style.cssText = 'font-size:22px; font-weight:800; color:#0F172A; text-align:center; line-height:1.35; letter-spacing:-0.03em; margin:0 auto;';
         }
-
-        const splashRoot = el.closest('[id*="splash"], [class*="splash"], [id*="onboard"], [class*="onboard"]');
-        if (splashRoot) {
-          splashRoot.style.background = '#FFFFFF';
-          splashRoot.style.backgroundColor = '#FFFFFF';
-        }
       }
 
-      // 2) 1번 화면 중앙 로고(세로 중앙 정렬) + WHO 경고 문구(박스 제거 & 중앙 배치)
+      // 2) 1번 화면 중앙 로고(세로 중앙 정렬) + WHO 경고 문구(박스 제거 & 좌측 정렬)
       if (el.childElementCount === 0 && txt === 'WHO 환경소음 가이드라인') {
-        if (el.dataset.patchedWhoV5) return;
-        el.dataset.patchedWhoV5 = '1';
+        if (el.dataset.patchedWhoV6) return;
+        el.dataset.patchedWhoV6 = '1';
 
         el.style.display = 'inline-block';
-        el.style.margin = '0 auto 10px auto';
+        el.style.margin = '0 0 10px 0';
 
         const cardBox = el.closest('div[style], div[class]') || el.parentElement;
         if (cardBox) {
@@ -123,19 +172,29 @@
           cardBox.style.boxShadow = 'none';
           cardBox.style.border = 'none';
           cardBox.style.borderRadius = '0';
+          cardBox.style.width = '100%';
+          cardBox.style.maxWidth = '340px';
+          cardBox.style.boxSizing = 'border-box';
           cardBox.style.padding = '0 24px';
-          cardBox.style.marginTop = '44px';
-          cardBox.style.textAlign = 'center';
+          cardBox.style.margin = '44px auto 0 auto';
+          cardBox.style.textAlign = 'left';
           cardBox.style.display = 'flex';
           cardBox.style.flexDirection = 'column';
-          cardBox.style.alignItems = 'center';
+          cardBox.style.alignItems = 'flex-start';
+
+          cardBox.querySelectorAll('p, div, span').forEach((child) => {
+            if (child !== el) {
+              child.style.textAlign = 'left';
+              child.style.wordBreak = 'keep-all';
+            }
+          });
 
           const slideWrap = cardBox.parentElement;
           if (slideWrap) {
             slideWrap.style.background = '#FFFFFF';
             const centerImg = slideWrap.querySelector('img');
-            if (centerImg && !centerImg.dataset.patchedSplashLogoV5) {
-              centerImg.dataset.patchedSplashLogoV5 = '1';
+            if (centerImg && !centerImg.dataset.patchedSplashLogoV6) {
+              centerImg.dataset.patchedSplashLogoV6 = '1';
 
               const logoWrap = document.createElement('div');
               logoWrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; margin:24px auto 0 auto;';
@@ -171,21 +230,19 @@
         el.style.lineHeight = '1.35';
       }
 
-      // 4) 2·3·4번 고화질 미리보기 자동 교체
-      if (el.childElementCount === 0 && txt === '우리 동네 소음지도') {
-        const slide = el.closest('[class*="slide"], [class*="step"], section, div');
-        const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
-        if (img) trySwapHDImage(img, './splash-2.png?v=1.0.5');
-      }
-      if (el.childElementCount === 0 && txt === '실시간 소음 패턴 분석') {
-        const slide = el.closest('[class*="slide"], [class*="step"], section, div');
-        const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
-        if (img) trySwapHDImage(img, './splash-3.png?v=1.0.5');
-      }
-      if (el.childElementCount === 0 && txt.includes('변호사가 직접 찾아옵니다')) {
-        const slide = el.closest('[class*="slide"], [class*="step"], section, div');
-        const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
-        if (img) trySwapHDImage(img, './splash-4.png?v=1.0.5');
+      // 4) 2·3·4번 고화질 미리보기 교체 및 크기 100% 통일 (자식 <br> 유무 무관하게 정확히 탐색)
+      const isHeadingLike = el.children.length === 0 || (el.children.length === 1 && el.children[0].tagName === 'BR');
+      if (isHeadingLike) {
+        if (txt === '우리 동네 소음지도') {
+          const img = findSlideImageNear(el);
+          if (img) applyUnifiedPreviewStyle(img, './splash-2.png?v=1.0.6');
+        } else if (txt === '실시간 소음 패턴 분석') {
+          const img = findSlideImageNear(el);
+          if (img) applyUnifiedPreviewStyle(img, './splash-3.png?v=1.0.6');
+        } else if (txt.includes('변호사가 직접 찾아옵니다') || txt.includes('변호사가 먼저 찾아와')) {
+          const img = findSlideImageNear(el);
+          if (img) applyUnifiedPreviewStyle(img, './splash-4.png?v=1.0.6');
+        }
       }
     });
   }
@@ -312,7 +369,7 @@
         contact,
         agreed: true,
         agreedAt: new Date().toISOString(),
-        policyVersion: 'v1.0.5'
+        policyVersion: 'v1.0.6'
       };
 
       saveLocalConsent(post.id, payload);
