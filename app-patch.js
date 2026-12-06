@@ -1,9 +1,10 @@
-/* 53데시벨 v1.0.4 경량 패치 (스플래시 1번 세로정렬/문구/WHO 완벽 수정 + 고화질 미리보기 자동 연결 + 112 고도화) */
+/* 53데시벨 v1.0.5 경량 패치 (변호사 매칭 연락처 제공 사전동의 + 스플래시 UI/고화질 + 112 고도화 + 로고 통일) */
 (function () {
   'use strict';
 
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
-  const NEW_LOGO_SRC = './icon-192.png?v=1.0.4';
+  const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
+  const NEW_LOGO_SRC = './icon-192.png?v=1.0.5';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
   const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -61,6 +62,7 @@
     const logoObs = new MutationObserver(() => {
       replaceOldLogos(document);
       patchOnboardingUI();
+      injectConsentStatusBtn();
     });
     if (document.body) {
       logoObs.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -68,7 +70,7 @@
   }
 
   /* =========================================================================
-     0-1. 스플래시(온보딩) UI·문구 완벽 수정 + 고화질 미리보기 자동 연결
+     0-1. 스플래시(온보딩) UI·문구 수정 + 고화질 미리보기 자동 연결
      ========================================================================= */
   function trySwapHDImage(img, hdUrl) {
     if (!img || img.dataset.hdChecked) return;
@@ -87,7 +89,6 @@
     allEls.forEach((el) => {
       const txt = (el.textContent || '').trim();
 
-      // 1) 1번 화면 상단 문구 강제 교체
       if (el.childElementCount === 0 && txt.includes('참지 말고 기록하고')) {
         el.textContent = '더이상 참지마세요.';
         el.style.cssText = 'font-size:16px; font-weight:600; color:#475569; text-align:center; margin-bottom:6px; letter-spacing:-0.02em;';
@@ -105,12 +106,10 @@
         }
       }
 
-      // 2) 1번 화면 중앙 로고(세로 중앙 정렬) + WHO 경고 문구(박스 제거 & 중앙 배치)
       if (el.childElementCount === 0 && txt === 'WHO 환경소음 가이드라인') {
         if (el.dataset.patchedWhoV4) return;
         el.dataset.patchedWhoV4 = '1';
 
-        // WHO 배지 중앙 정렬
         el.style.display = 'inline-block';
         el.style.margin = '0 auto 10px auto';
 
@@ -135,7 +134,6 @@
             if (centerImg && !centerImg.dataset.patchedSplashLogoV4) {
               centerImg.dataset.patchedSplashLogoV4 = '1';
 
-              // 가로 정렬(flex row) 방지를 위해 전용 세로 중앙 래퍼로 감싸기
               const logoWrap = document.createElement('div');
               logoWrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; margin:24px auto 0 auto;';
 
@@ -161,7 +159,6 @@
         }
       }
 
-      // 3) 4번 화면 상단 문구 교체
       if (el.childElementCount === 0 && txt === '피해주민 수임료 0원') {
         el.textContent = '기록이 모여 시작되는 무료 법률 대응';
       }
@@ -170,82 +167,168 @@
         el.style.lineHeight = '1.35';
       }
 
-      // 4) 2·3·4번 고화질 미리보기 자동 교체 (GitHub에 splash-2/3/4.png 업로드 시 즉시 적용)
       if (el.childElementCount === 0 && txt === '우리 동네 소음지도') {
         const slide = el.closest('[class*="slide"], [class*="step"], section, div');
         const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
-        if (img) trySwapHDImage(img, './splash-2.png?v=1.0.4');
+        if (img) trySwapHDImage(img, './splash-2.png?v=1.0.5');
       }
       if (el.childElementCount === 0 && txt === '실시간 소음 패턴 분석') {
         const slide = el.closest('[class*="slide"], [class*="step"], section, div');
         const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
-        if (img) trySwapHDImage(img, './splash-3.png?v=1.0.4');
+        if (img) trySwapHDImage(img, './splash-3.png?v=1.0.5');
       }
       if (el.childElementCount === 0 && txt.includes('변호사가 직접 찾아옵니다')) {
         const slide = el.closest('[class*="slide"], [class*="step"], section, div');
         const img = slide && slide.parentElement && slide.parentElement.querySelector('img');
-        if (img) trySwapHDImage(img, './splash-4.png?v=1.0.4');
+        if (img) trySwapHDImage(img, './splash-4.png?v=1.0.5');
       }
     });
   }
 
   /* =========================================================================
-     1. 112 문자 신고 고도화
+     0-2. 방식 2: 변호사 매칭 시 연락처 제3자 제공 사전 동의 (Firestore 연동)
      ========================================================================= */
-  function buildSmart112Text() {
-    const st = getAppState();
-    const post = st && Array.isArray(st.posts)
-      ? (st.posts.find((p) => p.id === st.selectedPostId) || st.posts[0] || null)
-      : null;
-
-    const nowStr = formatNowKST();
-
-    if (!post) {
-      const dong = (st && st.viewportDong) ? st.viewportDong : '현재 위치';
-      return [
-        '[53데시벨 소음신고]',
-        `일시: ${nowStr}`,
-        `장소: ${dong} 인근 (상세 주소/건물명을 입력해 주세요)`,
-        '유형/강도: 생활소음',
-        '내용: 지속적인 소음으로 피해가 심각합니다. 현장 확인 및 계도 부탁드립니다.'
-      ].join('\n');
+  function loadLocalConsents() {
+    try {
+      return JSON.parse(localStorage.getItem(CONSENT_LOC_KEY) || '{}');
+    } catch (e) {
+      return {};
     }
+  }
 
-    const metrics = (typeof computePostMetrics === 'function') ? computePostMetrics(post) : null;
-    const who = (typeof WHO_LEVELS !== 'undefined' && WHO_LEVELS[post.whoLevel])
-      ? WHO_LEVELS[post.whoLevel]
-      : { full: '체감 강도 높음' };
+  function saveLocalConsent(postId, data) {
+    try {
+      const map = loadLocalConsents();
+      if (data) map[postId] = data;
+      else delete map[postId];
+      localStorage.setItem(CONSENT_LOC_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
 
-    const dayStr = post.day || '반복 발생';
-    const peakH = (metrics && typeof metrics.peakHour === 'number')
-      ? metrics.peakHour
-      : (typeof post.hour === 'number' ? post.hour : null);
-    const hourStr = (peakH !== null)
-      ? (typeof formatKoreanHour === 'function' ? formatKoreanHour(peakH) : `${String(peakH).padStart(2, '0')}시`)
+  function getSelectedPost() {
+    const st = getAppState();
+    if (!st || !Array.isArray(st.posts)) return null;
+    return st.posts.find((p) => p.id === st.selectedPostId) || null;
+  }
+
+  function getCurrentUserInfo() {
+    let uid = '';
+    let name = '참여 주민';
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        uid = u.uid || '';
+        name = u.displayName || u.email || '참여 주민';
+      }
+    } catch (e) {}
+    if (!uid) {
+      let anon = localStorage.getItem('53db_anon_uid');
+      if (!anon) {
+        anon = 'anon_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        try { localStorage.setItem('53db_anon_uid', anon); } catch (e) {}
+      }
+      uid = anon;
+    }
+    return { uid, name };
+  }
+
+  function ensureConsentModal() {
+    let modal = document.getElementById('modal-lawyer-consent');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'modal-lawyer-consent';
+    modal.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:99999', 'display:none',
+      'align-items:flex-end', 'justify-content:center',
+      'background:rgba(15, 23, 42, 0.55)', 'padding:16px', 'box-sizing:border-box'
+    ].join(';');
+
+    modal.innerHTML = `
+      <div style="width:100%; max-width:440px; background:#FFFFFF; border-radius:20px; padding:22px 20px 20px; box-shadow:0 12px 36px rgba(15,23,42,0.22); font-family:inherit;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div style="font-size:17px; font-weight:800; color:#0F172A;">변호사 매칭 시 연락처 제공 동의</div>
+          <button type="button" id="btn-consent-close" style="border:none; background:transparent; font-size:20px; color:#64748B; cursor:pointer; padding:2px 6px;">✕</button>
+        </div>
+        <div style="font-size:13px; line-height:1.55; color:#475569; background:#F8FAFC; border-radius:12px; padding:12px; margin-bottom:14px;">
+          누적된 소음 기록이 임계치에 도달해 <b>담당 변호사가 수임을 결정</b>할 경우, 변호사가 피해 주민분께 직접 연락드릴 수 있도록 연락처를 안전하게 보관합니다.<br>
+          <span style="color:#1E3A8A; font-weight:600;">※ 호수는 비공개 유지 · 무료 법률 대응 매칭 외 용도 사용 금지</span>
+        </div>
+        <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px;">연락처 (휴대폰 번호 또는 이메일)</label>
+        <input id="input-consent-contact" type="text" placeholder="예: 010-1234-5678 또는 email@example.com"
+          style="width:100%; box-sizing:border-box; padding:11px 12px; border:1.5px solid #CBD5E1; border-radius:10px; font-size:14px; color:#0F172A; outline:none; margin-bottom:12px;" />
+        <label style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; line-height:1.45; color:#334155; cursor:pointer; margin-bottom:16px;">
+          <input id="chk-consent-agree" type="checkbox" style="margin-top:3px; width:16px; height:16px; accent-color:#1E3A8A;" />
+          <span><b>[필수]</b> 임계치 도달 및 변호사 수임 시, 담당 변호사에게 위 연락처를 제3자 제공하는 데 동의합니다.</span>
+        </label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="btn-consent-cancel" style="flex:1; padding:12px; border-radius:12px; border:1px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:14px; font-weight:700; cursor:pointer;">나중에</button>
+          <button type="button" id="btn-consent-submit" style="flex:2; padding:12px; border-radius:12px; border:none; background:#1E3A8A; color:#FFFFFF; font-size:14px; font-weight:700; cursor:pointer;">동의하고 등록</button>
+        </div>
+        <button type="button" id="btn-consent-revoke" style="display:none; width:100%; margin-top:8px; padding:8px; border:none; background:transparent; color:#DC2626; font-size:12.5px; font-weight:600; cursor:pointer;">연락처 제공 동의 철회하기</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const close = () => { modal.style.display = 'none'; };
+    modal.querySelector('#btn-consent-close').onclick = close;
+    modal.querySelector('#btn-consent-cancel').onclick = close;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+
+    modal.querySelector('#btn-consent-submit').onclick = async () => {
+      const post = getSelectedPost();
+      if (!post) {
+        safeToast('선택된 소음 게시글 정보를 찾을 수 없습니다.');
+        return;
+      }
+      const contact = (modal.querySelector('#input-consent-contact').value || '').trim();
+      const agreed = modal.querySelector('#chk-consent-agree').checked;
+
+      if (!contact || contact.length < 6) {
+        safeToast('연락받으실 휴대폰 번호 또는 이메일을 정확히 입력해 주세요.');
+        return;
+      }
+      if (!agreed) {
+        safeToast('변호사 연락처 제공 동의에 체크해 주세요.');
+        return;
+      }
+
+      const user = getCurrentUserInfo();
+      const payload = {
+        postId: String(post.id),
+        postTitle: post.title || post.category || '소음 제보',
+        adminDong: post.adminDong || '',
+        bldgName: post.bldgName || '',
+        roadAddr: post.roadAddr || '',
+        uid: user.uid,
+        nickname: user.name,
+        contact,
+        agreed: true,
+        agreedAt: new Date().toISOString(),
+        policyVersion: 'v1.0.5'
+      };
+
+      saveLocalConsent(post.id, payload);
+
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          const docId = `${post.id}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_'); await firebase.firestore().collection('lawyer_match_consents').doc(docId).set(payload, { merge: true }); } } catch (err) { console.warn('[53dB] Firestore consent sync warning:', err); }  close(); injectConsentStatusBtn(true); safeToast('변호사 매칭 시 연락처 제공 동의가 등록되었습니다.'); };  modal.querySelector('#btn-consent-revoke').onclick = async () => { const post = getSelectedPost(); if (!post) return; const user = getCurrentUserInfo(); saveLocalConsent(post.id, null);  try { if (typeof firebase !== 'undefined' && firebase.firestore) { const docId = `${post.id}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_'); await firebase.firestore().collection('lawyer_match_consents').doc(docId).delete(); } } catch (err) { console.warn('[53dB] Firestore consent delete warning:', err); }  close(); injectConsentStatusBtn(true); safeToast('연락처 제공 동의가 철회되었습니다.'); };  return modal; }  function openConsentModal() { const post = getSelectedPost(); if (!post) return; const modal = ensureConsentModal(); const existing = loadLocalConsents()[post.id] \vert{}\vert{} null;  modal.querySelector('#input-consent-contact').value = existing ? (existing.contact \vert{}\vert{} '') : ''; modal.querySelector('#chk-consent-agree').checked = !!existing; modal.querySelector('#btn-consent-revoke').style.display = existing ? 'block' : 'none'; modal.style.display = 'flex'; }  function injectConsentStatusBtn(forceRefresh) { const post = getSelectedPost(); if (!post) return;  const btns = document.querySelectorAll('button'); let legalBtn = null; btns.forEach((b) => { const t = (b.textContent \vert{}\vert{} '').trim(); if (t.includes('법적대응') && (t.includes('찬성') \vert{}\vert{} t.includes('참여') \vert{}\vert{} t.includes('동의'))) { legalBtn = b; } }); if (!legalBtn \vert{}\vert{} !legalBtn.parentElement) return;  // 법적대응 찬성 버튼 클릭 시 미동의 상태면 자동으로 동의 모달 안내 if (!legalBtn.dataset.consentHooked) { legalBtn.dataset.consentHooked = '1'; legalBtn.addEventListener('click', () => { setTimeout(() => { const cur = getSelectedPost(); if (cur && !loadLocalConsents()[cur.id]) { openConsentModal(); } }, 250); }); }  let statusBtn = document.getElementById('btn-lawyer-consent-status'); if (statusBtn && !forceRefresh && statusBtn.dataset.postId === String(post.id)) return;  if (!statusBtn) { statusBtn = document.createElement('button'); statusBtn.id = 'btn-lawyer-consent-status'; statusBtn.type = 'button'; statusBtn.onclick = openConsentModal; legalBtn.parentElement.insertAdjacentElement('afterend', statusBtn); }  const saved = loadLocalConsents()[post.id]; statusBtn.dataset.postId = String(post.id); if (saved) { statusBtn.textContent = '✓ 변호사 매칭 시 연락처 제공 동의 완료 (수정)'; statusBtn.style.cssText = 'display:block; width:100\%; margin-top:8px; padding:10px 12px; border-radius:10px; border:1px solid #BFDBFE; background:#EFF6FF; color:#1E3A8A; font-size:12.5px; font-weight:700; text-align:center; cursor:pointer;'; } else { statusBtn.textContent = '변호사 수임 시 연락받을 연락처 사전 동의하기 →'; statusBtn.style.cssText = 'display:block; width:100\%; margin-top:8px; padding:10px 12px; border-radius:10px; border:1px dashed #94A3B8; background:#F8FAFC; color:#334155; font-size:12.5px; font-weight:700; text-align:center; cursor:pointer;'; } }  /* ========================================================================= 1. 112 문자 신고 고도화 ========================================================================= */ function buildSmart112Text() { const st = getAppState(); const post = st && Array.isArray(st.posts) ? (st.posts.find((p) => p.id === st.selectedPostId) \vert{}\vert{} st.posts[0] \vert{}\vert{} null) : null;  const nowStr = formatNowKST();  if (!post) { const dong = (st && st.viewportDong) ? st.viewportDong : '현재 위치'; return [ '[53데시벨 소음신고]', `일시: ${nowStr}`,
+        `장소: ${dong} 인근 (상세 주소/건물명을 입력해 주세요)`, '유형/강도: 생활소음', '내용: 지속적인 소음으로 피해가 심각합니다. 현장 확인 및 계도 부탁드립니다.' ].join('\n'); }  const metrics = (typeof computePostMetrics === 'function') ? computePostMetrics(post) : null; const who = (typeof WHO_LEVELS !== 'undefined' && WHO_LEVELS[post.whoLevel]) ? WHO_LEVELS[post.whoLevel] : { full: '체감 강도 높음' };  const dayStr = post.day \vert{}\vert{} '반복 발생'; const peakH = (metrics && typeof metrics.peakHour === 'number') ? metrics.peakHour : (typeof post.hour === 'number' ? post.hour : null); const hourStr = (peakH !== null) ? (typeof formatKoreanHour === 'function' ? formatKoreanHour(peakH) : `${String(peakH).padStart(2, '0')}시`)
       : '';
-    const patternStr = hourStr ? ` (패턴: ${dayStr} · ${hourStr} 집중)` : ` (패턴: ${dayStr})`;
-
-    const road = (post.roadAddr || '').trim();
-    const jibun = (post.jibunAddr || '').trim();
-    const bldg = (post.bldgName || '').trim();
-    const dong = (post.adminDong || (st && st.viewportDong) || '').trim();
-
-    let addr = road || jibun || dong || '위치 정보 확인 필요';
-    if (road && jibun && !road.includes(jibun) && !jibun.includes(road)) {
-      addr += ` (지번: ${jibun})`;
+    const patternStr = hourStr ? ` (패턴: ${dayStr} ·${hourStr} 집중)` : ` (패턴: ${dayStr})`;  const road = (post.roadAddr \vert{}\vert{} '').trim(); const jibun = (post.jibunAddr \vert{}\vert{} '').trim(); const bldg = (post.bldgName \vert{}\vert{} '').trim(); const dong = (post.adminDong \vert{}\vert{} (st && st.viewportDong) \vert{}\vert{} '').trim();  let addr = road \vert{}\vert{} jibun \vert{}\vert{} dong \vert{}\vert{} '위치 정보 확인 필요'; if (road && jibun && !road.includes(jibun) && !jibun.includes(road)) { addr += ` (지번: ${jibun})`;
     }
     if (bldg && !addr.includes(bldg)) {
-      addr += ` ${bldg}`;
-    }
-    if (post.space === 'indoor' && post.floor) {
-      addr += ` ${post.floor}층 인근`;
+      addr += ` ${bldg}`; } if (post.space === 'indoor' && post.floor) { addr += ` ${post.floor}층 인근`;
     } else if (post.space === 'outdoor') {
       addr += ' 인근 도로/외부';
     }
 
     const rawBody = String(post.content || '').replace(/\s+/g, ' ').trim();
     const cmtTexts = (post.comments || []).map((c) => String(c.text || '')).join(' ');
-    const combined = `${rawBody} ${cmtTexts}`;
+    const combined = `${rawBody}${cmtTexts}`;
 
     const kwRules = [
       { re: /쇳덩이|아령|둔탁|떨어지/, label: '쇳덩이·중량물 낙하 유사 충격음' },
@@ -266,50 +349,6 @@
     } else if (cleanBody) {
       summary = `${cleanBody}${rawBody.length > 75 ? '...' : ''}`;
     } else {
-      summary = `${post.category || '생활소음'} 피해가 지속적으로 발생하고 있습니다.`;
-    }
-
-    const partCnt = metrics ? Math.max(1, metrics.uniqueCnt || 1) : 1;
-    const cis = metrics && typeof metrics.cis === 'number' ? metrics.cis : null;
-    const dataNote = cis ? ` (인근 ${partCnt}세대 참여 · 신뢰지수 ${cis}점)` : '';
-    const closing = post.space === 'outdoor'
-      ? '야간·생활 소음 피해가 심각하여 현장 확인 및 조치 부탁드립니다.'
-      : '수면 방해 등 피해가 심각하여 현장 확인 및 계도 부탁드립니다.';
-
-    return [
-      '[53데시벨 소음신고]',
-      `일시: ${nowStr}${patternStr}`,
-      `장소: ${addr}`,
-      `유형/강도: ${post.category || '생활소음'} · ${who.full || '높음'}`,
-      `내용: ${summary}${dataNote} ${closing}`
-    ].join('\n');
-  }
-
-  function buildSmsHref(text) {
-    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    return `sms:112${isIOS ? '&' : '?'}body=${encodeURIComponent(text)}`;
-  }
-
-  function setup112Upgrade() {
-    const modal = document.getElementById('modal-112');
-    const previewBox = document.getElementById('sms-preview-text');
-    const smsLink = document.getElementById('link-sms-112');
-    const copyBtn = document.getElementById('btn-copy-112');
-    if (!modal || !previewBox || !smsLink) return;
-
-    let editor = document.getElementById('sms-edit-textarea');
-    if (!editor) {
-      previewBox.style.display = 'none';
-      editor = document.createElement('textarea');
-      editor.id = 'sms-edit-textarea';
-      editor.rows = 8;
-      editor.style.cssText = [
-        'width:100%', 'box-sizing:border-box', 'padding:12px',
-        'border-radius:12px', 'border:1.5px solid #CBD5E1',
-        'background:#F8FAFC', 'color:#0F172A', 'font-size:13.5px',
-        'line-height:1.55', 'font-family:inherit', 'resize:vertical',
-        'outline:none', 'min-height:175px'
-      ].join(';');
-
-      const tip = document.createElement('div');
-      tip.style.cssText = 'font-size:12px;
+      summary = `${post.category \vert{}\vert{} '생활소음'} 피해가 지속적으로 발생하고 있습니다.`; }  const partCnt = metrics ? Math.max(1, metrics.uniqueCnt \vert{}\vert{} 1) : 1; const cis = metrics && typeof metrics.cis === 'number' ? metrics.cis : null; const dataNote = cis ? ` (인근 ${partCnt}세대 참여 · 신뢰지수 ${cis}점)` : ''; const closing = post.space === 'outdoor' ? '야간·생활 소음 피해가 심각하여 현장 확인 및 조치 부탁드립니다.' : '수면 방해 등 피해가 심각하여 현장 확인 및 계도 부탁드립니다.';  return [ '[53데시벨 소음신고]', `일시: ${nowStr}${patternStr}`, `장소: ${addr}`,
+      `유형/강도: ${post.category \vert{}\vert{} '생활소음'} · ${who.full || '높음'}`,
+      `내용: ${summary}${dataNote} ${closing}` ].join('\n'); }  function buildSmsHref(text) { const isIOS = /iPhone\vert{}iPad\vert{}iPod/i.test(navigator.userAgent); return `sms:112${isIOS ? '&'
