@@ -1,0 +1,7594 @@
+/* 53데시벨 v1.0.0+b156 경량 패치 (스플래시 2→3→2 되돌아감 오작동 원천 수정[스와이프 touchStartX=null 가드] + 건너뛰기 0ms 즉시 전환 + b155 전체 유지) */
+(function () {
+  'use strict';
+
+  const MANUAL_LOC_KEY = '53db_manual_loc_v1';
+  const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
+  const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
+  const DISPLAY_APP_VERSION = 'v1.0.0';
+  const PATCH_BUILD_ID = 'b156';
+  const FULL_BUILD_TAG = DISPLAY_APP_VERSION + '+' + PATCH_BUILD_ID;
+  const NEW_LOGO_SRC = './icon-192.png?v=1.0.0-b156';
+  const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
+  const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+  const PERM_PROMPT_KEY = '53db_perm_prompted_v1';
+
+  // ★ 5장 스플래시 최종 문구 & 순서 설정 (전 슬라이드 상단 1줄 서브 + 1줄 메인 통일)
+  const SPLASH_SLIDES = [
+    {
+      id: 'intro',
+      type: 'intro',
+      sub: '소음 없는 쾌적한 우리 동네',
+      titleHtml: '조용히 살 권리 지킴이'
+    },
+    {
+      id: 'map',
+      type: 'image',
+      sub: '공공데이터 기반, 소음 위치와 상태 표시',
+      titleHtml: '우리 동네 소음지도',
+      sources: ['./splash-2.png?v=1.0.0-b156', './splash-2.jpg?v=1.0.0-b156'],
+      pos: 'top center'
+    },
+    {
+      id: 'community',
+      type: 'image',
+      sub: '소음 피해를 주민들과 공유하세요',
+      titleHtml: '소음 퇴치 커뮤니티',
+      sources: ['./splash-community-3.jpg?v=1.0.0-b156', './splash-community.jpg?v=1.0.0-b156', './splash-community.png?v=1.0.0-b156'],
+      pos: 'top center'
+    },
+    {
+      id: 'pattern',
+      type: 'image',
+      sub: '소음 정보를 AI 분석한 신뢰지수(NRI)',
+      titleHtml: '24시간 소음 패턴 예측',
+      sources: ['./splash-3.png?v=1.0.0-b156', './splash-3.jpg?v=1.0.0-b156'],
+      pos: 'top center'
+    },
+    {
+      id: 'lawyer',
+      type: 'image',
+      sub: '우리가 만든 소음 기록',
+      titleHtml: '찾아오는 변호사, 무료 법률 대응',
+      sources: ['./splash-4.png?v=1.0.0-b156', './splash-4.jpg?v=1.0.0-b156'],
+      pos: 'top center'
+    }
+  ];
+
+  // 스크립트 파싱 즉시 스플래시 이미지 선행 프리로드
+  try {
+    SPLASH_SLIDES.forEach((s) => {
+      if (s.type === 'image' && Array.isArray(s.sources) && s.sources[0]) {
+        const pre = new Image();
+        pre.src = s.sources[0];
+      }
+    });
+  } catch (e) {}
+
+  let isApplyingPatches = false;
+  let patchTimer = null;
+
+  function getAppState() {
+    return typeof state !== 'undefined' ? state : null;
+  }
+
+  function safeToast(msg) {
+    if (typeof showToast === 'function') showToast(msg);
+    else alert(msg);
+  }
+
+  function formatNowKST() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function setImp(el, prop, val) {
+    if (!el || !el.style) return;
+    if (el.style.getPropertyValue(prop) === val && el.style.getPropertyPriority(prop) === 'important') return;
+    el.style.setProperty(prop, val, 'important');
+  }
+
+  function schedulePatches(delay) {
+    if (patchTimer) return;
+    patchTimer = setTimeout(() => {
+      patchTimer = null;
+      runAllUIPatches();
+    }, typeof delay === 'number' ? delay : 100);
+  }
+
+  function isSplashActiveB155() {
+    const sp = document.getElementById('screen-splash');
+    return !!(sp && !sp.hidden && sp.style.display !== 'none');
+  }
+
+  function runAllUIPatches() {
+    if (isApplyingPatches) return;
+    isApplyingPatches = true;
+    try {
+      if (isSplashActiveB155()) {
+        patchOnboardingUI();
+        return;
+      }
+      replaceOldLogos(document);
+      patchDisableQAMasterB137();
+      patchWithdrawAndLoginUXB138();
+      overrideOriginalKeywordExtractorB140();
+      patchOnboardingUI();
+      patchDetailScreenUXB136();
+      injectConsentStatusBtn(false);
+      injectClosedCaseReviewBtnOnPost();
+      patchNRICardReadability();
+      patchCommentInputUX();
+      patchLawyerMapUX();
+      patchLawyerTabPermissionsAndProfile();
+      patchMyInfoModalV131();
+    } catch (err) {
+      console.warn('[53dB v1.0.0+b156] UI patch warning:', err);
+    } finally {
+      isApplyingPatches = false;
+    }
+  }
+
+  /* =========================================================================
+     0. 앱 내부 구 3D 로고 → 새 플랫 53dB 로고(icon-192.png) 자동 통일
+     ========================================================================= */
+  function replaceOldLogos(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const imgs = scope.querySelectorAll('img');
+    imgs.forEach((img) => {
+      if (img.dataset.logoUnified || img.dataset.hdSlide) return;
+      if (img.closest('#screen-splash')) return;
+
+      const src = img.getAttribute('src') || '';
+      const alt = img.getAttribute('alt') || '';
+      const cls = typeof img.className === 'string' ? img.className : '';
+
+      const isPreviewImg = cls.includes('mockup') || cls.includes('preview') || cls.includes('shot') ||
+        src.includes('splash-') ||
+        alt.includes('소음지도') || alt.includes('패턴') || alt.includes('변호사') || alt.includes('화면');
+      if (isPreviewImg) return;
+
+      const isOldLogo = src.includes(OLD_LOGO_SIG) ||
+        (src.startsWith('data:image/webp;base64,') && (alt.includes('로고') || cls.includes('logo') || cls.includes('avatar')));
+
+      if (isOldLogo) {
+        img.dataset.logoUnified = '1';
+        img.src = NEW_LOGO_SRC;
+        img.style.borderRadius = '22%';
+        img.style.objectFit = 'cover';
+        img.style.boxShadow = '0 4px 12px rgba(11, 27, 68, 0.22)';
+      }
+    });
+  }
+
+  function setupLogoUnify() {
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((lnk) => {
+      lnk.href = NEW_LOGO_SRC;
+    });
+
+    runAllUIPatches();
+
+    const domObs = new MutationObserver((mutations) => {
+      if (isApplyingPatches) return;
+      if (isSplashActiveB155()) {
+        if (!document.getElementById('splash-v115-root')) {
+          schedulePatches(30);
+        }
+        return;
+      }
+      isApplyingPatches = true;
+      try {
+        let hasNewStyle = false;
+        let hasNonMapMutation = false;
+        for (let i = 0; i < mutations.length; i++) {
+          const m = mutations[i];
+          const tgt = m.target;
+          if (tgt && tgt.closest && (tgt.closest('#kakao-map') || tgt.closest('#lawyer-kakao-map'))) {
+            continue;
+          }
+          hasNonMapMutation = true;
+          if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const nd = m.addedNodes[j];
+              if (!nd || nd.nodeType !== 1) continue;
+              if (nd.tagName === 'STYLE' || nd.tagName === 'LINK') hasNewStyle = true;
+              else sanitizeInlinePurplesFastB153(nd);
+            }
+          }
+        }
+        if (hasNewStyle) neutralizeAllPurpleStylesheetsB153();
+        if (hasNonMapMutation) {
+          patchLawyerTabTitle();
+          patchLawyerTabPermissionsAndProfile();
+        }
+      } catch (e) {} finally {
+        try { domObs.takeRecords(); } catch (e) {}
+        isApplyingPatches = false;
+      }
+      schedulePatches(120);
+    });
+    if (document.body) {
+      domObs.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'class']
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (isSplashActiveB155() && e && e.target && e.target.closest && e.target.closest('#splash-v115-root')) {
+        return;
+      }
+      schedulePatches(140);
+    }, true);
+  }
+
+  /* =========================================================================
+     0-1. 스플래시(온보딩) 5장 + 권한 동의 모달
+     ========================================================================= */
+  function isVisibleEl(el) {
+    if (!el) return false;
+    if (el.hidden) return false;
+    if (typeof el.closest === 'function' && el.closest('[hidden]')) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function ensureSplashV15Styles() {
+    if (document.getElementById('splash-v115-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'splash-v115-styles';
+    style.textContent = [
+      '#screen-splash { background: #F8FAFC !important; overflow: hidden !important; position: fixed !important; inset: 0 !important; padding: 0 !important; }',
+      '#screen-splash[hidden] { display: none !important; }',
+      '#splash-v115-root {',
+      '  position: relative; width: 100%; height: 100%; max-width: 480px; margin: 0 auto;',
+      '  display: flex; flex-direction: column; background: #F8FAFC; overflow: hidden;',
+      '  font-family: inherit; box-sizing: border-box;',
+      '}',
+      '.sp15-topbar {',
+      '  display: flex; justify-content: space-between; align-items: center;',
+      '  padding: 16px 20px 6px 20px; flex-shrink: 0; z-index: 20;',
+      '}',
+      '.sp15-ver {',
+      '  font-size: 12px; font-weight: 700; color: #64748B; background: #E2E8F0;',
+      '  padding: 4px 10px; border-radius: 999px; letter-spacing: -0.01em;',
+      '}',
+      '.sp15-skip {',
+      '  border: none; background: transparent; color: #475569; font-size: 15px;',
+      '  font-weight: 800; cursor: pointer; padding: 10px 12px; min-height: 40px;',
+      '  margin: -6px -8px; letter-spacing: -0.02em; touch-action: manipulation;',
+      '  -webkit-tap-highlight-color: transparent; user-select: none;',
+      '}',
+      '.sp15-header {',
+      '  text-align: center; padding: 12px 16px 8px 16px; flex-shrink: 0; z-index: 20;',
+      '}',
+      '.sp15-sub {',
+      '  font-size: clamp(13.5px, 3.8vw, 15px); font-weight: 600; color: #475569; margin-bottom: 6px;',
+      '  letter-spacing: -0.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
+      '}',
+      '.sp15-title {',
+      '  font-size: clamp(20px, 5.5vw, 24px); font-weight: 800; color: #0F172A; line-height: 1.28;',
+      '  letter-spacing: -0.035em; white-space: nowrap; min-height: 31px;',
+      '}',
+      '.sp15-dots {',
+      '  display: flex; justify-content: center; align-items: center; gap: 7px;',
+      '  padding: 8px 0 12px 0; flex-shrink: 0; z-index: 20;',
+      '}',
+      '.sp15-dot {',
+      '  width: 7px; height: 7px; border-radius: 999px; background: #CBD5E1;',
+      '  border: none; padding: 0; cursor: pointer; transition: all 0.22s ease;',
+      '}',
+      '.sp15-dot.active { width: 22px; background: #1E3A8A; }',
+      '.sp15-stage {',
+      '  position: relative; flex: 1; width: 100%; overflow: hidden; display: flex;',
+      '  align-items: flex-start; justify-content: center;',
+      '}',
+      '.sp15-slide {',
+      '  display: none; width: 100%; height: 100%; flex-direction: column;',
+      '  align-items: center; justify-content: flex-start; box-sizing: border-box;',
+      '}',
+      '.sp15-slide.active { display: flex; }',
+      '.sp15-slide[data-sp15-slide="0"] {',
+      '  justify-content: center; padding-bottom: 92px;',
+      '}',
+      '.sp15-intro-wrap {',
+      '  width: 100%; max-width: 336px; padding: 0 24px;',
+      '  box-sizing: border-box; display: flex; flex-direction: column; align-items: center;',
+      '}',
+      '.sp15-logo-img {',
+      '  width: 86px; height: 86px; border-radius: 22px; display: block;',
+      '  box-shadow: 0 10px 26px rgba(11, 27, 68, 0.18); margin-bottom: 14px;',
+      '}',
+      '.sp15-brand-name {',
+      '  font-size: 21px; font-weight: 800; color: #0F172A; letter-spacing: -0.025em; margin-bottom: 42px;',
+      '}',
+      '.sp15-who-wrap {',
+      '  width: 100%; text-align: left; padding-left: 14px;',
+      '  border-left: 3px solid #1E3A8A; box-sizing: border-box;',
+      '}',
+      '.sp15-who-badge {',
+      '  display: inline-block; font-size: 13px; font-weight: 800; color: #1E3A8A;',
+      '  background: #DBEAFE; padding: 4px 11px; border-radius: 999px; margin-bottom: 10px;',
+      '}',
+      '.sp15-who-desc {',
+      '  font-size: 15.5px; line-height: 1.68; color: #1E293B; font-weight: 500;',
+      '  word-break: keep-all; margin: 0; letter-spacing: -0.02em;',
+      '}',
+      '.sp15-frame {',
+      '  width: 84%; max-width: 350px; min-width: 260px;',
+      '  height: calc(100% + 12px);',
+      '  margin: 4px auto 0 auto;',
+      '  border-radius: 28px 28px 0 0;',
+      '  background: #FFFFFF;',
+      '  border: 1px solid rgba(203, 213, 225, 0.8);',
+      '  border-bottom: none;',
+      '  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.13);',
+      '  overflow: hidden; position: relative; box-sizing: border-box;',
+      '}',
+      '.sp15-frame img {',
+      '  width: 100%; height: 100%; object-fit: cover; object-position: top center;',
+      '  display: block; border-radius: 0; margin: 0; filter: none;',
+      '  opacity: 0; transition: opacity 0.22s ease-out; color: transparent; font-size: 0;',
+      '}',
+      '.sp15-frame img.loaded { opacity: 1; }',
+      '.sp15-cta-bar {',
+      '  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;',
+      '  padding: 46px 20px 22px 20px; pointer-events: none;',
+      '  background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,0.74) 36%, rgba(248,250,252,0.97) 72%, #F8FAFC 100%);',
+      '  display: flex; align-items: center; gap: 10px; box-sizing: border-box;',
+      '}',
+      '.sp15-btn-prev {',
+      '  flex: 0 0 76px; height: 52px; border-radius: 14px; border: 1px solid #CBD5E1;',
+      '  background: rgba(255, 255, 255, 0.92); color: #334155; font-size: 15px;',
+      '  font-weight: 700; cursor: pointer; touch-action: manipulation; pointer-events: auto;',
+      '  -webkit-tap-highlight-color: transparent; user-select: none;',
+      '}',
+      '.sp15-btn-next {',
+      '  flex: 1; height: 52px; border-radius: 14px; border: none;',
+      '  background: #0F172A; color: #FFFFFF; font-size: 16px; font-weight: 800;',
+      '  cursor: pointer; letter-spacing: -0.02em; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);',
+      '  touch-action: manipulation; pointer-events: auto; -webkit-tap-highlight-color: transparent; user-select: none;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function showSplashPermissionModal() {
+    if (document.getElementById('modal-splash-permission-v14')) return;
+    try {
+      if (localStorage.getItem(PERM_PROMPT_KEY) === 'done') return;
+    } catch (e) {}
+
+    const modal = document.createElement('div');
+    modal.id = 'modal-splash-permission-v14';
+    modal.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:100000',
+      'display:flex', 'align-items:center', 'justify-content:center',
+      'background:rgba(15, 23, 42, 0.58)', 'padding:22px', 'box-sizing:border-box'
+    ].join(';');
+
+    modal.innerHTML = [
+      '<div style="width:100%; max-width:340px; background:#FFFFFF; border-radius:24px; padding:26px 22px 20px; box-shadow:0 20px 48px rgba(15,23,42,0.28); text-align:center; font-family:inherit; box-sizing:border-box;">',
+      '  <img src="' + NEW_LOGO_SRC + '" alt="53데시벨" style="width:48px; height:48px; border-radius:13px; margin:0 auto 14px auto; display:block; box-shadow:0 4px 12px rgba(11,27,68,0.16);" />',
+      '  <div style="font-size:18px; font-weight:800; color:#0F172A; letter-spacing:-0.03em; margin-bottom:10px;">53데시벨 접근 권한 안내</div>',
+      '  <div style="font-size:14.5px; font-weight:700; color:#DC2626; text-decoration:underline; text-underline-offset:4px; line-height:1.45; margin-bottom:14px; word-break:keep-all;">우리 동네 소음 지도와 알림을 받기 위해<br>권한 허용이 필요합니다.</div>',
+      '  <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:12px 14px; text-align:left; margin-bottom:14px; display:flex; flex-direction:column; gap:10px;">',
+      '    <div style="display:flex; align-items:flex-start; gap:8px;">',
+      '      <span style="font-size:15px; line-height:1.3;">📍</span>',
+      '      <div style="font-size:13px; line-height:1.45; color:#334155;"><b style="color:#0F172A;">위치 권한 (필수)</b><br>내 주변 소음 지도 확인 및 정확한 위치 제보</div>',
+      '    </div>',
+      '    <div style="display:flex; align-items:flex-start; gap:8px;">',
+      '      <span style="font-size:15px; line-height:1.3;">🔔</span>',
+      '      <div style="font-size:13px; line-height:1.45; color:#334155;"><b style="color:#0F172A;">알림 권한 (권장)</b><br>이웃 공감·댓글 및 변호사 매칭 진행 알림</div>',
+      '    </div>',
+      '  </div>',
+      '  <div style="font-size:12px; color:#64748B; line-height:1.45; margin-bottom:18px; word-break:keep-all;">권한은 서비스 이용 중 언제든지 기기 설정에서 변경할 수 있습니다.</div>',
+      '  <button type="button" id="btn-perm-allow-v14" style="width:100%; padding:14px; border:none; border-radius:14px; background:#0F172A; color:#FFFFFF; font-size:15px; font-weight:800; cursor:pointer; margin-bottom:8px;">권한 설정하고 시작하기</button>',
+      '  <button type="button" id="btn-perm-skip-v14" style="width:100%; padding:10px; border:none; background:transparent; color:#64748B; font-size:14px; font-weight:600; cursor:pointer;">나중에</button>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(modal);
+
+    const finish = () => {
+      try { localStorage.setItem(PERM_PROMPT_KEY, 'done'); } catch (e) {}
+      modal.remove();
+    };
+
+    modal.querySelector('#btn-perm-skip-v14').onclick = finish;
+
+    modal.querySelector('#btn-perm-allow-v14').onclick = async () => {
+      const btn = modal.querySelector('#btn-perm-allow-v14');
+      btn.disabled = true;
+      btn.textContent = '권한 확인 중...';
+
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default' && typeof Notification.requestPermission === 'function') {
+          await Notification.requestPermission();
+        }
+      } catch (e) {}
+
+      try {
+        if (navigator.geolocation) {
+          await new Promise((resolve) => {
+            let done = false;
+            const end = () => { if (!done) { done = true; resolve(); } };
+            setTimeout(end, 3500);
+            navigator.geolocation.getCurrentPosition(end, end, { enableHighAccuracy: false, timeout: 3000, maximumAge: 60000 });
+          });
+        }
+      } catch (e) {}
+
+      finish();
+    };
+  }
+
+  function loadImageWithFallback(imgEl, sources, idx) {
+    if (!imgEl || !Array.isArray(sources) || idx >= sources.length) return;
+    const url = sources[idx];
+    imgEl.onload = () => {
+      imgEl.classList.add('loaded');
+    };
+    imgEl.onerror = () => {
+      if (idx + 1 < sources.length) {
+        loadImageWithFallback(imgEl, sources, idx + 1);
+      }
+    };
+    imgEl.src = url;
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      imgEl.classList.add('loaded');
+    }
+  }
+
+  function finishOriginalSplash(splashRoot) {
+    if (!splashRoot || splashRoot.dataset.sp15Finishing === '1') return;
+    splashRoot.dataset.sp15Finishing = '1';
+
+    // 1) 스플래시 즉시(0ms) 숨김 처리 → 건너뛰기/시작하기 딜레이 원천 제거
+    splashRoot.hidden = true;
+    setImp(splashRoot, 'display', 'none');
+
+    // 2) 원앱의 스플래시 완료 상태·로컬스토리지·화면 전환 동기 실행
+    const origBtns = Array.from(splashRoot.querySelectorAll('button')).filter((b) => !b.closest('#splash-v115-root'));
+    const skipBtn = origBtns.find((b) => {
+      const t = (b.textContent || '').trim();
+      return t.includes('건너뛰기') || t.includes('둘러보기') || t.includes('시작하기');
+    });
+    if (skipBtn) {
+      try { skipBtn.click(); } catch (e) {}
+    }
+
+    // 3) 원앱 버튼 클릭으로 다음 화면이 안 열렸다면 즉시(0ms) goScreen 동기 호출
+    try {
+      const mainScr = document.getElementById('screen-main');
+      const authScr = document.getElementById('screen-auth');
+      const anyNextVisible = (mainScr && !mainScr.hidden) || (authScr && !authScr.hidden);
+      if (!anyNextVisible && typeof window.goScreen === 'function') {
+        const st = getAppState();
+        window.goScreen(st && st.user ? 'screen-main' : 'screen-auth');
+      }
+    } catch (e) {}
+
+    // 4) 전환된 메인/로그인 화면 패치 즉시 예약
+    schedulePatches(20);
+  }
+
+  function buildFiveSlideSplash(splashRoot) {
+    if (document.getElementById('splash-v115-root')) return;
+
+    Array.from(splashRoot.children).forEach((child) => {
+      if (child.id !== 'splash-v115-root') {
+        setImp(child, 'display', 'none');
+      }
+    });
+
+    const wrap = document.createElement('div');
+    wrap.id = 'splash-v115-root';
+
+    const dotsHtml = SPLASH_SLIDES.map((_, idx) =>
+      `<button type="button" class="sp15-dot ${idx === 0 ? 'active' : ''}" data-sp15-dot="${idx}" aria-label="${idx + 1}번 화면"></button>`
+    ).join('');
+
+    let origWhoHtml = '';
+    try {
+      const whoCandidates = Array.from(splashRoot.querySelectorAll('div, p, span'))
+        .filter((el) => !el.closest('#splash-v115-root'));
+      const badgeEl = whoCandidates.find((el) => el.childElementCount === 0 && (el.textContent || '').trim() === 'WHO 환경소음 가이드라인');
+      if (badgeEl) {
+        const box = badgeEl.closest('div[style], div[class]') || badgeEl.parentElement;
+        if (box) {
+          const descEls = Array.from(box.querySelectorAll('p, div, span')).filter((c) => {
+            if (c === badgeEl || c.contains(badgeEl)) return false;
+            const t = (c.textContent || '').trim();
+            return t.length >= 25 && c.querySelectorAll('p, div').length === 0;
+          });
+          if (descEls.length > 0) {
+            origWhoHtml = descEls.map((d) => d.innerHTML.trim()).join('<br>');
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (!origWhoHtml) {
+      origWhoHtml = '세계보건기구(WHO)는 <b style="color:#DC2626;">53dB 이상의 소음</b>에 지속 노출될 경우 <b>수면장애, 만성 스트레스, 심혈관 질환 등 건강에 심각한 악영향</b>을 미친다고 경고합니다.';
+    }
+
+    const slidesHtml = SPLASH_SLIDES.map((s, idx) => {
+      if (s.type === 'intro') {
+        return [
+          `<div class="sp15-slide ${idx === 0 ? 'active' : ''}" data-sp15-slide="${idx}">`,
+          '  <div class="sp15-intro-wrap">',
+          `    <img class="sp15-logo-img" src="${NEW_LOGO_SRC}" alt="53데시벨" />`,
+          '    <div class="sp15-brand-name">53데시벨</div>',
+          '    <div class="sp15-who-wrap">',
+          '      <div class="sp15-who-badge">WHO 환경소음 가이드라인</div>',
+          `      <p class="sp15-who-desc">${origWhoHtml}</p>`,
+          '    </div>',
+          '  </div>',
+          '</div>'
+        ].join('');
+      }
+      return [
+        `<div class="sp15-slide ${idx === 0 ? 'active' : ''}" data-sp15-slide="${idx}">`,
+        '  <div class="sp15-frame">',
+        `    <img data-sp15-img="${idx}" alt="" decoding="async" fetchpriority="high" style="object-position:${s.pos || 'top center'};" />`,
+        '  </div>',
+        '</div>'
+      ].join('');
+    }).join('');
+
+    wrap.innerHTML = [
+      '<div class="sp15-topbar">',
+      `  <span class="sp15-ver">${DISPLAY_APP_VERSION}</span>`,
+      '  <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>',
+      '</div>',
+      '<div class="sp15-header">',
+      `  <div class="sp15-sub" id="sp15-sub">${SPLASH_SLIDES[0].sub}</div>`,
+      `  <div class="sp15-title" id="sp15-title">${SPLASH_SLIDES[0].titleHtml}</div>`,
+      '</div>',
+      `<div class="sp15-dots">${dotsHtml}</div>`,
+      `<div class="sp15-stage" id="sp15-stage">${slidesHtml}</div>`,
+      '<div class="sp15-cta-bar">',
+      '  <button type="button" class="sp15-btn-prev" id="sp15-btn-prev" style="display:none;">이전</button>',
+      '  <button type="button" class="sp15-btn-next" id="sp15-btn-next">다음</button>',
+      '</div>'
+    ].join('');
+
+    splashRoot.appendChild(wrap);
+
+    SPLASH_SLIDES.forEach((s, idx) => {
+      if (s.type === 'image' && Array.isArray(s.sources)) {
+        const imgEl = wrap.querySelector(`[data-sp15-img="${idx}"]`);
+        loadImageWithFallback(imgEl, s.sources, 0);
+      }
+    });
+
+    let cur = 0;
+    const total = SPLASH_SLIDES.length;
+    const subEl = wrap.querySelector('#sp15-sub');
+    const titleEl = wrap.querySelector('#sp15-title');
+    const prevBtn = wrap.querySelector('#sp15-btn-prev');
+    const nextBtn = wrap.querySelector('#sp15-btn-next');
+    const skipBtn = wrap.querySelector('#sp15-btn-skip');
+    const dotEls = Array.from(wrap.querySelectorAll('[data-sp15-dot]'));
+    const slideEls = Array.from(wrap.querySelectorAll('[data-sp15-slide]'));
+
+    function renderSlide(index) {
+      cur = Math.max(0, Math.min(total - 1, index));
+      const cfg = SPLASH_SLIDES[cur];
+      subEl.textContent = cfg.sub;
+      titleEl.innerHTML = cfg.titleHtml;
+
+      slideEls.forEach((el, i) => el.classList.toggle('active', i === cur));
+      dotEls.forEach((el, i) => el.classList.toggle('active', i === cur));
+
+      prevBtn.style.display = cur === 0 ? 'none' : 'block';
+      nextBtn.textContent = cur === total - 1 ? '53데시벨 시작하기' : '다음';
+    }
+
+    let touchStartX = null;
+    let touchStartY = null;
+    let lastNavTs = 0;
+
+    const bindFastTap = (btn, fn) => {
+      let tapStartX = null;
+      let tapStartY = null;
+      const fire = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        // 버튼 터치 시 스테이지 스와이프 잔여 좌표 강제 초기화
+        touchStartX = null;
+        touchStartY = null;
+        const now = Date.now();
+        if (now - lastNavTs < 240) return;
+        lastNavTs = now;
+        fn();
+      };
+      btn.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+        touchStartX = null;
+        touchStartY = null;
+        if (e.touches && e.touches[0]) {
+          tapStartX = e.touches[0].clientX;
+          tapStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      btn.addEventListener('touchend', (e) => {
+        if (tapStartX !== null && e.changedTouches && e.changedTouches[0]) {
+          const mx = Math.abs(e.changedTouches[0].clientX - tapStartX);
+          const my = Math.abs(e.changedTouches[0].clientY - tapStartY);
+          tapStartX = null;
+          tapStartY = null;
+          if (mx > 32 || my > 32) return;
+        }
+        fire(e);
+      }, { passive: false });
+      btn.addEventListener('click', fire);
+    };
+
+    bindFastTap(prevBtn, () => {
+      if (cur > 0) renderSlide(cur - 1);
+    });
+    bindFastTap(nextBtn, () => {
+      if (cur < total - 1) renderSlide(cur + 1);
+      else finishOriginalSplash(splashRoot);
+    });
+    bindFastTap(skipBtn, () => finishOriginalSplash(splashRoot));
+    dotEls.forEach((d, idx) => {
+      bindFastTap(d, () => renderSlide(idx));
+    });
+
+    const stage = wrap.querySelector('#sp15-stage');
+    stage.addEventListener('touchstart', (e) => {
+      if (e.target && e.target.closest && e.target.closest('button')) {
+        touchStartX = null;
+        touchStartY = null;
+        return;
+      }
+      if (e.touches && e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      } else {
+        touchStartX = null;
+        touchStartY = null;
+      }
+    }, { passive: true });
+    stage.addEventListener('touchcancel', () => {
+      touchStartX = null;
+      touchStartY = null;
+    }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (touchStartX === null || !e.changedTouches || !e.changedTouches[0]) {
+        touchStartX = null;
+        touchStartY = null;
+        return;
+      }
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - (touchStartY !== null ? touchStartY : e.changedTouches[0].clientY);
+      touchStartX = null;
+      touchStartY = null;
+      // 명확한 가로 스와이프일 때만 슬라이드 이동 (세로 터치/버튼 미끄러짐 오작동 원천 차단)
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      const now = Date.now();
+      if (now - lastNavTs < 240) return;
+      lastNavTs = now;
+      if (dx < -55 && cur < total - 1) renderSlide(cur + 1);
+      else if (dx > 55 && cur > 0) renderSlide(cur - 1);
+    }, { passive: true });
+
+    renderSlide(0);
+  }
+
+  function patchOnboardingUI() {
+    ensureSplashV15Styles();
+
+    const splashRoot = document.getElementById('screen-splash');
+    if (!splashRoot || splashRoot.hidden || !isVisibleEl(splashRoot)) return;
+
+    showSplashPermissionModal();
+    buildFiveSlideSplash(splashRoot);
+  }
+
+  /* =========================================================================
+     0-2. 변호사 매칭 시 연락처 제3자 제공 사전 동의 (Firestore 연동 · v1.2.9 개편)
+          - '법적 대응 찬성' 버튼을 누른 경우에만 노출 (미찬성 시 완전 숨김)
+          - 위치: '법적 대응 찬성' 버튼 바로 아래(우측 열)에 직결 배치
+          - 디자인: 평면 배너가 아닌 확실한 버튼 스타일(입체감·눌림효과·1줄 정렬)
+          - 흐름: 법적대응찬성 클릭 → 동의 모달 팝업(등록/나중에 선택) → 완료 후 하단 버튼 표시
+     ========================================================================= */
+  const LEGAL_VOTE_LOC_KEY = '53db_legal_votes_v1';
+
+  function loadLocalConsents() {
+    try {
+      return JSON.parse(localStorage.getItem(CONSENT_LOC_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function getConsentStorageKey(postId) {
+    const user = getCurrentUserInfo();
+    return `${postId}__${user.uid}`;
+  }
+
+  function getMyConsentForPost(postId) {
+    const map = loadLocalConsents();
+    const user = getCurrentUserInfo();
+    const scoped = map[getConsentStorageKey(postId)];
+    if (scoped) return scoped;
+    const legacy = map[postId];
+    if (legacy && (!legacy.uid || legacy.uid === user.uid)) return legacy;
+    return null;
+  }
+
+  function saveLocalConsent(postId, data) {
+    try {
+      const map = loadLocalConsents();
+      const sKey = getConsentStorageKey(postId);
+      if (data) {
+        map[sKey] = data;
+      } else {
+        delete map[sKey];
+        if (map[postId] && (!map[postId].uid || map[postId].uid === getCurrentUserInfo().uid)) {
+          delete map[postId];
+        }
+      }
+      localStorage.setItem(CONSENT_LOC_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function loadLocalLegalVotes() {
+    try {
+      return JSON.parse(localStorage.getItem(LEGAL_VOTE_LOC_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function setLocalLegalVote(postId, voted) {
+    try {
+      const map = loadLocalLegalVotes();
+      const k = getConsentStorageKey(postId);
+      if (voted) map[k] = true;
+      else delete map[k];
+      localStorage.setItem(LEGAL_VOTE_LOC_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function parseRgb(str) {
+    const m = String(str || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    return m ? { r: parseInt(m[1], 10), g: parseInt(m[2], 10), b: parseInt(m[3], 10) } : null;
+  }
+
+  function detectLegalBtnActiveState(post, legalBtn) {
+    if (!legalBtn) return false;
+    const cls = typeof legalBtn.className === 'string' ? legalBtn.className.toLowerCase() : '';
+    if (/\b(active|voted|selected|checked|on|is-active)\b/.test(cls) || legalBtn.getAttribute('aria-pressed') === 'true') {
+      return true;
+    }
+
+    // 시각 상태 판별: 활성화된 '법적 대응 찬성' 버튼은 진한 배경 + 흰색 텍스트
+    try {
+      const st = window.getComputedStyle(legalBtn);
+      const fg = parseRgb(st.color);
+      const bg = parseRgb(st.backgroundColor);
+      if (fg && fg.r >= 235 && fg.g >= 235 && fg.b >= 235) {
+        return true;
+      }
+      if (bg && bg.r >= 235 && bg.g >= 215 && bg.b >= 215 && fg && (fg.g < 140 || fg.b < 140)) {
+        // 연한 분홍 배경 + 진한 빨강 글씨 = 명확한 미선택 상태
+        return false;
+      }
+    } catch (e) {}
+
+    // 데이터 배열 기준 판별
+    const user = getCurrentUserInfo();
+    if (post && user.uid) {
+      const lists = [post.legalUsers, post.legalAgreeUsers, post.agreeUsers, post.legalVoters, post.legalBy];
+      for (let i = 0; i < lists.length; i++) {
+        const arr = lists[i];
+        if (Array.isArray(arr)) {
+          const hit = arr.some((item) => {
+            if (typeof item === 'string') return item === user.uid;
+            return item && (item.uid === user.uid || item.id === user.uid);
+          });
+          if (hit) return true;
+        }
+      }
+    }
+
+    return !!loadLocalLegalVotes()[getConsentStorageKey(post.id)];
+  }
+
+  function ensureConsentBtnV129Styles() {
+    if (document.getElementById('consent-btn-v129-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'consent-btn-v129-styles';
+    style.textContent = [
+      '.consent-subrow-v129 {',
+      '  flex: 0 0 100% !important;',
+      '  width: 100% !important;',
+      '  display: grid !important;',
+      '  grid-template-columns: 1fr 1fr !important;',
+      '  gap: 10px !important;',
+      '  margin-top: 8px !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '.consent-btn-v129 {',
+      '  width: 100% !important;',
+      '  min-height: 40px !important;',
+      '  padding: 9px 10px !important;',
+      '  border-radius: 12px !important;',
+      '  font-size: 12.5px !important;',
+      '  font-weight: 800 !important;',
+      '  letter-spacing: -0.03em !important;',
+      '  line-height: 1.2 !important;',
+      '  display: flex !important;',
+      '  align-items: center !important;',
+      '  justify-content: center !important;',
+      '  gap: 4px !important;',
+      '  white-space: nowrap !important;',
+      '  cursor: pointer !important;',
+      '  box-sizing: border-box !important;',
+      '  transition: transform 0.12s ease, box-shadow 0.12s ease !important;',
+      '  -webkit-tap-highlight-color: transparent !important;',
+      '}',
+      '.consent-btn-v129:active { transform: scale(0.97) !important; }',
+      '.consent-btn-v129.registered {',
+      '  border: none !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important;',
+      '  box-shadow: 0 3px 10px rgba(30, 58, 138, 0.26) !important;',
+      '}',
+      '.consent-btn-v129.pending {',
+      '  border: 1.5px solid #E11D48 !important;',
+      '  background: #FFFFFF !important;',
+      '  color: #BE123C !important;',
+      '  box-shadow: 0 3px 8px rgba(225, 29, 72, 0.14) !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function getSelectedPost() {
+    const st = getAppState();
+    if (!st || !Array.isArray(st.posts)) return null;
+    return st.posts.find((p) => p.id === st.selectedPostId) || null;
+  }
+
+  function getCurrentUserInfo() {
+    let uid = '';
+    let name = '참여 주민';
+    try {
+      const st = getAppState();
+      if (st && st.user && st.user.uid) {
+        uid = String(st.user.uid);
+        name = st.user.nickname || st.user.displayName || st.user.email || '참여 주민';
+      }
+    } catch (e) {}
+    try {
+      if (!uid && typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        uid = u.uid || '';
+        name = u.displayName || u.email || '참여 주민';
+      }
+    } catch (e) {}
+    if (!uid) {
+      let anon = localStorage.getItem('53db_anon_uid');
+      if (!anon) {
+        anon = 'anon_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        try { localStorage.setItem('53db_anon_uid', anon); } catch (e) {}
+      }
+      uid = anon;
+    }
+    return { uid, name };
+  }
+
+  function ensureConsentModal() {
+    let modal = document.getElementById('modal-lawyer-consent');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'modal-lawyer-consent';
+    modal.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:99999', 'display:none',
+      'align-items:flex-end', 'justify-content:center',
+      'background:rgba(15, 23, 42, 0.55)', 'padding:16px', 'box-sizing:border-box'
+    ].join(';');
+
+    modal.innerHTML = [
+      '<div style="width:100%; max-width:440px; background:#FFFFFF; border-radius:20px; padding:22px 20px 20px; box-shadow:0 12px 36px rgba(15,23,42,0.22); font-family:inherit;">',
+      '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">',
+      '    <div style="font-size:17px; font-weight:800; color:#0F172A;">변호사 매칭 시 연락처 제공 동의</div>',
+      '    <button type="button" id="btn-consent-close" style="border:none; background:transparent; font-size:20px; color:#64748B; cursor:pointer; padding:2px 6px;">✕</button>',
+      '  </div>',
+      '  <div style="font-size:13.5px; line-height:1.55; color:#475569; background:#F8FAFC; border-radius:12px; padding:12px; margin-bottom:14px;">',
+      '    누적된 소음 기록이 임계치에 도달해 <b>담당 변호사가 수임을 결정</b>할 경우, 변호사가 피해 주민분께 직접 연락드릴 수 있도록 연락처를 안전하게 보관합니다.<br>',
+      '    <span style="color:#1E3A8A; font-weight:600;">※ 무료 법률 대응 매칭 외 용도 사용 금지</span>',
+      '  </div>',
+      '  <label style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:6px;">연락처 (휴대폰 번호 또는 이메일)</label>',
+      '  <input id="input-consent-contact" type="text" placeholder="예: 010-1234-5678 또는 email@example.com" style="width:100%; box-sizing:border-box; padding:11px 12px; border:1.5px solid #CBD5E1; border-radius:10px; font-size:14px; color:#0F172A; outline:none; margin-bottom:12px;" />',
+      '  <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; line-height:1.45; color:#334155; cursor:pointer; margin-bottom:16px;">',
+      '    <input id="chk-consent-agree" type="checkbox" style="margin-top:3px; width:16px; height:16px; accent-color:#1E3A8A;" />',
+      '    <span><b>[필수]</b> 임계치 도달 및 변호사 수임 시, 담당 변호사에게 위 연락처를 제3자 제공하는 데 동의합니다.</span>',
+      '  </label>',
+      '  <div style="display:flex; gap:8px;">',
+      '    <button type="button" id="btn-consent-cancel" style="flex:1; padding:12px; border-radius:12px; border:1px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:14px; font-weight:700; cursor:pointer;">나중에</button>',
+      '    <button type="button" id="btn-consent-submit" style="flex:2; padding:12px; border-radius:12px; border:none; background:#1E3A8A; color:#FFFFFF; font-size:14px; font-weight:700; cursor:pointer;">동의하고 등록</button>',
+      '  </div>',
+      '  <button type="button" id="btn-consent-revoke" style="display:none; width:100%; margin-top:8px; padding:8px; border:none; background:transparent; color:#DC2626; font-size:13px; font-weight:600; cursor:pointer;">연락처 제공 동의 철회하기</button>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(modal);
+
+    const close = () => {
+      modal.style.display = 'none';
+      injectConsentStatusBtn(true);
+    };
+    modal.querySelector('#btn-consent-close').onclick = close;
+    modal.querySelector('#btn-consent-cancel').onclick = close;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+
+    modal.querySelector('#btn-consent-submit').onclick = async () => {
+      const post = getSelectedPost();
+      if (!post) {
+        safeToast('선택된 소음 게시글 정보를 찾을 수 없습니다.');
+        return;
+      }
+      const contact = (modal.querySelector('#input-consent-contact').value || '').trim();
+      const agreed = modal.querySelector('#chk-consent-agree').checked;
+
+      if (!contact || contact.length < 6) {
+        safeToast('연락받으실 휴대폰 번호 또는 이메일을 정확히 입력해 주세요.');
+        return;
+      }
+      if (!agreed) {
+        safeToast('변호사 연락처 제공 동의에 체크해 주세요.');
+        return;
+      }
+
+      const user = getCurrentUserInfo();
+      const payload = {
+        postId: String(post.id),
+        postTitle: post.title || post.category || '소음 제보',
+        adminDong: post.adminDong || '',
+        bldgName: post.bldgName || '',
+        roadAddr: post.roadAddr || '',
+        uid: user.uid,
+        nickname: user.name,
+        contact,
+        agreed: true,
+        agreedAt: new Date().toISOString(),
+        policyVersion: DISPLAY_APP_VERSION
+      };
+
+      saveLocalConsent(post.id, payload);
+      setLocalLegalVote(post.id, true);
+
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          const docId = `${post.id}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+          await firebase.firestore().collection('lawyer_match_consents').doc(docId).set(payload, { merge: true });
+        }
+      } catch (err) {
+        console.warn('[53dB] Firestore consent sync warning:', err);
+      }
+
+      close();
+      safeToast('변호사 매칭 시 연락처 제공 동의가 등록되었습니다.');
+    };
+
+    modal.querySelector('#btn-consent-revoke').onclick = async () => {
+      const post = getSelectedPost();
+      if (!post) return;
+      const user = getCurrentUserInfo();
+      saveLocalConsent(post.id, null);
+
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          const docId = `${post.id}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+          await firebase.firestore().collection('lawyer_match_consents').doc(docId).delete();
+        }
+      } catch (err) {
+        console.warn('[53dB] Firestore consent delete warning:', err);
+      }
+
+      close();
+      safeToast('연락처 제공 동의가 철회되었습니다.');
+    };
+
+    return modal;
+  }
+
+  function openConsentModal() {
+    const post = getSelectedPost();
+    if (!post) return;
+    const modal = ensureConsentModal();
+    const existing = getMyConsentForPost(post.id);
+
+    modal.querySelector('#input-consent-contact').value = existing ? (existing.contact || '') : '';
+    modal.querySelector('#chk-consent-agree').checked = !!existing;
+    modal.querySelector('#btn-consent-revoke').style.display = existing ? 'block' : 'none';
+    modal.style.display = 'flex';
+  }
+
+  function findLegalActionBtn() {
+    const btns = document.querySelectorAll('button');
+    let legalBtn = null;
+    btns.forEach((b) => {
+      if (b.id === 'btn-lawyer-consent-status' || b.id === 'btn-case-lawyer-status-v126') return;
+      const t = (b.textContent || '').replace(/\s+/g, '');
+      if (t.includes('법적대응') && (t.includes('찬성') || t.includes('참여') || t.includes('동의'))) {
+        legalBtn = b;
+      }
+    });
+    return legalBtn;
+  }
+
+  function removeConsentStatusUI() {
+    const subrow = document.getElementById('consent-subrow-v129');
+    if (subrow) subrow.remove();
+    const btn = document.getElementById('btn-lawyer-consent-status');
+    if (btn) btn.remove();
+  }
+
+  function injectConsentStatusBtn(forceRefresh) {
+    ensureConsentBtnV129Styles();
+    const post = getSelectedPost();
+    if (!post) return;
+
+    const legalBtn = findLegalActionBtn();
+    if (!legalBtn || !legalBtn.parentElement) return;
+
+    const actionRow = legalBtn.parentElement;
+
+    // 1) '법적 대응 찬성' 버튼 클릭 시: 찬성으로 전환된 경우에만 동의 팝업 오픈
+    if (!legalBtn.dataset.consentHooked) {
+      legalBtn.dataset.consentHooked = '1';
+      legalBtn.addEventListener('click', () => {
+        setTimeout(() => {
+          const cur = getSelectedPost();
+          const curBtn = findLegalActionBtn();
+          if (!cur || !curBtn) return;
+          const nowVoted = detectLegalBtnActiveState(cur, curBtn);
+          setLocalLegalVote(cur.id, nowVoted);
+          if (nowVoted) {
+            openConsentModal();
+          } else {
+            removeConsentStatusUI();
+          }
+        }, 220);
+      });
+    }
+
+    // 2) 현재 사용자가 '법적 대응 찬성'을 누른 상태인지 정확히 판별
+    const isVoted = detectLegalBtnActiveState(post, legalBtn);
+    if (!isVoted) {
+      removeConsentStatusUI();
+      return;
+    }
+
+    // 모달이 열려 있는 동안에는 선택 완료 후 표시되도록 잠시 대기
+    const modal = document.getElementById('modal-lawyer-consent');
+    if (modal && modal.style.display === 'flex' && !document.getElementById('btn-lawyer-consent-status')) {
+      return;
+    }
+
+    const saved = getMyConsentForPost(post.id);
+    const stateSig = `${post.id}_${getCurrentUserInfo().uid}_${saved ? 'reg' : 'pend'}`;
+    let statusBtn = document.getElementById('btn-lawyer-consent-status');
+
+    if (statusBtn && !forceRefresh && statusBtn.dataset.stateSig === stateSig && actionRow.contains(statusBtn)) {
+      return;
+    }
+
+    // 이전 버전 위치(actionRow 바깥)에 있던 잔여 요소 정리
+    if (statusBtn && !actionRow.contains(statusBtn)) {
+      removeConsentStatusUI();
+      statusBtn = null;
+    }
+
+    // 3) '법적 대응 찬성' 버튼 바로 아래(우측 열)에 배치
+    const rowDisp = window.getComputedStyle(actionRow).display || '';
+    if (!statusBtn) {
+      statusBtn = document.createElement('button');
+      statusBtn.id = 'btn-lawyer-consent-status';
+      statusBtn.type = 'button';
+      statusBtn.onclick = openConsentModal;
+
+      if (rowDisp.includes('grid')) {
+        statusBtn.style.gridColumn = '2 / 3';
+        statusBtn.style.marginTop = '4px';
+        actionRow.appendChild(statusBtn);
+      } else {
+        setImp(actionRow, 'flex-wrap', 'wrap');
+        Array.from(actionRow.children).forEach((ch) => {
+          if (ch.tagName === 'BUTTON' && ch.id !== 'btn-lawyer-consent-status') {
+            setImp(ch, 'flex', '1 1 42%');
+          }
+        });
+        let subrow = document.getElementById('consent-subrow-v129');
+        if (!subrow || !actionRow.contains(subrow)) {
+          subrow = document.createElement('div');
+          subrow.id = 'consent-subrow-v129';
+          subrow.className = 'consent-subrow-v129';
+          const spacer = document.createElement('div');
+          subrow.appendChild(spacer);
+          actionRow.appendChild(subrow);
+        }
+        subrow.appendChild(statusBtn);
+      }
+    }
+
+    statusBtn.dataset.postId = String(post.id);
+    statusBtn.dataset.stateSig = stateSig;
+
+    if (saved) {
+      statusBtn.className = 'consent-btn-v129 registered';
+      statusBtn.textContent = '✓ 연락처 등록됨 · 변경 ›';
+    } else {
+      statusBtn.className = 'consent-btn-v129 pending';
+      statusBtn.textContent = '📞 연락처 등록하기 ›';
+    }
+  }
+
+  /* =========================================================================
+     0-3. 소음 정보 및 패턴 분석 팝업 (NRI 신뢰지수 + 24시간 패턴)
+     ========================================================================= */
+  function ensureNRIStyles() {
+    const oldNri112 = document.getElementById('nri-v112-styles'); if (oldNri112) oldNri112.remove(); if (document.getElementById('nri-b136-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'nri-b136-styles';
+    style.textContent = [
+      '@keyframes nriLivePulse {',
+      '  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); opacity: 1; }',
+      '  70% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); opacity: 0.85; }',
+      '  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); opacity: 1; }',
+      '}',
+      '.nri-live-dot-v11 { display:inline-block; width:8px; height:8px; border-radius:50%; background:#34D399; animation:nriLivePulse 1.8s infinite; flex-shrink:0; }',
+      '.pattern-v112-box { margin-top:8px !important; padding:10px 11px !important; border-radius:14px !important; box-sizing:border-box !important; }',
+      '.pattern-v112-head { display:flex !important; justify-content:space-between !important; align-items:center !important; gap:6px !important; margin-bottom:7px !important; }',
+      '.pattern-v112-title { font-size:13.5px !important; font-weight:800 !important; color:#0F172A !important; white-space:nowrap !important; letter-spacing:-0.02em !important; }',
+      '.pattern-v112-total-badge { display:inline-flex !important; align-items:center !important; gap:4px !important; font-size:12px !important; font-weight:800 !important; color:#1E3A8A !important; background:#EFF6FF !important; border:1px solid #BFDBFE !important; padding:2px 8px !important; border-radius:999px !important; white-space:nowrap !important; font-variant-numeric:tabular-nums !important; }',
+      '.pattern-v112-peak-row { display:flex !important; justify-content:space-between !important; align-items:center !important; gap:8px !important; background:#F8FAFC !important; border:1px solid #E2E8F0 !important; border-radius:10px !important; padding:6px 9px !important; margin-bottom:7px !important; }',
+      '.pattern-v112-peak-lbl { font-size:12.5px !important; font-weight:700 !important; color:#475569 !important; white-space:nowrap !important; }',
+      '.pattern-v112-peak-val { font-size:12.5px !important; font-weight:800 !important; color:#DC2626 !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }',
+      /* 공용 24시간 소음 패턴 누적 스택 차트 (일반 패턴 팝업 · 변호사 전용 맵 공용) */
+      '.lm124-chart-bars { display:grid; grid-template-columns:repeat(24, 1fr); align-items:end; gap:2px; height:76px; padding:8px 4px 4px 4px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; box-sizing:border-box; }',
+      '.lm124-bar-col { height:100%; display:flex; flex-direction:column-reverse; align-items:stretch; justify-content:flex-start; gap:2px; }',
+      '.lm124-bar-empty { width:100%; height:3px; border-radius:2px; background:#E2E8F0; flex-shrink:0; }',
+      '.lm135-cell { width:100%; border-radius:2px; flex-shrink:0; transition:height 0.2s; }',
+      '.lm135-cell.sev-high { background:#DC2626; }',
+      '.lm135-cell.sev-mid { background:#D97706; }',
+      '.lm135-cell.sev-low { background:#1E3A8A; }',
+      '.lm124-chart-axis { display:flex; justify-content:space-between; font-size:11px; font-weight:600; color:#64748B; margin-top:4px; padding:0 2px; }',
+      '.lm134-chart-legend { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:6px; font-size:11px; font-weight:700; color:#475569; }',
+      '.lm134-leg-item { display:inline-flex; align-items:center; gap:4px; }',
+      '.lm134-leg-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }',
+      '.lm136-chart-note { font-size:11px; color:#64748B; margin-top:5px; text-align:right; font-weight:500; }',
+      /* 상세 화면 상단 영향권·참여 바 정돈 */
+      '.dt136-impact-head { display:flex; flex-direction:column; gap:5px; margin-bottom:7px; width:100%; box-sizing:border-box; }',
+      '.dt136-impact-top { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; }',
+      '.dt136-part { font-size:14px; font-weight:800; color:#0F172A; letter-spacing:-0.02em; white-space:nowrap; }',
+      '.dt136-legal-pill { font-size:12.5px; font-weight:800; color:#BE123C; background:#FFF1F2; border:1px solid #FECDD3; padding:2px 9px; border-radius:999px; white-space:nowrap; letter-spacing:-0.02em; }',
+      '.dt136-scope { font-size:12px; font-weight:600; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-0.02em; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function getNRIStageInfo(score) {
+    if (score >= 90) {
+      return { label: '임계치 도달', color: '#3B82F6', bg: 'rgba(37, 99, 235, 0.22)', border: 'rgba(96, 165, 250, 0.45)' };
+    }
+    if (score >= 70) {
+      return { label: '높음 · 검증중', color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.22)', border: 'rgba(96, 165, 250, 0.45)' };
+    }
+    if (score >= 40) {
+      return { label: '주의 단계', color: '#FBBF24', bg: 'rgba(245, 158, 11, 0.22)', border: 'rgba(251, 191, 36, 0.45)' };
+    }
+    return { label: '초기 기록', color: '#CBD5E1', bg: 'rgba(148, 163, 184, 0.20)', border: 'rgba(203, 213, 225, 0.35)' };
+  }
+
+  function redesignPatternSection(dialog) {
+    if (!dialog) return;
+
+    const allDivs = Array.from(dialog.querySelectorAll('div, section'));
+    let patternBox = null;
+
+    for (const box of allDivs) {
+      const txt = (box.textContent || '').trim();
+      if (
+        txt.includes('24시간 소음 발생 패턴') &&
+        !txt.includes('소음 정보 및 패턴 분석') &&
+        !txt.includes('신뢰지수') &&
+        box.querySelectorAll('div').length >= 2
+      ) {
+        patternBox = box;
+        break;
+      }
+    }
+    if (!patternBox) return;
+
+    patternBox.classList.add('pattern-v112-box');
+    setImp(patternBox, 'margin-top', '8px');
+    setImp(patternBox, 'padding', '10px 11px');
+
+    const post = getSelectedPost();
+    const rawAll = (patternBox.textContent || '').replace(/\s+/g, ' ').trim();
+    const hourly = buildHourlyCounts(post, rawAll);
+
+    const sig = `${post ? post.id : 'none'}_${hourly.total}_${hourly.peakHour}_${hourly.peakCount}`;
+    if (patternBox.dataset.patternB136Sig === sig) return;
+    patternBox.dataset.patternB136Sig = sig;
+
+    patternBox.innerHTML = [
+      '<div class="pattern-v112-head">',
+      '  <span class="pattern-v112-title">4. 24시간 소음 발생 패턴</span>',
+      `  <span class="pattern-v112-total-badge">누적 총 <b>${hourly.total}</b>건</span>`,
+      '</div>',
+      '<div class="pattern-v112-peak-row">',
+      '  <span class="pattern-v112-peak-lbl">최다 집중 시간대</span>',
+      `  <span class="pattern-v112-peak-val">${escapeHtmlV121(hourly.peakLabel)}</span>`,
+      '</div>',
+      render24HourChartHtml(hourly)
+    ].join('');
+  }
+
+
+  /* =========================================================================
+     0-3A. 출시용 QA 배지 제거 & 마스터 무제한 카운팅 완전 차단 (b137)
+           - 상단 헤더 'QA' 배지 텍스트 숨김 (출시 화면 깔끔화)
+           - 앱(index.html) 내부 마스터/QA 무제한 카운팅 특례 비활성화
+           - 53decibel.official@gmail.com 포함 모든 계정에 '1인 1회' 엄격 투표 가드 적용
+           - 읽기 전용 잠금 없이 일반 사용자/2호 변호사로 정상 활동 가능
+     ========================================================================= */
+  const MASTER_EMAILS_B137 = ['53decibel.official@gmail.com'];
+  const STRICT_VOTE_KEY_B137 = '53db_strict_vote_b137';
+  const voteDebounceMapB137 = {};
+
+  function isMasterEmailAccountB137() {
+    let email = '';
+    try {
+      const st = getAppState();
+      if (st && st.user && st.user.email) email = String(st.user.email).toLowerCase().trim();
+    } catch (e) {}
+    try {
+      if (!email && typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        email = String(firebase.auth().currentUser.email || '').toLowerCase().trim();
+      }
+    } catch (e) {}
+    return !!(email && MASTER_EMAILS_B137.includes(email));
+  }
+
+  function loadStrictVotesB137() {
+    try {
+      return JSON.parse(localStorage.getItem(STRICT_VOTE_KEY_B137) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveStrictVoteB137(postId, uid, kind, val) {
+    if (!postId || !uid) return;
+    try {
+      const map = loadStrictVotesB137();
+      const key = `${postId}__${uid}__${kind}`;
+      if (val) map[key] = Date.now();
+      else delete map[key];
+      localStorage.setItem(STRICT_VOTE_KEY_B137, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function hasStrictVoteB137(postId, uid, kind) {
+    if (!postId || !uid) return false;
+    const map = loadStrictVotesB137();
+    return !!map[`${postId}__${uid}__${kind}`];
+  }
+
+  function neutralizeQAMasterFlagsB137() {
+    try {
+      const st = getAppState();
+      if (st) {
+        if ('qaMode' in st) st.qaMode = false;
+        if ('isQA' in st) st.isQA = false;
+        if ('isMaster' in st) st.isMaster = false;
+        if ('masterMode' in st) st.masterMode = false;
+        if ('unlimitedVote' in st) st.unlimitedVote = false;
+        if (st.user && typeof st.user === 'object') {
+          if ('isMaster' in st.user) st.user.isMaster = false;
+          if ('qaMode' in st.user) st.user.qaMode = false;
+        }
+      }
+    } catch (e) {}
+
+    ['isMasterAccount', 'isMasterUser', 'isMaster', 'isQaMode', 'isQAUser', 'isAdminMaster'].forEach((fnName) => {
+      try {
+        if (typeof window[fnName] === 'function' && !window[fnName]._b137Neutralized) {
+          const disabledFn = function () { return false; };
+          disabledFn._b137Neutralized = true;
+          window[fnName] = disabledFn;
+        }
+      } catch (e) {}
+    });
+  }
+
+  function detectBtnVisuallyActiveB137(btn) {
+    if (!btn) return false;
+    const cls = typeof btn.className === 'string' ? btn.className.toLowerCase() : '';
+    if (/\b(active|voted|selected|checked|on|is-active)\b/.test(cls) || btn.getAttribute('aria-pressed') === 'true') {
+      return true;
+    }
+    try {
+      const st = window.getComputedStyle(btn);
+      const fg = parseRgb(st.color);
+      if (fg && fg.r >= 235 && fg.g >= 235 && fg.b >= 235) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function checkUserAlreadyInPostArrayB137(post, uid, kind) {
+    if (!post || !uid) return false;
+    const lists = kind === 'legal'
+      ? [post.legalUsers, post.legalAgreeUsers, post.agreeUsers, post.legalVoters, post.legalBy]
+      : [post.empathyUsers, post.heardUsers, post.likes, post.heardBy, post.empathyBy];
+    for (let i = 0; i < lists.length; i++) {
+      const arr = lists[i];
+      if (!Array.isArray(arr)) continue;
+      const hit = arr.some((item) => {
+        if (typeof item === 'string') return item === uid;
+        return item && (item.uid === uid || item.id === uid);
+      });
+      if (hit) return true;
+    }
+    return false;
+  }
+
+  function isCurrentUserPostAuthorB138(post) {
+    if (!post) return false;
+    const acc = getActiveAuthAccountV131();
+    const user = getCurrentUserInfo();
+    const myUids = [acc.uid, user.uid].filter((v) => v && !String(v).startsWith('anon_')).map((v) => String(v).trim());
+    const postUids = [post.uid, post.authorUid, post.userId, post.writerUid].filter(Boolean).map((v) => String(v).trim());
+
+    for (let i = 0; i < myUids.length; i++) {
+      if (postUids.includes(myUids[i])) return true;
+    }
+
+    // 순차번호(주민N) 기준 교차 검증
+    const st = getAppState();
+    const mySeq = (myInfoCache.profile && myInfoCache.profile.residentSeq) || (st && st.user && (st.user.residentSeq || st.user.seq)) || '';
+    const cleanMySeq = String(mySeq || '').replace(/[^0-9]/g, '');
+    if (cleanMySeq) {
+      const postAuthorStr = String(post.author || post.authorName || post.nickname || '');
+      const m = postAuthorStr.match(/주민\s*(\d+)/);
+      if (m && m[1] === cleanMySeq) return true;
+    }
+
+    return false;
+  }
+
+  function attachStrictVoteGuardB137(btn, kind) {
+    if (!btn) return;
+
+    // 본인 제보 글의 '공감' 버튼 시각적 잠금 표시 동기화
+    if (kind === 'empathy') {
+      const curPost = getSelectedPost();
+      const isOwn = isCurrentUserPostAuthorB138(curPost);
+      if (isOwn) {
+        btn.setAttribute('data-own-post-locked', '1');
+        btn.style.opacity = '0.52';
+      } else if (btn.getAttribute('data-own-post-locked') === '1') {
+        btn.removeAttribute('data-own-post-locked');
+        btn.style.opacity = '';
+      }
+    }
+
+    if (btn.dataset.strictGuardB137 === '1') return;
+    btn.dataset.strictGuardB137 = '1';
+
+    btn.addEventListener('click', (e) => {
+      overrideOriginalKeywordExtractorB140();
+    neutralizeQAMasterFlagsB137();
+
+      const now = Date.now();
+      const post = getSelectedPost();
+      const user = getCurrentUserInfo();
+      const debKey = `${post ? post.id : 'none'}_${kind}`;
+
+      // 0) 최초 제보자 본인의 '공감' 버튼 클릭 원천 차단
+      if (kind === 'empathy' && isCurrentUserPostAuthorB138(post)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        safeToast('본인이 제보한 소음에는 공감할 수 없습니다.');
+        return;
+      }
+
+      // 1) 연속 더블탭 중복 집계 방지 (모든 계정 공통 450ms 디바운스)
+      if (voteDebounceMapB137[debKey] && (now - voteDebounceMapB137[debKey]) < 450) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      voteDebounceMapB137[debKey] = now;
+
+      if (!post || !user.uid) return;
+
+      // 2) 마스터 계정(53decibel.official@gmail.com) 원앱 무제한 클릭 우회 원천 차단
+      if (isMasterEmailAccountB137()) {
+        const alreadyVoted =
+          hasStrictVoteB137(post.id, user.uid, kind) ||
+          checkUserAlreadyInPostArrayB137(post, user.uid, kind) ||
+          detectBtnVisuallyActiveB137(btn);
+
+        if (alreadyVoted) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          safeToast(kind === 'legal'
+            ? '이미 법적 대응에 찬성하셨습니다. (1인 1회 제한)'
+            : '이미 공감하신 소음입니다. (1인 1회 제한)');
+          return;
+        }
+        saveStrictVoteB137(post.id, user.uid, kind, true);
+      }
+    }, true);
+  }
+
+  function patchDisableQAMasterB137() {
+    overrideOriginalKeywordExtractorB140();
+    neutralizeQAMasterFlagsB137();
+
+    // 1) 상단 헤더 'QA' 배지 문구 완전 제거 (프로필 아이콘 버튼 자체는 유지)
+    document.querySelectorAll('button, span, div').forEach((el) => {
+      if (el.closest('#screen-splash') || el.closest('.mp132-subpage-overlay')) return;
+      if (el.tagName === 'SPAN' || el.tagName === 'DIV') {
+        if (el.children.length === 0 && (el.textContent || '').trim() === 'QA') {
+          setImp(el, 'display', 'none');
+        }
+        return;
+      }
+      if (el.tagName === 'BUTTON') {
+        const t = (el.textContent || '').trim();
+        if (t === 'QA' || /^QA\s*모드$/i.test(t)) {
+          // 버튼 안에 SVG/아이콘이 함께 있으면 'QA' 텍스트 노드만 제거, 텍스트 전용 QA 버튼이면 숨김
+          if (el.querySelector('svg, img')) {
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+            let node;
+            while ((node = walker.nextNode())) {
+              if (/^\s*QA\s*$/i.test(node.nodeValue || '')) node.nodeValue = '';
+            }
+          } else {
+            setImp(el, 'display', 'none');
+          }
+        }
+      }
+    });
+
+    // 2) 상세 화면 '공감' 및 '법적 대응 찬성' 버튼에 1인 1회 엄격 가드 부착
+    const legalBtn = findLegalActionBtn();
+    if (legalBtn) {
+      attachStrictVoteGuardB137(legalBtn, 'legal');
+      if (legalBtn.parentElement) {
+        const siblings = Array.from(legalBtn.parentElement.querySelectorAll('button'));
+        const empathyBtn = siblings.find((b) => {
+          if (b === legalBtn || b.id === 'btn-lawyer-consent-status') return false;
+          const t = (b.textContent || '').replace(/\s+/g, '');
+          return t.includes('공감') || t.includes('저도들었어요');
+        });
+        if (empathyBtn) attachStrictVoteGuardB137(empathyBtn, 'empathy');
+      }
+    }
+  }
+
+
+  /* =========================================================================
+     0-3C. 회원 탈퇴 완전 삭제 보강 (네이버/카카오/이메일/변호사 공통 · b138)
+           - Firestore users/{uid} + 연결된 lawyers + lawyer_match_consents 완전 삭제
+           - Firebase Auth 계정 삭제(가능 시) + 모든 로컬 로그인/소셜 캐시 정리
+           - 탈퇴 후 동일 소셜 계정으로 반복 탈퇴되는 유령 데이터 버그 원천 차단
+     ========================================================================= */
+  async function executeCompleteAccountWithdrawB138() {
+    const acc = getActiveAuthAccountV131();
+    const uid = acc.uid || '';
+    const email = (acc.email || '').toLowerCase().trim();
+
+    if (!acc.isLoggedIn && !uid) {
+      safeToast('현재 로그인된 계정이 없습니다.');
+      return;
+    }
+
+    const isLawyer = lawyerAuthCache.isApprovedLawyer;
+    const msg = isLawyer
+      ? '정말 회원 탈퇴하시겠습니까?\n\n탈퇴 시 회원 정보(users), 입점 변호사 프로필(lawyers), 매칭 동의 내역이 모두 영구 삭제되며 복구할 수 없습니다.'
+      : '정말 회원 탈퇴하시겠습니까?\n\n탈퇴 시 회원 정보와 변호사 매칭 동의 내역이 모두 영구 삭제되며 복구할 수 없습니다.';
+
+    if (!confirm(msg)) return;
+
+    try {
+      // 1) Firestore 문서를 지우기 전에 먼저 Auth 삭제 가능 여부 검증 (유령 계정 방지)
+      const hasAuthUser = !!(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser);
+      const curAuthUser = hasAuthUser ? firebase.auth().currentUser : null;
+
+      // 최근 로그인 시간 사전 확인 (Firebase 기본 5분 제한 초과 시 Firestore만 지워지는 불일치 방지)
+      if (curAuthUser && curAuthUser.metadata && curAuthUser.metadata.lastSignInTime) {
+        const lastSignInMs = Date.parse(curAuthUser.metadata.lastSignInTime);
+        if (!Number.isNaN(lastSignInMs) && (Date.now() - lastSignInMs) > 4.5 * 60 * 1000) {
+          alert('보안을 위해 로그인 후 시간이 지나면 계정 삭제가 제한됩니다.\n\n지금 로그아웃한 뒤, 해당 계정으로 다시 로그인해서 바로 [회원 탈퇴]를 눌러 주세요.');
+          try { await firebase.auth().signOut(); } catch (e) {}
+          try {
+            const keepKeys = new Set([PERM_PROMPT_KEY]);
+            Object.keys(localStorage).forEach((k) => { if (!keepKeys.has(k)) localStorage.removeItem(k); });
+          } catch (e) {}
+          window.location.replace(window.location.pathname);
+          return;
+        }
+      }
+
+      // 2) Firestore users · lawyers · consents 삭제 (Auth 토큰이 살아있는 상태에서 수행)
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        const db = firebase.firestore();
+
+        if (uid) {
+          try { await db.collection('users').doc(uid).delete(); } catch (e) {}
+          try {
+            const uSnap = await db.collection('users').where('uid', '==', uid).get();
+            if (uSnap && uSnap.docs) {
+              for (let i = 0; i < uSnap.docs.length; i++) {
+                await uSnap.docs[i].ref.delete();
+              }
+            }
+          } catch (e) {}
+        }
+        if (email && email.includes('@')) {
+          try {
+            const eSnap = await db.collection('users').where('email', '==', email).get();
+            if (eSnap && eSnap.docs) {
+              for (let i = 0; i < eSnap.docs.length; i++) {
+                await eSnap.docs[i].ref.delete();
+              }
+            }
+          } catch (e) {}
+        }
+
+        try {
+          const lSnap = await db.collection('lawyers').get();
+          if (lSnap && lSnap.docs) {
+            for (let i = 0; i < lSnap.docs.length; i++) {
+              const d = lSnap.docs[i];
+              const data = d.data() || {};
+              const vals = Object.values(data).filter((v) => typeof v === 'string').map((v) => v.trim());
+              const lowerVals = vals.map((v) => v.toLowerCase());
+              const hitUid = uid && uid.length >= 6 && (vals.includes(uid) || d.id === uid);
+              const hitEmail = email && email.includes('@') && lowerVals.includes(email);
+              if (hitUid || hitEmail) {
+                await d.ref.delete();
+              }
+            }
+          }
+        } catch (e) {}
+
+        if (uid) {
+          try {
+            const cSnap = await db.collection('lawyer_match_consents').where('uid', '==', uid).get();
+            if (cSnap && cSnap.docs) {
+              for (let i = 0; i < cSnap.docs.length; i++) {
+                await cSnap.docs[i].ref.delete();
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 3) Firebase Authentication 계정 삭제 (실패 시 원인 명확히 안내 — 조용한 유령 계정 방치 금지)
+      if (curAuthUser) {
+        try {
+          await curAuthUser.delete();
+        } catch (delErr) {
+          const code = String((delErr && delErr.code) || '');
+          if (code === 'auth/requires-recent-login') {
+            alert('회원 정보는 삭제되었으나, 보안 인증 만료로 로그인 계정 삭제를 위해 재로그인이 필요합니다.\n\n다시 로그인 후 바로 [회원 탈퇴]를 한 번 더 눌러 주세요.');
+          } else {
+            console.warn('[53dB v1.0.0+b156] auth delete error:', code, delErr);
+          }
+          try { await firebase.auth().signOut(); } catch (e) {}
+        }
+      }
+
+      // 5) 앱 내부 state 및 모든 로컬 스토리지·세션 스토리지 완전 초기화
+      const st = getAppState();
+      if (st) {
+        st.user = null;
+      }
+      myInfoCache = { uid: '', loaded: false, loading: false, profile: null };
+      lawyerAuthCache = { loaded: false, uid: '', email: '', isApprovedLawyer: false, myLawyerDoc: null, lawyers: [] };
+
+      try {
+        const keepKeys = new Set([PERM_PROMPT_KEY]);
+        Object.keys(localStorage).forEach((k) => {
+          if (!keepKeys.has(k)) localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      try { sessionStorage.clear(); } catch (e) {}
+
+      safeToast('회원 탈퇴 및 계정 데이터 삭제가 완료되었습니다.');
+      setTimeout(() => {
+        window.location.replace(window.location.pathname);
+      }, 650);
+    } catch (err) {
+      console.warn('[53dB v1.0.0+b156] withdraw error:', err);
+      safeToast('탈퇴 처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
+  }
+
+  function patchWithdrawAndLoginUXB138() {
+    // 1) 로그인 화면 약관 동의 문구 줄바꿈("동의합니\n다") 보정
+    document.querySelectorAll('label, span, div').forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (t.includes('개인정보처리방침 및 위치기반서비스 약관에 동의합니다')) {
+        setImp(el, 'word-break', 'keep-all');
+        setImp(el, 'font-size', '12.5px');
+        setImp(el, 'line-height', '1.4');
+      }
+    });
+
+    // 2) 마이페이지 하단 '회원 탈퇴' 버튼 완전 삭제 핸들러 연결
+    document.querySelectorAll('button, a, span').forEach((el) => {
+      if (el.dataset.withdrawHookedB138 === '1') return;
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (t !== '회원 탈퇴') return;
+      if (!isVisibleEl(el)) return;
+
+      el.dataset.withdrawHookedB138 = '1';
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        executeCompleteAccountWithdrawB138();
+      }, true);
+    });
+  }
+
+
+  /* =========================================================================
+     0-3D. 지도 핀·카드 소음 키워드 AI 추출 엔진 고도화 (b140)
+           - 1글자 '개' 부분 일치 오탐('개대책이') 원천 제거
+           - 어절 강제 결합 + 5자 절단('쇳덩이떨어', '조용한무거') 제거 → 완성형 2~5자 소음 라벨 반환
+     ========================================================================= */
+  function extractCleanNoiseLabelB140(post) {
+    if (!post) return '생활소음';
+    const parts = [post.content || '', post.title || ''];
+    if (Array.isArray(post.comments)) {
+      post.comments.forEach((c) => {
+        if (c && !c.isOppose && (c.text || c.content)) parts.push(c.text || c.content);
+      });
+    }
+    const rawText = parts.join(' ').replace(/\s+/g, ' ').trim();
+    const catRaw = String(post.category || '생활소음').trim();
+    const catFallback = catRaw.split(/[·\/\s]/)[0].slice(0, 5) || '생활소음';
+
+    if (!rawText || /소음이 심해 고통스럽습니다\.?$/.test(rawText)) {
+      return catFallback;
+    }
+
+    // 1) 구체적 소음 원인·행위 우선 매칭 (완성형 2~5자 한국어 라벨)
+    const rules = [
+      [/쇳덩이|쇠구슬/, '쇳덩이낙하'],
+      [/아령|덤벨|볼링공/, '중량물충격'],
+      [/무거운\s*(?:물건|물체)|육중한\s*(?:물건|물체)|물건\s*떨어|물체\s*떨어/, '물건충격음'],
+      [/발망치|뒤꿈치|발소리|뛰는\s*소리|뛰어다|쿵쿵/, '발망치소음'],
+      [/오토바이|바이크|배기음|마후라/, '바이크굉음'],
+      [/클락션|경적|차량\s*굉음|자동차\s*굉음|배기\s*소음/, '차량굉음'],
+      [/욕설|고성|고함|소리치|소리지|부부싸움|싸움|난동/, '고성·욕설'],
+      [/시끄럽게\s*떠|떠듭|떠들|수다|술주정|소란|시끄러워/, '고성·소란'],
+      [/강아지|반려견|애완견|개짖|개가\s*짖|개\s*짖|멍멍|짖는\s*소리|짖어/, '반려견짖음'],
+      [/고양이|야옹/, '반려동물음'],
+      [/드릴|그라인더|해머|철거|인테리어|리모델링|공사/, '공사소음'],
+      [/런닝머신|트레드밀/, '런닝머신'],
+      [/안마의자/, '안마의자'],
+      [/세탁기|탈수/, '세탁기소음'],
+      [/건조기/, '건조기소음'],
+      [/청소기/, '청소기소음'],
+      [/의자|책상|식탁|가구|끄는\s*소리/, '가구끄는음'],
+      [/피아노/, '피아노소음'],
+      [/드럼|기타|악기/, '악기소음'],
+      [/우퍼|스피커|노래방|노래\s*소리|음악\s*소리|음악/, '음악·스피커'],
+      [/변기|배관|하수구|물소리/, '배관물소리'],
+      [/실외기|에어컨/, '실외기소음'],
+      [/모터|기계음|윙윙|웅웅/, '기계·진동'],
+      [/쿠웅|진동|충격/, '충격·진동']
+    ];
+
+    for (let i = 0; i < rules.length; i++) {
+      if (rules[i][0].test(rawText)) {
+        return rules[i][1];
+      }
+    }
+
+    // 2) 사전에 없는 새 소음 표현: 카테고리 핵심어로 안전하게 폴백 (어절 강제 절단 방지)
+    return catFallback;
+  }
+
+  let keywordFnPatchedB140 = false;
+  function overrideOriginalKeywordExtractorB140() {
+    if (keywordFnPatchedB140) return;
+    try {
+      const names = Object.getOwnPropertyNames(window);
+      for (let i = 0; i < names.length; i++) {
+        const k = names[i];
+        if (k === 'extractCleanNoiseLabelB140' || k === 'overrideOriginalKeywordExtractorB140') continue;
+        let val;
+        try { val = window[k]; } catch (e) { continue; }
+        if (typeof val !== 'function') continue;
+        let fnStr = '';
+        try { fnStr = Function.prototype.toString.call(val); } catch (e) { continue; }
+        if (fnStr.includes('causeRe') && fnStr.includes('소음이 심해 고통스럽습니다')) {
+          window[k] = function (post) {
+            return extractCleanNoiseLabelB140(post);
+          };
+          keywordFnPatchedB140 = true;
+          try {
+            if (typeof renderHome === 'function') renderHome();
+          } catch (e) {}
+          break;
+        }
+      }
+    } catch (e) {
+      console.warn('[53dB v1.0.0+b156] keyword override warning:', e);
+    }
+  }
+
+  /* =========================================================================
+     0-3B. 상세 화면 용어 통일 ('저도 들었어요' → '공감') + 상단 영향권 바 깨짐 해결 (b136)
+     ========================================================================= */
+  function replaceBtnTextPreservingChildrenB136(btn, fromRe, toStr) {
+    let changed = false;
+    const walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (fromRe.test(node.nodeValue || '')) {
+        node.nodeValue = node.nodeValue.replace(fromRe, toStr);
+        changed = true;
+      }
+    }
+    if (!changed && fromRe.test(btn.textContent || '')) {
+      btn.textContent = (btn.textContent || '').replace(fromRe, toStr);
+    }
+  }
+
+  function patchDetailScreenUXB136() {
+    ensureNRIStyles();
+
+    // 1) '저도 들었어요' 버튼 → '공감' 전면 통일 (상세 화면·어디서든)
+    document.querySelectorAll('button').forEach((btn) => {
+      if (btn.closest('#screen-splash') || btn.closest('#modal-lawyer-consent') || btn.closest('.mp132-subpage-overlay')) return;
+      const t = (btn.textContent || '').trim();
+      if (/저도\s*들었어요/.test(t)) {
+        replaceBtnTextPreservingChildrenB136(btn, /저도\s*들었어요/g, '공감');
+      }
+    });
+
+    // 2) 상세 화면 상단 영향권·참여 바 깨짐 수정 (텍스트 우측 잘림 및 중복 표기 정리)
+    const legalBtn = findLegalActionBtn();
+    if (!legalBtn || !isVisibleEl(legalBtn)) return;
+
+    // 상세 화면 루트 범위 추정
+    let detailRoot = legalBtn.parentElement;
+    for (let i = 0; i < 8 && detailRoot && detailRoot !== document.body; i++) {
+      const t = detailRoot.textContent || '';
+      if (t.includes('최초 제보') && (t.includes('영향권') || t.includes('법적대응 찬성'))) {
+        if (detailRoot.id || (typeof detailRoot.className === 'string' && detailRoot.className.includes('screen')) || detailRoot.parentElement === document.body) {
+          break;
+        }
+      }
+      detailRoot = detailRoot.parentElement;
+    }
+    if (!detailRoot) detailRoot = document.body;
+
+    // 영향권·참여 요약 박스 탐색 (영향권/추정 + 법적대응 찬성 + 참여 포함, 최초 제보 미포함)
+    const boxes = Array.from(detailRoot.querySelectorAll('div, section'));
+    let impactBox = null;
+    for (let i = 0; i < boxes.length; i++) {
+      const el = boxes[i];
+      if (!isVisibleEl(el)) continue;
+      if (el.closest('[id*="modal"], [class*="modal"], .dt136-impact-head')) continue;
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length < 20 || t.length > 220) continue;
+      if (t.includes('최초 제보') || t.includes('이웃 댓글') || t.includes('신뢰지수')) continue;
+      if ((t.includes('영향권') || t.includes('추정')) && t.includes('참여') && t.includes('법적대응')) {
+        // 가장 안쪽(구체적인) 컨테이너 선택
+        const hasMoreSpecificChild = Array.from(el.children).some((ch) => {
+          if (ch.classList && ch.classList.contains('dt136-impact-head')) return false;
+          const ct = (ch.textContent || '').replace(/\s+/g, ' ').trim();
+          return (ct.includes('영향권') || ct.includes('추정')) && ct.includes('참여') && ct.includes('법적대응');
+        });
+        if (!hasMoreSpecificChild) {
+          impactBox = el;
+          break;
+        }
+      }
+    }
+    if (!impactBox) return;
+
+    // 원본 숨겨진 요소들에서 최신 텍스트 추출
+    const origChildren = Array.from(impactBox.children).filter((ch) => !ch.classList.contains('dt136-impact-head'));
+    const rawText = origChildren.map((ch) => (ch.textContent || '')).join(' ').replace(/\s+/g, ' ').trim();
+    if (!rawText) return;
+
+    const sig = rawText;
+    let cleanHead = impactBox.querySelector('.dt136-impact-head');
+    if (cleanHead && cleanHead.dataset.dt136Sig === sig) return;
+
+    // 핵심 수치 파싱
+    const partMatch = rawText.match(/참여\s*(\d+\s*\/\s*\d+\s*세대)/);
+    const pctMatch = rawText.match(/법적대응\s*찬성\s*(\d+%)/);
+    const ratioMatch = rawText.match(/법적대응\s*찬성\s*(\d+\s*\/\s*\d+\s*명)/);
+
+    const partStr = partMatch ? `참여 ${partMatch[1].replace(/\s+/g, ' ')}` : '';
+    const pctStr = pctMatch ? pctMatch[1] : '';
+    const ratioStr = ratioMatch ? ratioMatch[1].replace(/\s+/g, '') : '';
+
+    // 영향권 문구 간결화 ('수직 N층 영향권' 과밀 문구 정리)
+    let scopeStr = '';
+    const radiusMatch = rawText.match(/((?:실외|실내)[^법적참여(]*?)(?:\s*\((추정\s*\d+세대)\))?/);
+    if (radiusMatch) {
+      let s1 = (radiusMatch[1] || '')
+        .replace(/[·•]\s*수직\s*\d+층\s*영향권/g, '')
+        .replace(/영향권/g, '')
+        .replace(/\s*[·•]\s*$/, '')
+        .trim();
+      const s2 = radiusMatch[2] ? radiusMatch[2].trim() : '';
+      scopeStr = [s1, s2].filter(Boolean).join(' · ');
+    }
+    if (!scopeStr) {
+      const estMatch = rawText.match(/추정\s*\d+세대/);
+      scopeStr = estMatch ? estMatch[0] : '인근 영향권 집계';
+    }
+
+    if (!partStr && !pctStr) return;
+
+    // 원본 텍스트 행(프로그레스 바 제외) 숨김
+    let progressEl = null;
+    origChildren.forEach((ch) => {
+      const ct = (ch.textContent || '').trim();
+      if (ct === '') {
+        progressEl = ch;
+      } else {
+        setImp(ch, 'display', 'none');
+      }
+    });
+
+    if (!cleanHead) {
+      cleanHead = document.createElement('div');
+      cleanHead.className = 'dt136-impact-head';
+      if (progressEl && progressEl.parentElement === impactBox) {
+        impactBox.insertBefore(cleanHead, progressEl);
+      } else {
+        impactBox.insertBefore(cleanHead, impactBox.firstChild);
+      }
+    }
+    cleanHead.dataset.dt136Sig = sig;
+
+    const legalDisplay = pctStr
+      ? `법적대응 찬성 ${pctStr}${ratioStr ? ` (${ratioStr})` : ''}`
+      : (ratioStr ? `법적대응 찬성 ${ratioStr}` : '');
+
+    cleanHead.innerHTML = [
+      '<div class="dt136-impact-top">',
+      `  <span class="dt136-part">${escapeHtmlV121(partStr || '참여 집계 중')}</span>`,
+      legalDisplay ? `  <span class="dt136-legal-pill">${escapeHtmlV121(legalDisplay)}</span>` : '',
+      '</div>',
+      `<div class="dt136-scope">📍 ${escapeHtmlV121(scopeStr)}</div>`
+    ].join('');
+  }
+
+  function optimizeAnalysisModalFrame(foundCard) {
+    let dialog = foundCard.parentElement;
+    for (let i = 0; i < 6 && dialog && dialog !== document.body; i++) {
+      const t = dialog.textContent || '';
+      if (t.includes('소음 정보 및 패턴 분석') && t.includes('24시간 소음 발생 패턴')) {
+        break;
+      }
+      dialog = dialog.parentElement;
+    }
+    if (!dialog || dialog === document.body) return;
+
+    const overlay = dialog.parentElement;
+    if (overlay && overlay !== document.body) {
+      setImp(overlay, 'padding', '6px 12px');
+      setImp(overlay, 'align-items', 'center');
+    }
+
+    setImp(dialog, 'width', '92%');
+    setImp(dialog, 'max-width', '368px');
+    setImp(dialog, 'max-height', '94vh');
+    setImp(dialog, 'padding', '11px 12px 12px 12px');
+    setImp(dialog, 'box-sizing', 'border-box');
+
+    Array.from(dialog.children).forEach((child) => {
+      const cTxt = child.textContent || '';
+      if (cTxt.includes('1. 소음 유형') || cTxt.includes('2. 발생 위치')) {
+        setImp(child, 'padding', '9px 11px');
+        setImp(child, 'margin-top', '7px');
+        setImp(child, 'margin-bottom', '7px');
+      }
+    });
+
+    redesignPatternSection(dialog);
+  }
+
+  function patchNRICardReadability() {
+    ensureNRIStyles();
+
+    const scopes = document.querySelectorAll('[id*="modal"], [class*="modal"], [id*="analysis"], [id*="pattern"], [id*="sheet"]');
+    const searchRoots = scopes.length ? scopes : [document.body];
+
+    searchRoots.forEach((root) => {
+      if (!root || root.hidden || root.id === 'screen-splash') return;
+      const rootTxt = root.textContent || '';
+      if (!rootTxt.includes('WHO Lden') && !rootTxt.includes('WHO 환경소음')) return;
+
+      const candidates = root.querySelectorAll('div, p, span');
+      candidates.forEach((el) => {
+        if (el.querySelectorAll('div, p, section, article, ul, li').length > 0) return;
+        const txt = (el.textContent || '').trim();
+        if (txt.length === 0 || txt.length > 120) return;
+        if (!txt.includes('WHO Lden') && !txt.includes('WHO 환경소음')) return;
+        if (Array.from(el.children).some((c) => (c.textContent || '').includes('WHO'))) return;
+
+        let cardRoot = el.parentElement;
+        let foundCard = null;
+        for (let i = 0; i < 8 && cardRoot && cardRoot !== document.body; i++) {
+          const cTxt = cardRoot.textContent || '';
+          if (
+            cTxt.includes('신뢰지수') &&
+            cTxt.includes('이웃 교차검증') &&
+            !cTxt.includes('24시간 소음 발생 패턴') &&
+            !cTxt.includes('건물 참고:')
+          ) {
+            foundCard = cardRoot;
+            break;
+          }
+          cardRoot = cardRoot.parentElement;
+        }
+        if (!foundCard || foundCard.dataset.nriRedesignedV12) return;
+        foundCard.dataset.nriRedesignedV12 = '1';
+
+        const raw = (foundCard.textContent || '').replace(/\s+/g, ' ').trim();
+        const scoreMatch = raw.match(/신뢰지수\s*(\d+)\s*(점|%)/);
+        const scoreNum = scoreMatch ? Math.min(100, Math.max(0, parseInt(scoreMatch[1], 10))) : 70;
+        const scoreUnit = scoreMatch ? scoreMatch[2] : '점';
+
+        const statusMatch = raw.match(/(이웃 참여 모집 중|변호사 법률대응 진행 중|임계치 달성|임계치 근접|수임 완료|검증 진행 중)/);
+        const statusText = statusMatch ? statusMatch[1] : '이웃 참여 모집 중';
+
+        const pickVal = (re, fallback) => {
+          const m = raw.match(re);
+          return m ? m[1] : fallback;
+        };
+
+        const vShock = pickVal(/충격[·.\s]*진동\s*(\d+)/, '0');
+        const vNight = pickVal(/심야교란\s*(\d+)/, '0');
+        const vRepeat = pickVal(/반복성\s*(\d+)/, '0');
+        const vNeighbor = pickVal(/이웃검증\s*(\d+)/, '0');
+
+        const cntPart = pickVal(/참여\s*(\d+)\s*명/, '0');
+        const cntEmpathy = pickVal(/공감\s*(\d+)\s*명/, '0');
+        const cntComment = pickVal(/댓글\s*(\d+)\s*건/, '0');
+        const pctLegal = pickVal(/법적대응\s*찬성\s*(\d+%)/, '0%');
+        const dongMatch = raw.match(/위치\s*확인\s*[·•]\s*([^\s]+)/);
+        const dongName = dongMatch ? dongMatch[1] : '';
+
+        const stage = getNRIStageInfo(scoreNum);
+        const markerLeft = Math.max(4, Math.min(96, scoreNum));
+
+        setImp(foundCard, 'padding', '12px');
+        setImp(foundCard, 'border-radius', '15px');
+        setImp(foundCard, 'background', 'linear-gradient(180deg, #0F172A 0%, #172554 100%)');
+        setImp(foundCard, 'color', '#F8FAFC');
+        setImp(foundCard, 'box-sizing', 'border-box');
+
+        foundCard.innerHTML = [
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">',
+          '  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">',
+          '    <span style="font-size:14px; font-weight:800; color:#FFFFFF; letter-spacing:-0.02em;">신뢰지수 (NRI)</span>',
+          `    <span style="font-size:11.5px; font-weight:700; color:#0F172A; background:#FFFFFF; padding:2px 8px; border-radius:999px;">${statusText}</span>`,
+          '  </div>',
+          dongName ? `  <span style="font-size:12px; font-weight:600; color:#CBD5E1; white-space:nowrap;">📍 ${dongName}</span>` : '',
+          '</div>',
+
+          '<div style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:11px; padding:9px 11px; margin-bottom:8px;">',
+          '  <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px;">',
+          '    <div style="display:flex; align-items:center; gap:7px;">',
+          `      <span style="font-size:26px; font-weight:900; line-height:1; color:${stage.color}; font-variant-numeric:tabular-nums;">${scoreNum}<span style="font-size:14px; font-weight:700; margin-left:1px;">${scoreUnit}</span></span>`,
+          `      <span style="font-size:12px; font-weight:700; color:${stage.color}; background:${stage.bg}; border:1px solid ${stage.border}; padding:2px 8px; border-radius:999px;">${stage.label}</span>`,
+          '    </div>',
+          '    <span style="font-size:11.5px; color:#94A3B8; font-weight:600;">100점 만점</span>',
+          '  </div>',
+          '  <div style="position:relative; height:7px; border-radius:999px; background:linear-gradient(90deg, #64748B 0%, #64748B 39%, #F59E0B 40%, #F59E0B 69%, #2563EB 70%, #2563EB 89%, #2563EB 90%, #2563EB 100%); margin-bottom:5px;">',
+          `    <div style="position:absolute; top:50%; left:${markerLeft}%; transform:translate(-50%, -50%); width:13px; height:13px; border-radius:50%; background:#FFFFFF; border:3px solid ${stage.color}; box-shadow:0 0 8px rgba(255,255,255,0.85);"></div>`,
+          '  </div>',
+          '  <div style="display:flex; justify-content:space-between; font-size:11px; color:#94A3B8; font-weight:600; letter-spacing:-0.02em;">',
+          '    <span>0 초기</span><span>40 주의</span><span style="color:#93C5FD;">70 높음</span><span style="color:#93C5FD;">90+ 임계</span>',
+          '  </div>',
+          '</div>',
+
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px;">',
+          `  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:14px;"><span style="color:#CBD5E1; font-weight:500;">충격·진동</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${vShock}</span></div>`,
+          `  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:14px;"><span style="color:#CBD5E1; font-weight:500;">심야교란</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${vNight}</span></div>`,
+          `  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:14px;"><span style="color:#CBD5E1; font-weight:500;">반복성</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${vRepeat}</span></div>`,
+          `  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:14px;"><span style="color:#CBD5E1; font-weight:500;">이웃검증</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${vNeighbor}</span></div>`,
+          '</div>',
+
+          '<div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10); border-radius:10px; padding:8px 10px; margin-bottom:8px; text-align:left;">',
+          '  <div style="font-size:12px; font-weight:700; color:#93C5FD; margin-bottom:4px;">공신력 산출 기준</div>',
+          '  <div style="display:flex; flex-direction:column; gap:2px; font-size:13.5px; font-weight:600; color:#F1F5F9; line-height:1.35; letter-spacing:-0.02em;">',
+          '    <div style="white-space:nowrap;"><span style="color:#60A5FA; margin-right:5px;">•</span>WHO 환경소음 기준 (53dB·야간)</div>',
+          '    <div style="white-space:nowrap;"><span style="color:#60A5FA; margin-right:5px;">•</span>ISO 1996-1 충격음 보정 (K<sub>I</sub>)</div>',
+          '    <div style="white-space:nowrap;"><span style="color:#60A5FA; margin-right:5px;">•</span>환경부 야간 소음 기준</div>',
+          '  </div>',
+          '</div>',
+
+          '<div style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:10px; padding:8px 9px;">',
+          '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">',
+          '    <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#6EE7B7;">',
+          '      <span class="nri-live-dot-v11"></span><span>실시간 이웃 집계</span>',
+          '    </div>',
+          '    <span style="font-size:11px; color:#94A3B8; font-weight:600;">참여 시 즉시 반영</span>',
+          '  </div>',
+          '  <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; text-align:center;">',
+          `    <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11.5px; color:#CBD5E1; margin-bottom:1px;">참여</div><div style="font-size:14.5px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;">${cntPart}<span style="font-size:11px; font-weight:600; color:#94A3B8;">명</span></div></div>`,
+          `    <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11.5px; color:#CBD5E1; margin-bottom:1px;">공감</div><div style="font-size:14.5px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;">${cntEmpathy}<span style="font-size:11px; font-weight:600; color:#94A3B8;">명</span></div></div>`,
+          `    <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11.5px; color:#CBD5E1; margin-bottom:1px;">댓글</div><div style="font-size:14.5px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;">${cntComment}<span style="font-size:11px; font-weight:600; color:#94A3B8;">건</span></div></div>`,
+          `    <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11.5px; color:#CBD5E1; margin-bottom:1px;">법적찬성</div><div style="font-size:14.5px; font-weight:900; color:#93C5FD; font-variant-numeric:tabular-nums;">${pctLegal}</div></div>`,
+          '  </div>',
+          '</div>'
+        ].join('');
+
+        optimizeAnalysisModalFrame(foundCard);
+      });
+    });
+  }
+
+  /* =========================================================================
+     0-4. 댓글·답글 입력창 전면 개편 (2단 멀티라인) + 상세 화면 하단 스크롤 가림 완전 해결 (v1.3.0)
+          - 멀티라인 입력창 높이에 맞춰 상세 화면 스크롤 영역 하단 여백(스페이서) 자동 확보
+          - 고정(fixed/sticky) 댓글창 뒤로 텍스트·마지막 댓글이 가려져 스크롤이 멈추는 현상 원천 차단
+          - 화면 최상위 스크롤 컨테이너의 height를 잘못 건드리지 않도록 부모 탐색 가드 추가
+     ========================================================================= */
+  function ensureCommentUXStyles() {
+    const old = document.getElementById('comment-ux-v113-styles');
+    if (old) old.remove();
+    if (document.getElementById('comment-ux-v130-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'comment-ux-v130-styles';
+    style.textContent = [
+      '.comment-textarea-v13 {',
+      '  width: 100% !important;',
+      '  box-sizing: border-box !important;',
+      '  min-height: 60px !important;',
+      '  max-height: 136px !important;',
+      '  padding: 9px 12px !important;',
+      '  border-radius: 12px !important;',
+      '  border: 1.5px solid #CBD5E1 !important;',
+      '  background: #FFFFFF !important;',
+      '  color: #0F172A !important;',
+      '  font-size: 15px !important;',
+      '  line-height: 1.48 !important;',
+      '  font-family: inherit !important;',
+      '  resize: none !important;',
+      '  outline: none !important;',
+      '  overflow-y: auto !important;',
+      '  display: block !important;',
+      '  -webkit-appearance: none !important;',
+      '}',
+      '.comment-textarea-v13:focus {',
+      '  border-color: #1E3A8A !important;',
+      '  box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.14) !important;',
+      '}',
+      '.comment-textarea-v13::placeholder {',
+      '  color: #94A3B8 !important;',
+      '  font-size: 14px !important;',
+      '}',
+      '.comment-action-row-v13 {',
+      '  display: flex !important;',
+      '  justify-content: space-between !important;',
+      '  align-items: center !important;',
+      '  gap: 8px !important;',
+      '  width: 100% !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '#detail-scroll-spacer-v130 {',
+      '  display: block !important;',
+      '  width: 100% !important;',
+      '  flex-shrink: 0 !important;',
+      '  pointer-events: none !important;',
+      '  background: transparent !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function isSmallComposerWrapperV130(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    const id = (el.id || '').toLowerCase();
+    const cls = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+    if (id.includes('screen') || cls.includes('screen')) return false;
+    const t = el.textContent || '';
+    if (t.includes('이웃 댓글') || t.includes('저도 들었어요') || t.includes('법적 대응') || (t.includes('공감') && t.includes('최초 제보'))) return false;
+    return true;
+  }
+
+  function findComposerBarElementV130(ta) {
+    if (!ta) return null;
+    let bar = ta.parentElement;
+    if (!bar) return null;
+    for (let i = 0; i < 3 && bar.parentElement && isSmallComposerWrapperV130(bar.parentElement); i++) {
+      const pSt = window.getComputedStyle(bar.parentElement);
+      bar = bar.parentElement;
+      if (pSt.position === 'fixed' || pSt.position === 'sticky' || pSt.position === 'absolute') break;
+    }
+    return bar;
+  }
+
+  function syncDetailScrollPaddingV130() {
+    const visibleTa = Array.from(document.querySelectorAll('textarea.comment-textarea-v13')).find((el) => isVisibleEl(el));
+    if (!visibleTa) return;
+
+    const composerBar = findComposerBarElementV130(visibleTa);
+    if (!composerBar || !isVisibleEl(composerBar)) return;
+
+    const commentsHead = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find((el) => {
+      if (el.children.length > 1) return false;
+      const t = (el.textContent || '').trim();
+      return /^이웃\s*댓글/.test(t) && isVisibleEl(el);
+    });
+    if (!commentsHead) return;
+
+    // 1) 댓글 영역을 감싸는 실제 스크롤 컨테이너 탐색
+    let scrollBox = null;
+    let screenBox = null;
+    let cur = commentsHead.parentElement;
+    for (let i = 0; i < 10 && cur && cur !== document.body && cur !== document.documentElement; i++) {
+      const st = window.getComputedStyle(cur);
+      const oy = st.overflowY || '';
+      const id = (cur.id || '').toLowerCase();
+      const cls = typeof cur.className === 'string' ? cur.className.toLowerCase() : '';
+
+      if (!scrollBox && (oy === 'auto' || oy === 'scroll')) {
+        scrollBox = cur;
+      }
+      if (!screenBox && (id.includes('screen') || id.includes('detail') || cls.includes('screen') || cur.parentElement === document.body)) {
+        screenBox = cur;
+      }
+      cur = cur.parentElement;
+    }
+
+    const targetScroll = scrollBox || screenBox;
+    if (!targetScroll) return;
+
+    // 2) flex-column 내부 스크롤 컨테이너가 min-height:0 누락으로 스크롤이 잠기는 현상 방지
+    if (targetScroll.parentElement && targetScroll.parentElement !== document.body) {
+      const pSt = window.getComputedStyle(targetScroll.parentElement);
+      if (pSt.display && pSt.display.includes('flex') && pSt.flexDirection === 'column') {
+        setImp(targetScroll, 'min-height', '0');
+      }
+    }
+    setImp(targetScroll, '-webkit-overflow-scrolling', 'touch');
+
+    // 3) 댓글 입력창 높이 측정 및 겹침 여부 판별
+    const barRect = composerBar.getBoundingClientRect();
+    const scrollRect = targetScroll.getBoundingClientRect();
+    const barPos = window.getComputedStyle(composerBar).position || '';
+    const barH = Math.ceil(barRect.height || 138);
+
+    const isOverlapping =
+      barPos === 'fixed' ||
+      barPos === 'sticky' ||
+      barPos === 'absolute' ||
+      targetScroll.contains(composerBar) ||
+      (barRect.top < scrollRect.bottom - 4);
+
+    // 겹치는 경우 입력창 전체 높이 + 여유 56px 확보, 비겹침 시에도 하단 36px 여유 확보
+    const neededH = isOverlapping ? Math.max(176, barH + 56) : 36;
+
+    // 4) 실제 콘텐츠 맨 아래(댓글 목록 하단)에 물리 스페이서 배치 → 모든 브라우저에서 확실히 끝까지 스크롤
+    let spacer = document.getElementById('detail-scroll-spacer-v130');
+    if (!spacer) {
+      spacer = document.createElement('div');
+      spacer.id = 'detail-scroll-spacer-v130';
+    }
+
+    if (targetScroll.contains(composerBar)) {
+      // composerBar가 scrollBox 내부에 있는 경우, composerBar 바로 앞에 스페이서 배치
+      let directBarChild = composerBar;
+      while (directBarChild.parentElement && directBarChild.parentElement !== targetScroll) {
+        directBarChild = directBarChild.parentElement;
+      }
+      if (spacer.parentElement !== targetScroll || spacer.nextSibling !== directBarChild) {
+        targetScroll.insertBefore(spacer, directBarChild);
+      }
+    } else {
+      if (spacer.parentElement !== targetScroll || targetScroll.lastElementChild !== spacer) {
+        targetScroll.appendChild(spacer);
+      }
+    }
+
+    const hPx = neededH + 'px';
+    setImp(spacer, 'height', hPx);
+    setImp(spacer, 'min-height', hPx);
+
+    // 보조: targetScroll 자체 padding-bottom도 최소 여유 확보
+    if (isOverlapping) {
+      const curPb = parseFloat(window.getComputedStyle(targetScroll).paddingBottom) || 0;
+      if (curPb < 24) {
+        setImp(targetScroll, 'padding-bottom', '24px');
+      }
+    }
+  }
+
+  function patchCommentInputUX() {
+    ensureCommentUXStyles();
+
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach((inp) => {
+      if (inp.type === 'hidden' || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'file') return;
+
+      if (inp.dataset.commentUpgradedV13 === '1') {
+        const linkedTa = inp._linkedTextareaV13;
+        if (linkedTa) {
+          const curPh = inp.getAttribute('placeholder') || '이 소음에 대한 내 의견 남기기';
+          if (linkedTa.placeholder !== curPh) linkedTa.placeholder = curPh;
+        }
+        return;
+      }
+
+      const ph = inp.getAttribute('placeholder') || '';
+      const row = inp.parentElement;
+      if (!row) return;
+
+      const btnsInRow = Array.from(row.querySelectorAll('button'));
+      const submitBtn = btnsInRow.find((b) => (b.textContent || '').trim() === '등록');
+      const opposeBtn = btnsInRow.find((b) => (b.textContent || '').replace(/\s+/g, '').includes('반대의견'));
+
+      const isCommentInput =
+        (submitBtn && opposeBtn) ||
+        (submitBtn && (ph.includes('의견') || ph.includes('답글') || ph.includes('댓글')));
+
+      if (!isCommentInput) return;
+
+      inp.dataset.commentUpgradedV13 = '1';
+
+      const ta = document.createElement('textarea');
+      ta.className = 'comment-textarea-v13';
+      ta.rows = 2;
+      ta.placeholder = ph || '이 소음에 대한 내 의견 남기기';
+      ta.value = inp.value || '';
+      inp._linkedTextareaV13 = ta;
+
+      const autoResize = () => {
+        ta.style.height = 'auto';
+        const nextH = Math.min(136, Math.max(60, ta.scrollHeight));
+        ta.style.height = nextH + 'px';
+        syncDetailScrollPaddingV130();
+      };
+
+      const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      const setNativeVal = (v) => {
+        if (desc && desc.set) desc.set.call(inp, v);
+      };
+
+      try {
+        Object.defineProperty(inp, 'value', {
+          configurable: true,
+          get() {
+            return ta.value;
+          },
+          set(v) {
+            const str = v == null ? '' : String(v);
+            setNativeVal(str);
+            if (ta.value !== str) {
+              ta.value = str;
+              autoResize();
+            }
+          }
+        });
+      } catch (e) {}
+
+      inp.focus = function () {
+        ta.focus();
+        setTimeout(() => {
+          try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+        }, 0);
+      };
+
+      ta.addEventListener('input', () => {
+        setNativeVal(ta.value);
+        autoResize();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
+      const phObs = new MutationObserver(() => {
+        const nextPh = inp.getAttribute('placeholder') || '이 소음에 대한 내 의견 남기기';
+        if (ta.placeholder !== nextPh) ta.placeholder = nextPh;
+      });
+      phObs.observe(inp, { attributes: true, attributeFilter: ['placeholder'] });
+
+      setImp(inp, 'display', 'none');
+
+      setImp(row, 'display', 'flex');
+      setImp(row, 'flex-direction', 'column');
+      setImp(row, 'align-items', 'stretch');
+      setImp(row, 'gap', '8px');
+      setImp(row, 'height', 'auto');
+      setImp(row, 'max-height', 'none');
+      setImp(row, 'padding', '9px 12px');
+      setImp(row, 'box-sizing', 'border-box');
+
+      // ★ 화면 전체 컨테이너의 height를 망가뜨리지 않도록 소형 입력창 래퍼에만 적용
+      if (row.parentElement && isSmallComposerWrapperV130(row.parentElement)) {
+        setImp(row.parentElement, 'height', 'auto');
+        setImp(row.parentElement, 'max-height', 'none');
+      }
+
+      const actionRow = document.createElement('div');
+      actionRow.className = 'comment-action-row-v13';
+
+      const leftGroup = document.createElement('div');
+      leftGroup.style.cssText = 'display:flex; align-items:center; gap:8px;';
+
+      if (opposeBtn) {
+        setImp(opposeBtn, 'padding', '7px 12px');
+        setImp(opposeBtn, 'font-size', '13.5px');
+        setImp(opposeBtn, 'min-height', '34px');
+        setImp(opposeBtn, 'white-space', 'nowrap');
+        leftGroup.appendChild(opposeBtn);
+      }
+
+      actionRow.appendChild(leftGroup);
+
+      if (submitBtn) {
+        setImp(submitBtn, 'padding', '7px 20px');
+        setImp(submitBtn, 'font-size', '14px');
+        setImp(submitBtn, 'font-weight', '700');
+        setImp(submitBtn, 'min-height', '34px');
+        setImp(submitBtn, 'white-space', 'nowrap');
+        actionRow.appendChild(submitBtn);
+      }
+
+      row.insertBefore(ta, row.firstChild);
+      row.appendChild(actionRow);
+
+      if (submitBtn) {
+        submitBtn.addEventListener('click', () => {
+          setTimeout(() => {
+            if ((desc && desc.get ? desc.get.call(inp) : '') === '' && ta.value !== '') {
+              ta.value = '';
+              autoResize();
+            }
+          }, 120);
+        });
+      }
+
+      autoResize();
+    });
+
+    syncDetailScrollPaddingV130();
+  }
+
+  /* =========================================================================
+     0-5. 변호사 탭 타이틀('소음 해결 변호사') + 변호사 전용 맵 v1.2.4 전면 개편
+          - 상단 드롭다운에서 수임 전 변호사명 노출 제거 (관할 구역만 표시)
+          - 지도 이동 시 구버전 소음카드 깜빡임 버그 원천 차단 (CSS 즉시 숨김 + 0ms 트랙 옵저버)
+          - '호수 비공개' 문구 완전 제거 (층수만 깔끔하게 표시)
+          - 하단 소음카드 공간 꽉 채우기: 신뢰지수 계산 내역 + 임계치 참여 사용자 목록 배치
+          - 수임 상태 동기화: 수임 가능 / 본건 수임 중 / 수임 중 (버튼 줄바꿈 깨짐 수정)
+          - 사건 상세 분석 모달: 증언 요약 제거 → 24시간 소음 패턴 막대 그래프 삽입
+     ========================================================================= */
+  function loadLocalClaims() {
+    try {
+      return JSON.parse(localStorage.getItem(CLAIM_LOC_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  const REVIEW_LOC_KEY = '53db_lawyer_reviews_v1';
+
+  function saveLocalClaim(key, lawyerId, extra) {
+    if (!key) return;
+    try {
+      const map = loadLocalClaims();
+      const prev = map[key] || {};
+      map[key] = Object.assign({}, prev, {
+        lawyerId: lawyerId || prev.lawyerId || 'me',
+        ts: prev.ts || Date.now()
+      }, extra || {});
+      localStorage.setItem(CLAIM_LOC_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function loadLocalReviews() {
+    try {
+      return JSON.parse(localStorage.getItem(REVIEW_LOC_KEY) || '[]');
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalReview(reviewObj) {
+    try {
+      const arr = loadLocalReviews();
+      const idx = arr.findIndex((r) => r.id === reviewObj.id);
+      if (idx >= 0) arr[idx] = reviewObj;
+      else arr.unshift(reviewObj);
+      localStorage.setItem(REVIEW_LOC_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  function getCurrentLawyerIdentity(screenRoot) {
+    const st = getAppState();
+    let id = '';
+    if (st) {
+      id = st.selectedLawyerId || st.currentLawyerId || st.lawyerId || '';
+    }
+    if (!id && screenRoot) {
+      const sel = screenRoot.querySelector('select');
+      if (sel && sel.value) id = String(sel.value);
+    }
+    if (!id) {
+      try {
+        if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+          id = firebase.auth().currentUser.uid;
+        }
+      } catch (e) {}
+    }
+    return String(id || 'local_lawyer');
+  }
+
+  function stripHoPrivate(str) {
+    return String(str || '')
+      .replace(/\s*[·•,\/]\s*호수\s*비공개/g, '')
+      .replace(/\(\s*호수\s*비공개\s*\)/g, '')
+      .replace(/호수\s*비공개/g, '')
+      .replace(/\(\s*\)/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function ensureLawyerMapV124Styles() {
+    const old1 = document.getElementById('lawyer-map-v121-styles');
+    if (old1) old1.remove();
+    const old2 = document.getElementById('lawyer-map-v124-styles');
+    if (old2) old2.remove();
+    if (document.getElementById('lawyer-map-b134-styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lawyer-map-b134-styles';
+    style.textContent = [
+      '#screen-lawyer-map:not([hidden]), .lm121-screen-fixed:not([hidden]):not(.hidden) {',
+      '  display: flex !important;',
+      '  flex-direction: column !important;',
+      '  height: 100dvh !important;',
+      '  max-height: 100dvh !important;',
+      '  overflow: hidden !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '#screen-lawyer-map[hidden], .lm121-screen-fixed[hidden], .lm121-screen-fixed.hidden {',
+      '  display: none !important;',
+      '}',
+      /* A안: 지도를 화면의 65~70%까지 크게 확보하고 하단 공백 완전 제거 */
+      '#screen-lawyer-map .lmap-area, .lm121-map-flex {',
+      '  flex: 1 1 auto !important;',
+      '  min-height: 300px !important;',
+      '  height: auto !important;',
+      '  max-height: none !important;',
+      '  position: relative !important;',
+      '}',
+      '#screen-lawyer-map #lawyer-kakao-map {',
+      '  width: 100% !important;',
+      '  height: 100% !important;',
+      '  min-height: 300px !important;',
+      '  touch-action: none !important;',
+      '}',
+      '#screen-lawyer-map .lmap-bottom-sheet, .lm121-bottom-panel {',
+      '  flex: 0 0 auto !important;',
+      '  height: auto !important;',
+      '  min-height: 0 !important;',
+      '  max-height: none !important;',
+      '  overflow: visible !important;',
+      '  padding-top: 8px !important;',
+      '  padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;',
+      '  background: #FFFFFF !important;',
+      '  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08) !important;',
+      '  z-index: 15 !important;',
+      '}',
+      '#screen-lawyer-map #lmap-case-panel, .lm121-track {',
+      '  display: flex !important;',
+      '  flex-direction: row !important;',
+      '  flex-wrap: nowrap !important;',
+      '  width: 100% !important;',
+      '  overflow-x: hidden !important;',
+      '  overflow-y: hidden !important;',
+      '  gap: 10px !important;',
+      '  padding: 4px 12px 6px 12px !important;',
+      '  margin: 0 !important;',
+      '  box-sizing: border-box !important;',
+      '  scrollbar-width: none !important;',
+      '}',
+      '#screen-lawyer-map #lmap-case-panel.lm121-multi, .lm121-track.lm121-multi {',
+      '  overflow-x: auto !important;',
+      '  scroll-snap-type: x mandatory !important;',
+      '  -webkit-overflow-scrolling: touch !important;',
+      '  touch-action: pan-x !important;',
+      '}',
+      '#screen-lawyer-map #lmap-case-panel::-webkit-scrollbar, .lm121-track::-webkit-scrollbar { display: none !important; }',
+      '.lm121-track > :not(.lm121-card-shell):not(.lm141-empty) {',
+      '  display: none !important;',
+      '}',
+      '.lm141-empty {',
+      '  width: 100%; padding: 20px 14px; text-align: center; background: #F8FAFC;',
+      '  border: 1px dashed #CBD5E1; border-radius: 14px; color: #64748B;',
+      '  font-size: 13.5px; font-weight: 700; line-height: 1.5; box-sizing: border-box;',
+      '}',
+      '.lm121-card-shell > :not(.lm121-compact) {',
+      '  display: none !important;',
+      '}',
+      '.lm121-card-shell {',
+      '  display: block !important;',
+      '  flex: 0 0 100% !important;',
+      '  width: 100% !important;',
+      '  min-width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  scroll-snap-align: center !important;',
+      '  box-sizing: border-box !important;',
+      '  padding: 0 !important;',
+      '  margin: 0 !important;',
+      '  border: none !important;',
+      '  background: transparent !important;',
+      '  box-shadow: none !important;',
+      '  overflow: visible !important;',
+      '}',
+      '.lm121-track.lm121-multi .lm121-card-shell {',
+      '  flex: 0 0 92% !important;',
+      '  width: 92% !important;',
+      '  min-width: 92% !important;',
+      '  max-width: 92% !important;',
+      '}',
+      /* 슬림 카드 1장 (딥 네이비·뉴트럴 슬레이트 톤) */
+      '.lm121-compact {',
+      '  width: 100%;',
+      '  background: #FFFFFF;',
+      '  border: 1.5px solid #E2E8F0;',
+      '  border-radius: 16px;',
+      '  padding: 12px 14px 11px 14px;',
+      '  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);',
+      '  cursor: pointer;',
+      '  box-sizing: border-box;',
+      '  transition: transform 0.14s ease;',
+      '  user-select: none;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '.lm121-compact:active { transform: scale(0.99); }',
+      '.lm121-row1 {',
+      '  display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px;',
+      '}',
+      '.lm121-badge-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }',
+      '@keyframes lm151BeaconPulse {',
+      '  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.72), 0 0 8px rgba(220, 38, 38, 0.85); opacity: 1; }',
+      '  65% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0), 0 0 10px rgba(220, 38, 38, 0.5); opacity: 0.92; }',
+      '  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0), 0 0 8px rgba(220, 38, 38, 0.85); opacity: 1; }',
+      '}',
+      '.lm151-beacon-dot {',
+      '  display: inline-block; width: 9px; height: 9px; border-radius: 50%;',
+      '  background: #DC2626; flex-shrink: 0; margin-right: 5px;',
+      '  animation: lm151BeaconPulse 1.55s ease-out infinite;',
+      '}',
+      '.lm151-status-dot {',
+      '  display: inline-block; width: 7px; height: 7px; border-radius: 50%;',
+      '  flex-shrink: 0; margin-right: 5px;',
+      '}',
+      '.lm121-badge {',
+      '  display: inline-flex; align-items: center; font-size: 13px; font-weight: 800;',
+      '  padding: 0; border-radius: 0; background: transparent; border: none;',
+      '  white-space: nowrap; letter-spacing: -0.02em; pointer-events: none;',
+      '}',
+      '.lm121-badge.avail { color: #DC2626; }',
+      '.lm121-badge.prog { color: #D97706; }',
+      '.lm121-badge.mine { color: #1E3A8A; }',
+      '.lm121-badge.other { color: #1E3A8A; }',
+      '.lm121-badge.closed { color: #1E3A8A; }',
+      '.lm121-dong {',
+      '  font-size: 13px; font-weight: 700; color: #475569; white-space: nowrap;',
+      '  overflow: hidden; text-overflow: ellipsis;',
+      '}',
+      '.lm121-more-hint {',
+      '  font-size: 12.5px; font-weight: 800; color: #1E3A8A; white-space: nowrap; flex-shrink: 0;',
+      '}',
+      '.lm121-main {',
+      '  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px;',
+      '}',
+      '.lm121-title {',
+      '  font-size: 19px; font-weight: 900; color: #0F172A; letter-spacing: -0.03em;',
+      '  line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
+      '}',
+      '.lm121-loc {',
+      '  font-size: 13.5px; font-weight: 600; color: #64748B; margin-bottom: 9px;',
+      '  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em;',
+      '}',
+      '.lm121-metrics {',
+      '  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;',
+      '}',
+      '.lm121-metric-box {',
+      '  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 11px;',
+      '  padding: 7px 5px; text-align: center; box-sizing: border-box;',
+      '}',
+      '.lm121-metric-lbl {',
+      '  font-size: 11.5px; font-weight: 600; color: #64748B; margin-bottom: 2px; white-space: nowrap;',
+      '}',
+      '.lm121-metric-val {',
+      '  font-size: 15.5px; font-weight: 900; color: #0F172A; font-variant-numeric: tabular-nums;',
+      '  white-space: nowrap; letter-spacing: -0.02em;',
+      '}',
+      '.lm121-metric-val.purple { color: #1E3A8A; }',
+      '.lm121-metric-val.navy { color: #0F172A; }',
+      /* 사건 상세 분석 모달 (딥 네이비 브랜드 톤) */
+      '.lm121-modal-overlay {',
+      '  position: fixed; inset: 0; z-index: 99998; background: rgba(15, 23, 42, 0.58);',
+      '  display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box;',
+      '}',
+      '.lm121-modal-sheet {',
+      '  width: 100%; max-width: 392px; max-height: 90dvh; overflow-y: auto;',
+      '  background: #FFFFFF; border-radius: 22px; box-shadow: 0 22px 54px rgba(15, 23, 42, 0.30);',
+      '  font-family: inherit; box-sizing: border-box; overflow-x: hidden;',
+      '}',
+      '.lm121-modal-hero {',
+      '  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);',
+      '  color: #FFFFFF; padding: 18px 18px 16px 18px; position: relative;',
+      '}',
+      '.lm121-modal-close {',
+      '  position: absolute; top: 14px; right: 14px; width: 32px; height: 32px;',
+      '  border-radius: 999px; border: none; background: rgba(255, 255, 255, 0.16);',
+      '  color: #FFFFFF; font-size: 17px; font-weight: 700; cursor: pointer;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.lm121-modal-body { padding: 16px 18px 18px 18px; }',
+      '.lm121-info-card {',
+      '  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px;',
+      '  padding: 12px 14px; margin-bottom: 10px;',
+      '}',
+      '.lm121-info-lbl {',
+      '  font-size: 12.5px; font-weight: 800; color: #1E3A8A; margin-bottom: 5px;',
+      '  display: flex; justify-content: space-between; align-items: center;',
+      '}',
+      '.lm121-info-txt {',
+      '  font-size: 14px; font-weight: 600; color: #1E293B; line-height: 1.5; word-break: keep-all;',
+      '}',
+      /* 24시간 소음 패턴 막대 그래프 — 심각도 기반 컬러 규칙 (보라색 제거) */
+      '.lm124-chart-bars {',
+      '  display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 2px;',
+      '  height: 76px; padding: 8px 4px 4px 4px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;',
+      '}',
+      '.lm124-bar-col {',
+      '  height: 100%; display: flex; flex-direction: column-reverse; align-items: stretch; justify-content: flex-start; gap: 2px;',
+      '}',
+      '.lm124-bar-empty {',
+      '  width: 100%; height: 3px; border-radius: 2px; background: #E2E8F0; flex-shrink: 0;',
+      '}',
+      '.lm135-cell {',
+      '  width: 100%; border-radius: 2px; flex-shrink: 0; transition: height 0.2s;',
+      '}',
+      '.lm135-cell.sev-high { background: #DC2626; }',
+      '.lm135-cell.sev-mid { background: #D97706; }',
+      '.lm135-cell.sev-low { background: #1E3A8A; }',
+      '.lm124-chart-axis {',
+      '  display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #64748B; margin-top: 4px; padding: 0 2px;',
+      '}',
+      '.lm134-chart-legend {',
+      '  display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 7px;',
+      '  font-size: 11px; font-weight: 700; color: #475569;',
+      '}',
+      '.lm134-leg-item { display: inline-flex; align-items: center; gap: 4px; }',
+      '.lm134-leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }',
+      '.lm121-modal-actions {',
+      '  display: flex; gap: 8px; margin-top: 14px;',
+      '}',
+      '.lm121-btn-spot {',
+      '  flex: 1; height: 48px; border-radius: 13px; border: 1.5px solid #CBD5E1;',
+      '  background: #FFFFFF; color: #1E293B; font-size: 15px; font-weight: 800; cursor: pointer;',
+      '  white-space: nowrap;',
+      '}',
+      '.lm121-btn-accept {',
+      '  flex: 1.5; height: 48px; border-radius: 13px; border: none;',
+      '  background: #1E3A8A; color: #FFFFFF; font-size: 15px; font-weight: 800; cursor: pointer;',
+      '  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.24); white-space: nowrap;',
+      '}',
+      '.lm121-btn-accept.mine {',
+      '  background: #0F766E; box-shadow: none; cursor: pointer;',
+      '}',
+      '.lm121-btn-accept.other {',
+      '  background: #94A3B8; box-shadow: none; cursor: not-allowed;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function escapeHtmlV121(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function findMatchingPostForLawyerCard(data) {
+    const st = getAppState();
+    if (!st || !Array.isArray(st.posts) || st.posts.length === 0) return null;
+
+    const cleanLoc = (data.location || '').replace(/\([^)]*\)/g, '').trim();
+    const titleWord = (data.title || '').split(/[·•]/)[0].trim();
+
+    let best = null;
+    let bestScore = -1;
+    st.posts.forEach((p) => {
+      let sc = 0;
+      if (cleanLoc && p.bldgName && cleanLoc.includes(p.bldgName)) sc += 5;
+      if (data.dong && p.adminDong && p.adminDong.includes(data.dong)) sc += 3;
+      if (titleWord && ((p.category && p.category.includes(titleWord)) || (p.title && p.title.includes(titleWord)))) sc += 3;
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = p;
+      }
+    });
+    return bestScore > 0 ? best : (st.posts.length === 1 ? st.posts[0] : null);
+  }
+
+  function classifyEventSeverityB135(text, hour, whoLevel, isMainReport) {
+    const t = String(text || '');
+    const isNight = (typeof hour === 'number') && (hour >= 22 || hour <= 5);
+    const hasExtremeKw = /쇳덩이|아령|철렁|수면|잠들|잠을|미치|폭발|굉음|극심|고통|괴로|노이로제|처벌|던지|심각|불안/.test(t);
+    const hasModerateKw = /심하|시끄|울림|쿵|반복|스트레스|계속|발망치|진동|불편|신경|경고|신고|거슬/.test(t);
+    const hasMildKw = /조금|약간|가끔|살짝|반응이|정도|그냥|괜찮|들려요|들립/.test(t);
+
+    if (hasExtremeKw) return 3; // 극심한 피해·고통 호소 → 레드
+    if (isMainReport && Number(whoLevel || 0) >= 4 && isNight) return 3;
+    if (hasMildKw && !hasExtremeKw) {
+      return isNight ? 2 : 1; // 반응이 좀 심하다/가벼운 언급 → 앰버(심야) 또는 딥 네이비(주간)
+    }
+    if (hasModerateKw) return 2; // 중간 강도 불편·주의 → 앰버
+    if (isMainReport && Number(whoLevel || 0) >= 3) return 2;
+    return 1; // 일반·경미 감지 → 딥 네이비
+  }
+
+  function formatHourLabelB136(h) {
+    if (typeof formatKoreanHour === 'function') {
+      try { return formatKoreanHour(h); } catch (e) {}
+    }
+    const hh = Number(h);
+    if (Number.isNaN(hh) || hh < 0 || hh > 23) return '시간 미정';
+    const p2 = String(hh).padStart(2, '0');
+    if (hh <= 5) return `새벽 ${p2}시`;
+    if (hh <= 11) return `오전 ${p2}시`;
+    if (hh <= 17) return `오후 ${p2}시`;
+    if (hh <= 21) return `저녁 ${p2}시`;
+    return `심야 ${p2}시`;
+  }
+
+  function buildHourlyCounts(post, patternStr) {
+    // ★ b136 확정 규칙: 24시간 패턴은 '공감' 완전 제외 — 텍스트 기록(최초 제보 + 이웃 댓글)만 1건 = 1칸 누적
+    const hourStacks = Array.from({ length: 24 }, () => []);
+    const counts = new Array(24).fill(0);
+    let total = 0;
+
+    const mainText = post ? String(post.content || post.title || '') : '';
+    const mainWho = post ? Number(post.whoLevel || 0) : 0;
+    let peakHourFromMetrics = -1;
+
+    if (post) {
+      try {
+        if (typeof computePostMetrics === 'function') {
+          const m = computePostMetrics(post);
+          if (m && typeof m.peakHour === 'number') peakHourFromMetrics = m.peakHour;
+        }
+      } catch (e) {}
+
+      let mainHour = (typeof post.hour === 'number' && post.hour >= 0 && post.hour < 24)
+        ? post.hour
+        : (peakHourFromMetrics >= 0 ? peakHourFromMetrics : -1);
+
+      if (mainHour < 0 && patternStr) {
+        const hm = patternStr.match(/(새벽|오전|오후|밤|저녁|심야)?\s*(\d{1,2})\s*시/);
+        if (hm) {
+          let h = parseInt(hm[2], 10);
+          if ((hm[1] === '오후' || hm[1] === '밤' || hm[1] === '저녁') && h < 12) h += 12;
+          if (hm[1] === '새벽' && h === 12) h = 0;
+          if (h >= 0 && h < 24) mainHour = h;
+        }
+      }
+
+      // 1) 최초 소음 제보 1건 개별 심각도 분석
+      if (mainHour >= 0) {
+        hourStacks[mainHour].push(classifyEventSeverityB135(mainText, mainHour, mainWho, true));
+      }
+
+      // 2) 이웃 댓글·답글 각 1건씩 개별 심각도 분석 (반대의견 제외, 공감 버튼 완전 제외)
+      if (Array.isArray(post.comments)) {
+        post.comments.forEach((c) => {
+          if (!c || c.isOppose) return;
+          const txt = String(c.text || c.content || '');
+          const m = txt.match(/(새벽|오전|오후|밤|저녁|심야)?\s*(\d{1,2})\s*시/);
+          let detectedHour = -1;
+          if (m) {
+            let h = parseInt(m[2], 10);
+            if (m[1] === '오후' || m[1] === '밤' || m[1] === '저녁') {
+              if (h < 12) h += 12;
+            } else if (m[1] === '새벽' && h === 12) {
+              h = 0;
+            }
+            if (h >= 0 && h < 24) detectedHour = h;
+          } else if (/낮에|점심|오후/.test(txt)) {
+            detectedHour = 14;
+          } else if (/새벽/.test(txt)) {
+            detectedHour = mainHour >= 0 ? mainHour : 2;
+          } else if (/밤에|야간/.test(txt)) {
+            detectedHour = 23;
+          } else if (mainHour >= 0) {
+            detectedHour = mainHour;
+          }
+
+          if (detectedHour >= 0) {
+            const sev = classifyEventSeverityB135(txt, detectedHour, 0, false);
+            hourStacks[detectedHour].push(sev);
+          }
+        });
+      }
+    }
+
+    // 3) post 객체가 없는 경우에만 패턴 문자열에서 최소 1건 폴백 복원
+    const preSum = hourStacks.reduce((acc, arr) => acc + arr.length, 0);
+    if (preSum === 0 && patternStr) {
+      const hMatch = patternStr.match(/(새벽|오전|오후|밤|저녁|심야)?\s*(\d{1,2})\s*시/);
+      if (hMatch) {
+        let h = parseInt(hMatch[2], 10);
+        if ((hMatch[1] === '오후' || hMatch[1] === '밤' || hMatch[1] === '저녁') && h < 12) h += 12;
+        if (hMatch[1] === '새벽' && h === 12) h = 0;
+        if (h >= 0 && h < 24) {
+          hourStacks[h].push((h >= 22 || h <= 5) ? 3 : 1);
+        }
+      }
+    }
+
+    // 4) 바닥부터 심각(레드) → 주의(앰버) → 일반(딥네이비) 순 정렬 + 최다 집중 시간대 산출
+    let peakHour = -1;
+    let peakCount = 0;
+    for (let h = 0; h < 24; h++) {
+      hourStacks[h].sort((a, b) => b - a);
+      counts[h] = hourStacks[h].length;
+      total += counts[h];
+      if (counts[h] > peakCount) {
+        peakCount = counts[h];
+        peakHour = h;
+      }
+    }
+
+    const dayPrefix = (post && post.day) ? `${post.day} · ` : '';
+    const peakLabel = peakHour >= 0
+      ? `${dayPrefix}${formatHourLabelB136(peakHour)} (${peakCount}건)`
+      : '기록 집계 중';
+
+    return { counts, hourStacks, total, peakHour, peakCount, peakLabel };
+  }
+
+  function buildNriBreakdown(post, nriVal) {
+    const score = parseInt(String(nriVal || '0').replace(/[^0-9]/g, ''), 10) || 0;
+    if (post && typeof computePostMetrics === 'function') {
+      try {
+        const m = computePostMetrics(post);
+        if (m) {
+          const shock = m.shockScore ?? m.kShock ?? Math.round(score * 0.30);
+          const night = m.nightScore ?? m.kNight ?? Math.round(score * 0.25);
+          const repeat = m.repeatScore ?? m.kRepeat ?? Math.round(score * 0.25);
+          const neighbor = m.neighborScore ?? m.kNeighbor ?? Math.max(0, score - shock - night - repeat);
+          return { shock, night, repeat, neighbor };
+        }
+      } catch (e) {}
+    }
+    const shock = Math.round(score * 0.30);
+    const night = Math.round(score * 0.25);
+    const repeat = Math.round(score * 0.25);
+    const neighbor = Math.max(0, score - shock - night - repeat);
+    return { shock, night, repeat, neighbor };
+  }
+
+  function buildParticipantList(post, partVal, legalFull) {
+    const users = [];
+    const seen = new Set();
+
+    const addUser = (name, agree) => {
+      const clean = String(name || '').trim();
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      users.push({ name: clean, agree: !!agree });
+    };
+
+    if (post) {
+      if (post.authorName || post.nickname) {
+        addUser(post.authorName || post.nickname, true);
+      } else {
+        addUser('최초 제보자', true);
+      }
+      if (Array.isArray(post.comments)) {
+        post.comments.forEach((c, idx) => {
+          const nm = c.authorName || c.nickname || c.user || `참여 이웃 ${idx + 1}`;
+          addUser(nm, !c.isOppose);
+        });
+      }
+      if (Array.isArray(post.empathyUsers)) {
+        post.empathyUsers.forEach((u, idx) => {
+          const nm = typeof u === 'string' ? `공감 이웃 ${idx + 1}` : (u.nickname || u.name || `공감 이웃 ${idx + 1}`);
+          addUser(nm, false);
+        });
+      }
+    }
+
+    const partNumMatch = String(partVal || '').match(/^(\d+)/);
+    const targetCnt = partNumMatch ? parseInt(partNumMatch[1], 10) : 0;
+    const agreeMatch = String(legalFull || '').match(/\((\d+)명\)/);
+    const agreeCnt = agreeMatch ? parseInt(agreeMatch[1], 10) : 0;
+
+    while (users.length < targetCnt) {
+      const idx = users.length + 1;
+      addUser(`참여 세대 ${idx}`, idx <= agreeCnt);
+    }
+
+    return users.slice(0, 8);
+  }
+
+  function parseLawyerCardData(cardEl, screenRoot) {
+    const rawLines = (cardEl.innerText || cardEl.textContent || '')
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const fullText = rawLines.join(' ');
+
+    // 동네명 추출
+    let dong = '';
+    const dongMatch = fullText.match(/([가-힣0-9]+(?:동|읍|면|가))\b/);
+    if (dongMatch) dong = dongMatch[1];
+
+    // 소음 제목 · dB 추출
+    let title = '';
+    const titleLine = rawLines.find((l) => /\d+\s*dB/i.test(l) && !l.includes('신뢰지수') && l.length <= 40);
+    if (titleLine) {
+      title = titleLine;
+    } else {
+      title = rawLines.find((l) => l.includes('·') && !l.includes('임계치') && !l.includes('발생 패턴') && !l.includes('건물 정보') && l.length <= 36) || '소음 피해 사건';
+    }
+
+    // 위치/건물명 추출 ('호수 비공개' 완전 제거, 층수만 유지)
+    let location = '';
+    const locLine = rawLines.find((l) => l.includes('호수 비공개') || (l.includes('층') && !l.includes('건물 정보') && !l.includes('준공')));
+    if (locLine) {
+      location = stripHoPrivate(locLine);
+    }
+
+    // 핵심 지표 3종 추출
+    const nriMatch = fullText.match(/신뢰지수\s*([0-9]+\s*(?:점|%))/);
+    const partMatch = fullText.match(/참여\s*\/?\s*임계치?\s*([0-9]+\s*\/\s*[0-9]+\s*세대?)/);
+    const legalMatch = fullText.match(/법적\s*대응\s*찬성\s*([0-9]+%(?:\s*\([0-9]+명\))?)/);
+
+    const nriVal = nriMatch ? nriMatch[1].replace(/\s+/g, '') : '-';
+    const partVal = partMatch ? partMatch[1].replace(/\s+/g, '') : '-';
+    const legalFull = legalMatch ? legalMatch[1].trim() : '-';
+    const legalShort = legalFull.replace(/\s*\([^)]*\)/, '').trim();
+
+    // 상세 정보 (발생 패턴, 건물 정보)
+    let pattern = '';
+    const patLine = rawLines.find((l) => l.startsWith('발생 패턴'));
+    if (patLine) pattern = patLine.replace(/^발생\s*패턴\s*[:：]?\s*/, '').trim();
+
+    let bldgInfo = '';
+    const bldgIdx = rawLines.findIndex((l) => l.startsWith('건물 정보'));
+    if (bldgIdx !== -1) {
+      bldgInfo = rawLines[bldgIdx].replace(/^건물\s*정보\s*[:：]?\s*/, '').trim();
+      if (rawLines[bldgIdx + 1] && !rawLines[bldgIdx + 1].startsWith('"') && !rawLines[bldgIdx + 1].includes('수임') && rawLines[bldgIdx + 1].length < 25) {
+        bldgInfo += ' ' + rawLines[bldgIdx + 1];
+      }
+    }
+
+    // 원본 버튼 참조 보관
+    const origBtns = Array.from(cardEl.querySelectorAll('button')).filter((b) => !b.closest('.lm121-compact'));
+    const viewSpotBtn = origBtns.find((b) => (b.textContent || '').includes('현장'));
+    const acceptBtn = origBtns.find((b) => {
+      const t = (b.textContent || '').trim();
+      return b !== viewSpotBtn && (t.includes('수임') || t.includes('검토') || t.includes('선점') || t.includes('대응') || t.length >= 3);
+    });
+
+    const matchedPost = findMatchingPostForLawyerCard({ title, location, dong });
+    const caseKey = matchedPost ? String(matchedPost.id) : `${dong}_${title}_${location}`;
+    const myLawyerId = getCurrentLawyerIdentity(screenRoot);
+
+    // 수임 상태 판별 (본건 수임 중 / 타 변호사 수임 중 / 수임 가능 / 충족 진행 중)
+    const badgeLine = rawLines.find((l) => l.includes('임계치') || l.includes('수임') || l.includes('충족 진행')) || '';
+    const cleanBadgeLine = badgeLine.replace(/현장\s*보기/g, '').trim();
+
+    const localClaims = loadLocalClaims();
+    const localClaim = localClaims[caseKey] || null;
+
+    let claimedBy = null;
+    if (matchedPost && (matchedPost.claimedBy || matchedPost.lawyerId || matchedPost.claimedLawyerId || matchedPost.status === 'claimed')) {
+      claimedBy = String(matchedPost.claimedBy || matchedPost.lawyerId || matchedPost.claimedLawyerId || 'other_lawyer');
+    } else if (localClaim) {
+      claimedBy = String(localClaim.lawyerId);
+    } else if (cleanBadgeLine.includes('수임 완료') || cleanBadgeLine.includes('수임 중') || (acceptBtn && acceptBtn.disabled && (acceptBtn.textContent || '').includes('수임'))) {
+      claimedBy = 'other_lawyer';
+    }
+
+    let claimState = 'avail'; // 'avail' | 'mine' | 'other' | 'prog'
+    let shortBadge = '★ 수임 가능';
+    let fullBadge = '★ 임계치 달성 (수임 가능)';
+
+    const isCaseClosed = !!(
+      (matchedPost && (matchedPost.caseClosed === true || matchedPost.status === 'closed')) ||
+      (localClaim && localClaim.closed === true)
+    );
+
+    if (isCaseClosed) {
+      claimState = 'closed';
+      shortBadge = '✓ 수임 종료';
+      fullBadge = '✓ 수임 종료 (사건 완료)';
+    } else if (claimedBy) {
+      if (claimedBy === myLawyerId || claimedBy === 'me') {
+        claimState = 'mine';
+        shortBadge = '● 본건 수임 중';
+        fullBadge = '● 본건 수임 중';
+      } else {
+        claimState = 'other';
+        shortBadge = '● 수임 중';
+        fullBadge = '● 타 변호사 수임 중';
+      }
+    } else {
+      const nriNum = parseInt(String(nriVal || '0').replace(/[^0-9]/g, ''), 10) || 0;
+      if (nriNum >= 90) {
+        claimState = 'avail';
+        shortBadge = '★ 수임 가능';
+        fullBadge = '★ 임계치 도달 (수임 가능)';
+      } else {
+        claimState = 'prog';
+        shortBadge = '● 임계치 근접';
+        fullBadge = '● 임계치 근접 (90점 도달 시 수임 가능)';
+      }
+    }
+
+    const hourly = buildHourlyCounts(matchedPost, pattern);
+    const nriBreakdown = buildNriBreakdown(matchedPost, nriVal);
+    const participants = buildParticipantList(matchedPost, partVal, legalFull);
+
+    // 실시간 이웃 집계 4종 산출 (참여 / 공감 / 댓글 / 법적찬성)
+    let cntPart = 0;
+    let cntEmpathy = 0;
+    let cntComment = 0;
+    const partNumM = String(partVal || '').match(/^(\d+)/);
+    if (partNumM) cntPart = parseInt(partNumM[1], 10);
+    if (matchedPost) {
+      try {
+        if (typeof computePostMetrics === 'function') {
+          const m = computePostMetrics(matchedPost);
+          if (m) {
+            if (typeof m.uniqueCnt === 'number') cntPart = Math.max(cntPart, m.uniqueCnt);
+            if (typeof m.empathyCnt === 'number') cntEmpathy = m.empathyCnt;
+            else if (typeof m.heardCnt === 'number') cntEmpathy = m.heardCnt;
+          }
+        }
+      } catch (e) {}
+      if (!cntEmpathy) {
+        if (Array.isArray(matchedPost.empathyUsers)) cntEmpathy = matchedPost.empathyUsers.length;
+        else if (Array.isArray(matchedPost.heardUsers)) cntEmpathy = matchedPost.heardUsers.length;
+        else if (typeof matchedPost.likes === 'number') cntEmpathy = matchedPost.likes;
+        else if (typeof matchedPost.empathy === 'number') cntEmpathy = matchedPost.empathy;
+      }
+      if (Array.isArray(matchedPost.comments)) {
+        cntComment = matchedPost.comments.filter((c) => c && !c.isOppose).length;
+      }
+    }
+    const liveStats = {
+      cntPart: cntPart || 0,
+      cntEmpathy: cntEmpathy || 0,
+      cntComment: cntComment || 0,
+      pctLegal: legalShort || '0%'
+    };
+
+    return {
+      caseKey, myLawyerId, claimState,
+      fullBadge, shortBadge, dong, title, location,
+      nriVal, partVal, legalFull, legalShort,
+      pattern, bldgInfo,
+      hourly, nriBreakdown, participants, liveStats,
+      viewSpotBtn, acceptBtn
+    };
+  }
+
+  function render24HourChartHtml(hourly) {
+    const hourStacks = (hourly && Array.isArray(hourly.hourStacks))
+      ? hourly.hourStacks
+      : Array.from({ length: 24 }, () => []);
+
+    const maxStack = Math.max(4, ...hourStacks.map((arr) => arr.length));
+    const cellH = Math.min(13, Math.max(4, Math.floor((64 - (maxStack - 1) * 2) / maxStack)));
+    const sevCls = { 3: 'sev-high', 2: 'sev-mid', 1: 'sev-low' };
+
+    const cols = hourStacks.map((stack, h) => {
+      if (!stack || stack.length === 0) {
+        return `<div class="lm124-bar-col" title="${h}시: 0건"><div class="lm124-bar-empty"></div></div>`;
+      }
+      let cHigh = 0, cMid = 0, cLow = 0;
+      const cellsHtml = stack.map((sev) => {
+        if (sev === 3) cHigh++;
+        else if (sev === 2) cMid++;
+        else cLow++;
+        const cls = sevCls[sev] || 'sev-low';
+        return `<div class="lm135-cell ${cls}" style="height:${cellH}px;"></div>`;
+      }).join('');
+
+      const tipParts = [];
+      if (cHigh) tipParts.push(`심각 ${cHigh}`);
+      if (cMid) tipParts.push(`주의 ${cMid}`);
+      if (cLow) tipParts.push(`일반 ${cLow}`);
+      const tip = `${h}시: 총 ${stack.length}건 (${tipParts.join(' · ')})`;
+
+      return `<div class="lm124-bar-col" title="${tip}">${cellsHtml}</div>`;
+    }).join('');
+
+    return [
+      `<div class="lm124-chart-bars">${cols}</div>`,
+      '<div class="lm124-chart-axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>',
+      '<div class="lm134-chart-legend">',
+      '  <span class="lm134-leg-item"><span class="lm134-leg-dot" style="background:#DC2626;"></span>심각·고통</span>',
+      '  <span class="lm134-leg-item"><span class="lm134-leg-dot" style="background:#D97706;"></span>주의·불편</span>',
+      '  <span class="lm134-leg-item"><span class="lm134-leg-dot" style="background:#1E3A8A;"></span>일반 감지</span>',
+      '</div>',
+      '<div class="lm136-chart-note">※ 단순 공감 제외 · 제보·댓글 텍스트 분석 기준 (1건=1칸)</div>'
+    ].join('');
+  }
+
+  function openLawyerCaseModalV124(data, onClaimUpdated) {
+    const existing = document.getElementById('modal-lawyer-case-v121');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'modal-lawyer-case-v121';
+    overlay.className = 'lm121-modal-overlay';
+
+    let acceptLabel = '이 사건 수임하기';
+    let acceptCls = 'lm121-btn-accept';
+    let acceptDisabled = false;
+
+    if (data.claimState === 'closed') {
+      acceptLabel = '수임 종료 완료';
+      acceptCls = 'lm121-btn-accept other';
+      acceptDisabled = true;
+    } else if (data.claimState === 'mine') {
+      acceptLabel = '수임 종료 처리';
+      acceptCls = 'lm121-btn-accept mine';
+      acceptDisabled = false;
+    } else if (data.claimState === 'other') {
+      acceptLabel = '수임 중';
+      acceptCls = 'lm121-btn-accept other';
+      acceptDisabled = true;
+    } else if (data.claimState === 'prog') {
+      acceptLabel = '90점 도달 시 수임 가능';
+      acceptCls = 'lm121-btn-accept other';
+      acceptDisabled = true;
+    }
+
+    const totalReports = data.hourly ? data.hourly.total : 0;
+
+    overlay.innerHTML = [
+      '<div class="lm121-modal-sheet">',
+      '  <div class="lm121-modal-hero">',
+      '    <button type="button" class="lm121-modal-close" id="lm121-close-btn" aria-label="닫기">✕</button>',
+      `    <div style="display:inline-block; font-size:12px; font-weight:800; background:rgba(255,255,255,0.16); color:#FFFFFF; padding:4px 10px; border-radius:999px; margin-bottom:10px;">${escapeHtmlV121(data.fullBadge)}</div>`,
+      `    <div style="font-size:22px; font-weight:900; letter-spacing:-0.03em; line-height:1.25; margin-bottom:4px;">${escapeHtmlV121(data.title)}</div>`,
+      `    <div style="font-size:14px; font-weight:600; color:#CBD5E1;">${data.dong ? escapeHtmlV121(data.dong) + ' · ' : ''}${escapeHtmlV121(data.location || '위치 상세 확인')}</div>`,
+      '  </div>',
+      '  <div class="lm121-modal-body" style="padding:13px 14px 16px 14px;">',
+      (() => {
+        const scoreNum = Math.min(100, Math.max(0, parseInt(String(data.nriVal || '0').replace(/[^0-9]/g, ''), 10) || 0));
+        const stage = getNRIStageInfo(scoreNum);
+        const markerLeft = Math.max(4, Math.min(96, scoreNum));
+        const nb = data.nriBreakdown || { shock: 0, night: 0, repeat: 0, neighbor: 0 };
+        const ls = data.liveStats || { cntPart: 0, cntEmpathy: 0, cntComment: 0, pctLegal: data.legalShort || '0%' };
+        return [
+          '    <div style="background:linear-gradient(180deg, #0F172A 0%, #172554 100%); border-radius:15px; padding:12px; color:#F8FAFC; margin-bottom:10px; box-sizing:border-box;">',
+          '      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">',
+          '        <span style="font-size:13.5px; font-weight:800; color:#FFFFFF; letter-spacing:-0.02em;">신뢰지수 (NRI)</span>',
+          `        <span style="font-size:11.5px; font-weight:800; color:#0F172A; background:#FFFFFF; padding:2px 9px; border-radius:999px;">참여/임계 ${escapeHtmlV121(data.partVal)}</span>`,
+          '      </div>',
+          '      <div style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:11px; padding:9px 11px; margin-bottom:8px;">',
+          '        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px;">',
+          '          <div style="display:flex; align-items:center; gap:7px;">',
+          `            <span style="font-size:26px; font-weight:900; line-height:1; color:${stage.color}; font-variant-numeric:tabular-nums;">${scoreNum}<span style="font-size:14px; font-weight:700; margin-left:1px;">점</span></span>`,
+          `            <span style="font-size:12px; font-weight:700; color:${stage.color}; background:${stage.bg}; border:1px solid ${stage.border}; padding:2px 8px; border-radius:999px;">${stage.label}</span>`,
+          '          </div>',
+          '          <span style="font-size:11.5px; color:#94A3B8; font-weight:600;">100점 만점</span>',
+          '        </div>',
+          '        <div style="position:relative; height:7px; border-radius:999px; background:linear-gradient(90deg, #64748B 0%, #64748B 39%, #F59E0B 40%, #F59E0B 69%, #2563EB 70%, #2563EB 89%, #3B82F6 90%, #3B82F6 100%); margin-bottom:5px;">',
+          `          <div style="position:absolute; top:50%; left:${markerLeft}%; transform:translate(-50%, -50%); width:13px; height:13px; border-radius:50%; background:#FFFFFF; border:3px solid ${stage.color}; box-shadow:0 0 8px rgba(255,255,255,0.85);"></div>`,
+          '        </div>',
+          '        <div style="display:flex; justify-content:space-between; font-size:11px; color:#94A3B8; font-weight:600; letter-spacing:-0.02em;">',
+          '          <span>0 초기</span><span>40 주의</span><span style="color:#93C5FD;">70 높음</span><span style="color:#93C5FD;">90+ 임계</span>',
+          '        </div>',
+          '      </div>',
+          '      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px;">',
+          `        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:13.5px;"><span style="color:#CBD5E1; font-weight:500;">충격·진동</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${nb.shock}</span></div>`,
+          `        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:13.5px;"><span style="color:#CBD5E1; font-weight:500;">심야교란</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${nb.night}</span></div>`,
+          `        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:13.5px;"><span style="color:#CBD5E1; font-weight:500;">반복성</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${nb.repeat}</span></div>`,
+          `        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border-radius:8px; padding:6px 9px; font-size:13.5px;"><span style="color:#CBD5E1; font-weight:500;">이웃검증</span><span style="color:#FFFFFF; font-weight:800; font-variant-numeric:tabular-nums;">${nb.neighbor}</span></div>`,
+          '      </div>',
+          '      <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:10px; padding:8px 9px;">',
+          '        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">',
+          '          <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#6EE7B7;">',
+          '            <span class="nri-live-dot-v11"></span><span>실시간 이웃 집계</span>',
+          '          </div>',
+          '          <span style="font-size:11px; color:#94A3B8; font-weight:600;">참여 시 즉시 반영</span>',
+          '        </div>',
+          '        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; text-align:center;">',
+          `          <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11px; color:#CBD5E1; margin-bottom:1px;">참여</div><div style="font-size:14px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;">${ls.cntPart}<span style="font-size:10.5px; font-weight:600; color:#94A3B8;">명</span></div></div>`,
+          `          <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11px; color:#CBD5E1; margin-bottom:1px;">공감</div><div style="font-size:14px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;">${ls.cntEmpathy}<span style="font-size:10.5px; font-weight:600; color:#94A3B8;">명</span></div></div>`,
+          `          <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11px; color:#CBD5E1; margin-bottom:1px;">댓글</div><div style="font-size:14px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;">${ls.cntComment}<span style="font-size:10.5px; font-weight:600; color:#94A3B8;">건</span></div></div>`,
+          `          <div style="background:rgba(255,255,255,0.07); border-radius:7px; padding:5px 2px;"><div style="font-size:11px; color:#CBD5E1; margin-bottom:1px;">법적찬성</div><div style="font-size:14px; font-weight:900; color:#93C5FD; font-variant-numeric:tabular-nums;">${escapeHtmlV121(ls.pctLegal)}</div></div>`,
+          '        </div>',
+          '      </div>',
+          '    </div>'
+        ].join('');
+      })(),
+      '    <div class="lm121-info-card" style="background:#FFFFFF; border:1px solid #E2E8F0; margin-bottom:10px;">',
+      '      <div class="pattern-v112-head">',
+      '        <span class="pattern-v112-title">24시간 소음 발생 패턴</span>',
+      `        <span class="pattern-v112-total-badge">누적 총 <b>${totalReports}</b>건</span>`,
+      '      </div>',
+      '      <div class="pattern-v112-peak-row">',
+      '        <span class="pattern-v112-peak-lbl">최다 집중 시간대</span>',
+      `        <span class="pattern-v112-peak-val">${escapeHtmlV121((data.hourly && data.hourly.peakHour >= 0) ? data.hourly.peakLabel : (data.pattern || '기록 집계 중'))}</span>`,
+      '      </div>',
+      render24HourChartHtml(data.hourly),
+      '    </div>',
+      data.bldgInfo ? [
+        '    <div class="lm121-info-card" style="margin-bottom:10px; padding:10px 12px;">',
+        '      <div class="lm121-info-lbl" style="margin-bottom:3px;"><span>🏢 건물 정보 (공공데이터)</span></div>',
+        `      <div class="lm121-info-txt" style="font-size:13px;">${escapeHtmlV121(data.bldgInfo)}</div>`,
+        '    </div>'
+      ].join('') : '',
+      '    <div class="lm121-modal-actions">',
+      data.viewSpotBtn ? '      <button type="button" class="lm121-btn-spot" id="lm121-act-spot">현장 보기</button>' : '',
+      `      <button type="button" class="${acceptCls}" id="lm121-act-accept" ${acceptDisabled ? 'disabled' : ''}>${escapeHtmlV121(acceptLabel)}</button>`,
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    overlay.querySelector('#lm121-close-btn').onclick = close;
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
+
+    const spotBtn = overlay.querySelector('#lm121-act-spot');
+    if (spotBtn && data.viewSpotBtn) {
+      spotBtn.onclick = () => {
+        close();
+        data.viewSpotBtn.click();
+      };
+    }
+
+    const accBtn = overlay.querySelector('#lm121-act-accept');
+    if (accBtn && !acceptDisabled) {
+      accBtn.onclick = async () => {
+        const myDoc = lawyerAuthCache.myLawyerDoc || {};
+        const myLawyerName = myDoc.name || myDoc.lawyerName || '담당 변호사';
+
+        if (data.claimState === 'mine') {
+          if (!confirm('본 사건의 법률 대응을 종료 처리하시겠습니까?\n종료 시 피해 주민이 소음 해결 만족도 후기를 남길 수 있습니다.')) return;
+          saveLocalClaim(data.caseKey, data.myLawyerId, {
+            closed: true,
+            closedAt: Date.now(),
+            lawyerName: myLawyerName,
+            lawyerDocId: myDoc._id || ''
+          });
+          const st = getAppState();
+          const pObj = st && Array.isArray(st.posts) ? st.posts.find((p) => String(p.id) === String(data.caseKey)) : null;
+          if (pObj) {
+            pObj.caseClosed = true;
+            pObj.status = 'closed';
+            pObj.claimedLawyerName = myLawyerName;
+          }
+          try {
+            if (typeof firebase !== 'undefined' && firebase.firestore && data.caseKey) {
+              await firebase.firestore().collection('posts').doc(String(data.caseKey)).set({
+                caseClosed: true,
+                status: 'closed',
+                closedAt: new Date().toISOString(),
+                claimedBy: data.myLawyerId,
+                claimedLawyerName: myLawyerName,
+                claimedLawyerDocId: myDoc._id || ''
+              }, { merge: true });
+            }
+          } catch (e) {}
+          close();
+          safeToast('수임 종료 처리되었습니다. 주민들이 만족도 평가를 남길 수 있습니다.');
+          if (typeof onClaimUpdated === 'function') onClaimUpdated();
+          return;
+        }
+
+        saveLocalClaim(data.caseKey, data.myLawyerId, {
+          closed: false,
+          lawyerName: myLawyerName,
+          lawyerDocId: myDoc._id || ''
+        });
+        try {
+          if (typeof firebase !== 'undefined' && firebase.firestore && data.caseKey) {
+            await firebase.firestore().collection('posts').doc(String(data.caseKey)).set({
+              claimedBy: data.myLawyerId,
+              claimedLawyerName: myLawyerName,
+              claimedLawyerDocId: myDoc._id || '',
+              status: 'claimed'
+            }, { merge: true });
+          }
+        } catch (e) {}
+        close();
+        if (data.acceptBtn) data.acceptBtn.click();
+        if (typeof onClaimUpdated === 'function') onClaimUpdated();
+      };
+    }
+  }
+
+  function patchLawyerTabTitle() {
+    const headings = document.querySelectorAll('h1, h2, h3, div, span');
+    headings.forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (t === '소음 변호사') {
+        el.textContent = '소음 해결 변호사';
+      } else if (t === '활동 변호사') {
+        el.textContent = '53dB 활동 변호사';
+      } else if (t === '실시간 공유 소음') {
+        el.textContent = '53dB 공유 소음';
+      }
+    });
+  }
+
+  function sanitizeLawyerHeaderSelect(screenRoot) {
+    // 수임 전 상단 드롭다운에서 특정 변호사 이름 노출 제거 (관할 구역만 표시)
+    const selects = screenRoot.querySelectorAll('select');
+    selects.forEach((sel) => {
+      Array.from(sel.options).forEach((opt) => {
+        const txt = (opt.textContent || '').trim();
+        if (txt.includes('변호사')) {
+          const regionMatch = txt.match(/\(([^)]+)\)/);
+          opt.textContent = regionMatch ? `${regionMatch[1]} 관할 구역` : '담당 구역 선택';
+        }
+      });
+    });
+  }
+
+
+  /* =========================================================================
+     0-5B. 변호사 전용 맵 노출 필터 (NRI 70점 이상: 임계치 도달 90+ 및 바로 아래 단계 70~89)
+           + 입점 승인 변호사 로그인 시 전용 맵 자동 진입 (b141)
+     ========================================================================= */
+  let lawyerCasesWrappedB141 = false;
+  let lawyerAutoOpenedUidB141 = '';
+
+  function parseNriNumberB144(val) {
+    if (typeof val === 'number' && !Number.isNaN(val) && val > 0 && val <= 100) return val;
+    if (typeof val === 'string') {
+      const m = val.match(/(\d+(?:\.\d+)?)/);
+      if (m) {
+        const num = Number(m[1]);
+        if (!Number.isNaN(num) && num > 0 && num <= 100) return num;
+      }
+    }
+    return 0;
+  }
+
+  function extractNriFromObjB144(obj, depth) {
+    if (!obj || typeof obj !== 'object' || (depth || 0) > 2) return 0;
+    const primaryKeys = [
+      'nri', 'nriScore', 'nriTotal', 'nriValue',
+      'cis', 'cisScore', 'trustScore', 'trustIndex',
+      'reliabilityScore', 'reliability', 'totalScore', 'score'
+    ];
+    for (let i = 0; i < primaryKeys.length; i++) {
+      const k = primaryKeys[i];
+      if (!(k in obj)) continue;
+      const v = obj[k];
+      const num = parseNriNumberB144(v);
+      if (num > 0) return num;
+      if (v && typeof v === 'object') {
+        const nested = extractNriFromObjB144(v, (depth || 0) + 1);
+        if (nested > 0) return nested;
+      }
+    }
+    // 키 이름이 다른 경우(예: totalNri, finalTrust 등) 패턴 탐색
+    const keys = Object.keys(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (/nri|cis|trust|reliab/i.test(k) && !/shock|night|repeat|neighbor|max|min|target|threshold|label|grade|stage|color|text|desc/i.test(k)) {
+        const num = parseNriNumberB144(obj[k]);
+        if (num > 0) return num;
+      }
+    }
+    return 0;
+  }
+
+  function getCaseNriScoreB141(item) {
+    if (!item) return 0;
+    // 1) item 자체 및 item.metrics / item.m / item.analysis / item.nri 탐색
+    const directCandidates = [item, item.metrics, item.m, item.analysis, item.nriObj, item.trust];
+    for (let i = 0; i < directCandidates.length; i++) {
+      const sc = extractNriFromObjB144(directCandidates[i], 0);
+      if (sc > 0) return sc;
+    }
+
+    // 2) post 객체에 대해 원앱 computePostMetrics 및 NRI 계산 함수 호출
+    const post = item.post || item;
+    if (post && typeof post === 'object') {
+      const calcFns = [
+        typeof computePostMetrics === 'function' ? computePostMetrics : null,
+        typeof window.computeNRI === 'function' ? window.computeNRI : null,
+        typeof window.calcNRI === 'function' ? window.calcNRI : null,
+        typeof window.calculateNRI === 'function' ? window.calculateNRI : null,
+        typeof window.getNriScore === 'function' ? window.getNriScore : null
+      ];
+      for (let i = 0; i < calcFns.length; i++) {
+        const fn = calcFns[i];
+        if (!fn) continue;
+        try {
+          const res = fn(post);
+          const sc = typeof res === 'number' ? parseNriNumberB144(res) : extractNriFromObjB144(res, 0);
+          if (sc > 0) return sc;
+        } catch (e) {}
+      }
+
+      // 3) post 자체 필드 탐색
+      const postScore = extractNriFromObjB144(post, 0);
+      if (postScore > 0) return postScore;
+    }
+    return 0;
+  }
+
+  function isCaseEligibleForLawyerMapB141(item) {
+    const score = getCaseNriScoreB141(item);
+    if (score >= 70) return true;
+    const post = (item && item.post) || item;
+    if (post && (post.claimedBy || post.lawyerId || post.claimedLawyerId || post.status === 'claimed')) {
+      return true;
+    }
+    if (post && post.id) {
+      const claims = loadLocalClaims();
+      if (claims[String(post.id)]) return true;
+    }
+    return false;
+  }
+
+  function wrapLawyerDistrictCasesB141() {
+    if (lawyerCasesWrappedB141) return;
+    if (typeof window.getLawyerDistrictCases !== 'function') return;
+    const origFn = window.getLawyerDistrictCases;
+    window.getLawyerDistrictCases = function (curLawyer) {
+      const list = origFn.apply(this, arguments);
+      if (!Array.isArray(list)) return list;
+      return list.filter(isCaseEligibleForLawyerMapB141);
+    };
+    lawyerCasesWrappedB141 = true;
+
+    // 이미 전용 맵이 열려 있다면 필터 기준으로 즉시 재렌더링
+    const lmapScreen = document.getElementById('screen-lawyer-map');
+    if (lmapScreen && !lmapScreen.hidden && typeof window.syncLawyerMapAndCards === 'function') {
+      try { window.syncLawyerMapAndCards(); } catch (e) {}
+    }
+  }
+
+  function maybeAutoOpenLawyerMapB141() {
+    syncLawyerAuthFromLiveStateB143();
+    if (!lawyerAuthCache.loaded || !lawyerAuthCache.isApprovedLawyer || !lawyerAuthCache.uid) return;
+    if (lawyerAutoOpenedUidB141 === lawyerAuthCache.uid) return;
+
+    // 스플래시나 로그인 화면이 아직 열려 있으면 대기
+    const splash = document.getElementById('screen-splash');
+    const authScr = document.getElementById('screen-auth');
+    const mainScr = document.getElementById('screen-main');
+    const lmapScr = document.getElementById('screen-lawyer-map');
+
+    if ((splash && !splash.hidden) || (authScr && !authScr.hidden)) return;
+    if (lmapScr && !lmapScr.hidden) {
+      lawyerAutoOpenedUidB141 = lawyerAuthCache.uid;
+      return;
+    }
+    if (!mainScr || mainScr.hidden) return;
+
+    if (typeof window.openLawyerMapScreen !== 'function' || typeof window.getAllLawyers !== 'function') return;
+    const lawyers = window.getAllLawyers();
+    if (!Array.isArray(lawyers) || lawyers.length === 0) return;
+
+    lawyerAutoOpenedUidB141 = lawyerAuthCache.uid;
+    const myDoc = lawyerAuthCache.myLawyerDoc;
+    const targetId = (myDoc && (myDoc.id || myDoc._id)) || null;
+    try {
+      window.openLawyerMapScreen(targetId);
+    } catch (e) {
+      console.warn('[53dB v1.0.0+b156] auto open lawyer map warning:', e);
+    }
+  }
+
+  function upgradeLawyerTrackCards(screenRoot, track, bottomPanel) {
+    const allDivs = Array.from(track.children).filter((el) => el.nodeType === 1);
+    if (allDivs.length === 0) return;
+
+    track.classList.add('lm121-track');
+    track.classList.toggle('lm121-multi', allDivs.length > 1);
+
+    allDivs.forEach((cardEl) => {
+      if (cardEl.dataset.lm124Upgraded === '1') return;
+      const t = cardEl.textContent || '';
+      if (!t.includes('신뢰지수') && !t.includes('dB')) return;
+
+      cardEl.dataset.lm124Upgraded = '1';
+      const data = parseLawyerCardData(cardEl, screenRoot);
+      const kwTitle = String(data.title || '').split(/[·•]/)[0].trim();
+      cardEl.dataset.b153Kw = kwTitle;
+      cardEl.dataset.b153State = data.claimState || 'avail';
+
+      cardEl.classList.add('lm121-card-shell');
+
+      const nri = data.nriBreakdown;
+      const userChipsHtml = data.participants.map((u) =>
+        `<span class="lm124-user-chip ${u.agree ? 'agree' : ''}">${u.agree ? '✓ ' : ''}${escapeHtmlV121(u.name)}</span>`
+      ).join('');
+
+      const compact = document.createElement('div');
+      compact.className = 'lm121-compact';
+      compact.innerHTML = [
+        '<div class="lm121-row1">',
+        '  <div class="lm121-badge-wrap">',
+        (() => {
+          const cleanLbl = String(data.shortBadge || '').replace(/^[★●✓]\s*/, '').trim();
+          if (data.claimState === 'avail') {
+            return `    <span class="lm121-badge avail"><span class="lm151-beacon-dot"></span>${escapeHtmlV121(cleanLbl)}</span>`;
+          }
+          const dotColorMap = { prog: '#D97706', mine: '#1E3A8A', other: '#1E3A8A', closed: '#1E3A8A' };
+          const dCol = dotColorMap[data.claimState] || '#64748B';
+          return `    <span class="lm121-badge ${data.claimState}"><span class="lm151-status-dot" style="background:${dCol};"></span>${escapeHtmlV121(cleanLbl)}</span>`;
+        })(),
+        data.dong ? `    <span class="lm121-dong">${escapeHtmlV121(data.dong)}</span>` : '',
+        '  </div>',
+        '  <span class="lm121-more-hint">상세 분석 ›</span>',
+        '</div>',
+        '<div class="lm121-main">',
+        `  <div class="lm121-title">${escapeHtmlV121(data.title)}</div>`,
+        '</div>',
+        `<div class="lm121-loc">${escapeHtmlV121(data.location || '위치 정보 확인')}</div>`,
+        '<div class="lm121-metrics">',
+        `  <div class="lm121-metric-box"><div class="lm121-metric-lbl">신뢰지수</div><div class="lm121-metric-val purple">${escapeHtmlV121(data.nriVal)}</div></div>`,
+        `  <div class="lm121-metric-box"><div class="lm121-metric-lbl">참여/임계</div><div class="lm121-metric-val">${escapeHtmlV121(data.partVal)}</div></div>`,
+        `  <div class="lm121-metric-box"><div class="lm121-metric-lbl">법적찬성</div><div class="lm121-metric-val navy">${escapeHtmlV121(data.legalShort)}</div></div>`,
+        '</div>'
+      ].join('');
+
+      compact.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLawyerCaseModalV124(data, () => {
+          cardEl.dataset.lm124Upgraded = '';
+          compact.remove();
+          upgradeLawyerTrackCards(screenRoot, track, bottomPanel);
+        });
+      });
+
+      cardEl.appendChild(compact);
+    });
+
+    if (!track.dataset.lm121ScrollBound && allDivs.length > 1) {
+      track.dataset.lm121ScrollBound = '1';
+      track.addEventListener('scroll', () => {
+        const cardW = allDivs[0].offsetWidth + 10;
+        if (cardW <= 0) return;
+        const idx = Math.min(allDivs.length - 1, Math.max(0, Math.round(track.scrollLeft / cardW)));
+        track.dataset.b153ActiveIdx = String(idx);
+        if (bottomPanel) {
+          const cntBadge = Array.from(bottomPanel.querySelectorAll('span, div')).find((el) => {
+            if (el.children.length > 0) return false;
+            return /^\d+\s*\/\s*\d+$/.test((el.textContent || '').trim());
+          });
+          if (cntBadge) {
+            cntBadge.textContent = `${idx + 1}/${allDivs.length}`;
+          }
+        }
+        recolorLawyerMapPinsToBlueB151(screenRoot);
+      }, { passive: true });
+    }
+  }
+
+
+  function recolorLawyerMapPinsToBlueB151(screenRoot) {
+    if (!screenRoot) return;
+
+    // 1) 하단 범례(● 임계치 달성=레드 / ● 충족 진행 중=주황 / ● 수임 완료=딥블루) 점+글씨 동시 통일
+    screenRoot.querySelectorAll('div, span, li, p').forEach((el) => {
+      if (el.closest('#lmap-case-panel') || el.closest('#lawyer-kakao-map') || el.closest('#modal-lawyer-case-v121')) return;
+      const t = (el.textContent || '').replace(/\s+/g, '');
+      if (t.length === 0 || t.length > 18) return;
+      let targetColor = '';
+      if (t === '●임계치달성' || t === '임계치달성') targetColor = '#DC2626';
+      else if (t === '●충족진행중' || t === '충족진행중') targetColor = '#D97706';
+      else if (t === '●수임완료' || t === '수임완료') targetColor = '#1E3A8A';
+      if (!targetColor) return;
+
+      setImp(el, 'color', targetColor);
+      // 내부 점 요소(span, i, em, b 등) 색상·배경색 모두 강제 통일
+      el.querySelectorAll('span, i, em, b, div').forEach((ch) => {
+        const ct = (ch.textContent || '').trim();
+        if (ct.length <= 1) {
+          setImp(ch, 'color', targetColor);
+          try {
+            const bg = window.getComputedStyle(ch).backgroundColor;
+            if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+              setImp(ch, 'background-color', targetColor);
+            }
+          } catch (e) {}
+        }
+      });
+      // 앞 형제 점 요소가 있는 경우 함께 통일
+      const prevSib = el.previousElementSibling;
+      if (prevSib && (prevSib.textContent || '').trim().length <= 1) {
+        setImp(prevSib, 'color', targetColor);
+        try {
+          const bg = window.getComputedStyle(prevSib).backgroundColor;
+          if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+            setImp(prevSib, 'background-color', targetColor);
+          }
+        } catch (e) {}
+      }
+    });
+
+    // 2) 현재 하단 카드 목록 및 실제 선택 인덱스 정확히 산출 (#lmap-case-indicator 우선 → scrollLeft → dataset)
+    const panel = document.getElementById('lmap-case-panel');
+    const track = panel ? (panel.querySelector('.lm121-track') || panel) : null;
+    const cardEls = track ? Array.from(track.querySelectorAll('.lm121-card-shell')) : [];
+    if (cardEls.length === 0) return;
+
+    let activeIdx = 0;
+    const indEl = document.getElementById('lmap-case-indicator');
+    const indMatch = indEl ? (indEl.textContent || '').match(/(\d+)\s*\/\s*(\d+)/) : null;
+    if (indMatch) {
+      activeIdx = Math.max(0, Math.min(cardEls.length - 1, parseInt(indMatch[1], 10) - 1));
+    } else if (track && track.scrollLeft > 10 && cardEls[0] && cardEls[0].offsetWidth > 0) {
+      activeIdx = Math.max(0, Math.min(cardEls.length - 1, Math.round(track.scrollLeft / (cardEls[0].offsetWidth + 10))));
+    } else if (track && track.dataset.b153ActiveIdx) {
+      activeIdx = Math.max(0, Math.min(cardEls.length - 1, parseInt(track.dataset.b153ActiveIdx, 10) || 0));
+    }
+
+    const cardsMeta = cardEls.map((c, i) => ({
+      kw: c.dataset.b153Kw || '',
+      state: c.dataset.b153State || 'avail',
+      isActive: i === activeIdx
+    }));
+
+    const stateColorMap = {
+      avail: { hex: '#DC2626', rgba: 'rgba(220, 38, 38, 0.30)' },
+      prog: { hex: '#D97706', rgba: 'rgba(217, 119, 6, 0.28)' },
+      mine: { hex: '#1E3A8A', rgba: 'rgba(30, 58, 138, 0.28)' },
+      other: { hex: '#1E3A8A', rgba: 'rgba(30, 58, 138, 0.28)' },
+      closed: { hex: '#1E3A8A', rgba: 'rgba(30, 58, 138, 0.28)' }
+    };
+
+    const mapCanvas = document.getElementById('lawyer-kakao-map');
+    if (!mapCanvas) return;
+
+    // 3) 지도 위 말단 텍스트 라벨만 정확히 선택 (바깥 핀 래퍼에 흰 박스 씌우는 오류 원천 차단!)
+    const labelEls = Array.from(mapCanvas.querySelectorAll('div, span')).filter((el) => {
+      // 자식에 div, svg, img가 하나라도 있으면 래퍼이므로 제외!
+      if (el.querySelector('div, svg, img')) return false;
+      const t = (el.textContent || '').trim();
+      if (!t || t.length > 22) return false;
+      return cardsMeta.some((cm) => cm.kw && t.includes(cm.kw));
+    });
+
+    labelEls.forEach((lbl) => {
+      const t = (lbl.textContent || '').trim();
+      const matched = cardsMeta.find((cm) => cm.kw && t.includes(cm.kw));
+      if (!matched) return;
+
+      const palette = stateColorMap[matched.state] || stateColorMap.avail;
+      const isSelected = matched.isActive;
+
+      // 말풍선 라벨: 선택된 핀 1개만 단색 채움(흰 글씨), 미선택 핀은 일반 사용자 맵처럼 깔끔한 텍스트
+      if (isSelected) {
+        setImp(lbl, 'background-color', palette.hex);
+        setImp(lbl, 'background-image', 'none');
+        setImp(lbl, 'color', '#FFFFFF');
+        setImp(lbl, 'border', 'none');
+        setImp(lbl, 'border-radius', '999px');
+        setImp(lbl, 'padding', '4px 10px');
+        setImp(lbl, 'font-weight', '800');
+        setImp(lbl, 'box-shadow', `0 3px 10px ${palette.rgba}`);
+      } else {
+        setImp(lbl, 'background-color', 'rgba(255, 255, 255, 0.88)');
+        setImp(lbl, 'background-image', 'none');
+        setImp(lbl, 'color', palette.hex);
+        setImp(lbl, 'border', 'none');
+        setImp(lbl, 'border-radius', '6px');
+        setImp(lbl, 'padding', '2px 6px');
+        setImp(lbl, 'font-weight', '800');
+        setImp(lbl, 'box-shadow', '0 1px 3px rgba(15, 23, 42, 0.14)');
+      }
+
+      // 같은 핀 컨테이너 안의 SVG 핀·펄스 링 색상 통일 (래퍼 자체 배경은 절대 건드리지 않음)
+      let pinWrap = lbl.parentElement;
+      for (let i = 0; i < 3 && pinWrap && pinWrap !== mapCanvas; i++) {
+        if (pinWrap.querySelector('svg')) break;
+        pinWrap = pinWrap.parentElement;
+      }
+      if (pinWrap && pinWrap !== mapCanvas) {
+        // 혹시 이전 스타일이 남아있다면 래퍼 배경 투명 보장
+        if (pinWrap !== lbl) {
+          setImp(pinWrap, 'background-color', 'transparent');
+          setImp(pinWrap, 'box-shadow', 'none');
+          setImp(pinWrap, 'border', 'none');
+        }
+        pinWrap.querySelectorAll('svg path, svg circle, svg ellipse, svg polygon').forEach((node) => {
+          const fill = (node.getAttribute('fill') || '').toLowerCase();
+          if (fill && fill !== 'none' && fill !== '#ffffff' && fill !== '#fff' && fill !== 'white' && fill !== 'transparent') {
+            node.setAttribute('fill', palette.hex);
+          }
+          const stroke = (node.getAttribute('stroke') || '').toLowerCase();
+          if (stroke && stroke !== 'none' && stroke !== '#ffffff' && stroke !== '#fff' && stroke !== 'white' && stroke !== 'transparent') {
+            node.setAttribute('stroke', palette.hex);
+          }
+        });
+        // 펄스 링은 선택된 핀에만 표시, 미선택 핀에서는 숨김
+        pinWrap.querySelectorAll('div, span').forEach((sub) => {
+          if (sub === lbl || sub.contains(lbl) || lbl.contains(sub)) return;
+          if ((sub.textContent || '').trim() !== '') return;
+          const cs = window.getComputedStyle(sub);
+          const br = parseFloat(cs.borderRadius) || 0;
+          if (br >= 20 || cs.borderRadius === '50%') {
+            if (isSelected) {
+              sub.style.removeProperty('display');
+              setImp(sub, 'background-color', palette.rgba);
+              setImp(sub, 'border-color', palette.hex);
+            } else {
+              setImp(sub, 'display', 'none');
+            }
+          }
+        });
+      }
+    });
+  }
+
+  function patchLawyerMapUX() {
+    ensureLawyerMapV124Styles();
+    ensureBlueThemeUnifyB147Styles();
+    patchLawyerTabTitle();
+    wrapLawyerDistrictCasesB141();
+    maybeAutoOpenLawyerMapB141();
+
+    const screenRoot = document.getElementById('screen-lawyer-map');
+    if (!screenRoot || screenRoot.hidden || !isVisibleEl(screenRoot)) return;
+
+    // 상단 변호사명 노출 제거 + 보라색(핀·펄스·범례 포함) 블루 통일
+    sanitizeLawyerHeaderSelect(screenRoot);
+    replaceRemainingPurplesWithBlueB147(screenRoot);
+    recolorLawyerMapPinsToBlueB151(screenRoot);
+
+    const lmapCanvas = document.getElementById('lawyer-kakao-map');
+    if (lmapCanvas && !lmapCanvas.dataset.b151PinObserved) {
+      lmapCanvas.dataset.b151PinObserved = '1';
+      let pinRecolorBusy = false;
+      const pinObs = new MutationObserver(() => {
+        if (pinRecolorBusy) return;
+        pinRecolorBusy = true;
+        try {
+          recolorLawyerMapPinsToBlueB151(screenRoot);
+        } catch (e) {} finally {
+          try { pinObs.takeRecords(); } catch (e) {}
+          pinRecolorBusy = false;
+        }
+      });
+      pinObs.observe(lmapCanvas, { childList: true, subtree: true });
+    }
+
+    // 1화면 고정 + 지도 영역 확장
+    screenRoot.classList.add('lm121-screen-fixed');
+    const mapArea = screenRoot.querySelector('.lmap-area');
+    if (mapArea) mapArea.classList.add('lm121-map-flex');
+    const bottomPanel = screenRoot.querySelector('.lmap-bottom-sheet');
+    if (bottomPanel) bottomPanel.classList.add('lm121-bottom-panel');
+
+    // 지도가 확장된 높이에 맞춰 타일을 꽉 채우도록 Kakao Map relayout 실행
+    const st = getAppState();
+    const mapBox = document.getElementById('lawyer-kakao-map');
+    if (st && st.lawyerMap && mapBox && mapBox.offsetHeight > 0) {
+      const hSig = String(mapBox.offsetHeight);
+      if (mapBox.dataset.lm141LastH !== hSig) {
+        mapBox.dataset.lm141LastH = hSig;
+        setTimeout(() => {
+          try {
+            if (st.lawyerMap) {
+              if (typeof st.lawyerMap.setDraggable === 'function') st.lawyerMap.setDraggable(true);
+              if (typeof st.lawyerMap.setZoomable === 'function') st.lawyerMap.setZoomable(true);
+              if (typeof st.lawyerMap.relayout === 'function') st.lawyerMap.relayout();
+            }
+          } catch (e) {}
+        }, 60);
+      }
+    }
+
+    const panel = document.getElementById('lmap-case-panel');
+    if (!panel) return;
+
+    // 내부에 캐러셀 래퍼가 1겹 더 있는 경우 실제 카드들의 부모를 track으로 선택
+    let track = panel;
+    const directChildren = Array.from(panel.children).filter((el) => el.nodeType === 1);
+    if (directChildren.length === 1 && !directChildren[0].classList.contains('lm121-card-shell') && !directChildren[0].classList.contains('lm141-empty')) {
+      const grandChildren = Array.from(directChildren[0].children).filter((el) => el.nodeType === 1 && ((el.textContent || '').includes('신뢰지수') || (el.textContent || '').includes('dB')));
+      if (grandChildren.length >= 1) {
+        track = directChildren[0];
+      }
+    }
+
+    upgradeLawyerTrackCards(screenRoot, track, bottomPanel);
+
+    // 70점 이상 사건이 0건일 때 깔끔한 빈 상태 표시
+    const validCards = Array.from(track.children).filter((el) => el.classList && el.classList.contains('lm121-card-shell'));
+    if (validCards.length === 0) {
+      if (!track.querySelector('.lm141-empty')) {
+        track.innerHTML = '<div class="lm141-empty">현재 화면 내에 임계치 도달(90점+) 또는 근접(70점+) 사건이 없습니다.<br><span style="font-size:12px; font-weight:600; color:#94A3B8;">초기·주의 단계 소음은 좌측 상단 &lt; 버튼(일반 소음지도)에서 확인할 수 있습니다.</span></div>';
+      }
+    } else {
+      const oldEmpty = track.querySelector('.lm141-empty');
+      if (oldEmpty) oldEmpty.remove();
+    }
+
+    // ★ 0ms 전용 옵저버: 지도 이동으로 구버전 카드가 재렌더링되는 즉시(페인트 전) 새 카드로 교체
+    if (!panel.dataset.lm124TrackObserved) {
+      panel.dataset.lm124TrackObserved = '1';
+      const trackObs = new MutationObserver(() => {
+        patchLawyerMapUX();
+      });
+      trackObs.observe(panel, { childList: true });
+    }
+  }
+
+  /* =========================================================================
+     1. 112 문자 신고 고도화
+     ========================================================================= */
+  function buildSmart112Text() {
+    const st = getAppState();
+    const post = st && Array.isArray(st.posts)
+      ? (st.posts.find((p) => p.id === st.selectedPostId) || st.posts[0] || null)
+      : null;
+
+    const nowStr = formatNowKST();
+
+    if (!post) {
+      const dong = (st && st.viewportDong) ? st.viewportDong : '현재 위치';
+      return [
+        '[53데시벨 소음신고]',
+        `일시: ${nowStr}`,
+        `장소: ${dong} 인근 (상세 주소/건물명을 입력해 주세요)`,
+        '유형/강도: 생활소음',
+        '내용: 지속적인 소음으로 피해가 심각합니다. 현장 확인 및 계도 부탁드립니다.'
+      ].join('\n');
+    }
+
+    const metrics = (typeof computePostMetrics === 'function') ? computePostMetrics(post) : null;
+    const who = (typeof WHO_LEVELS !== 'undefined' && WHO_LEVELS[post.whoLevel])
+      ? WHO_LEVELS[post.whoLevel]
+      : { full: '체감 강도 높음' };
+
+    const dayStr = post.day || '반복 발생';
+    const peakH = (metrics && typeof metrics.peakHour === 'number')
+      ? metrics.peakHour
+      : (typeof post.hour === 'number' ? post.hour : null);
+    const hourStr = (peakH !== null)
+      ? (typeof formatKoreanHour === 'function' ? formatKoreanHour(peakH) : `${String(peakH).padStart(2, '0')}시`)
+      : '';
+    const patternStr = hourStr ? ` (패턴: ${dayStr} · ${hourStr} 집중)` : ` (패턴: ${dayStr})`;
+
+    const road = (post.roadAddr || '').trim();
+    const jibun = (post.jibunAddr || '').trim();
+    const bldg = (post.bldgName || '').trim();
+    const dong = (post.adminDong || (st && st.viewportDong) || '').trim();
+
+    let addr = road || jibun || dong || '위치 정보 확인 필요';
+    if (road && jibun && !road.includes(jibun) && !jibun.includes(road)) {
+      addr += ` (지번: ${jibun})`;
+    }
+    if (bldg && !addr.includes(bldg)) {
+      addr += ` ${bldg}`;
+    }
+    if (post.space === 'indoor' && post.floor) {
+      addr += ` ${post.floor}층 인근`;
+    } else if (post.space === 'outdoor') {
+      addr += ' 인근 도로/외부';
+    }
+
+    const rawBody = String(post.content || '').replace(/\s+/g, ' ').trim();
+    const cmtTexts = (post.comments || []).map((c) => String(c.text || '')).join(' ');
+    const combined = `${rawBody} ${cmtTexts}`;
+
+    const kwRules = [
+      { re: /쇳덩이|아령|둔탁|떨어지/, label: '쇳덩이·중량물 낙하 유사 충격음' },
+      { re: /발망치|뛰는|쿵쿵|발소리/, label: '반복적인 바닥 충격음(발망치)' },
+      { re: /바이크|오토바이|굉음|배기음|차량/, label: '바이크·차량 굉음' },
+      { re: /고성|욕설|소리치|싸움|난동/, label: '고성방가 및 소란' },
+      { re: /음악|노래|스피커|우퍼/, label: '과도한 음악·음향 소음' },
+      { re: /공사|드릴|망치|철거/, label: '공사·기계 소음' },
+      { re: /개|강아지|반려견|짖/, label: '반려견 지속 짖음 소음' },
+      { re: /배관|물소리|모터|기계음/, label: '설비·배관 진동 소음' }
+    ];
+    const detected = kwRules.filter((r) => r.re.test(combined)).map((r) => r.label);
+
+    const cleanBody = rawBody.replace(/\d+\s*호/g, '인근 세대').slice(0, 75);
+    let summary = '';
+    if (detected.length > 0) {
+      summary = `${hourStr ? hourStr + ' 시간대 ' : ''}${detected.slice(0, 2).join(', ')}이(가) 반복 발생하고 있습니다.`;
+    } else if (cleanBody) {
+      summary = `${cleanBody}${rawBody.length > 75 ? '...' : ''}`;
+    } else {
+      summary = `${post.category || '생활소음'} 피해가 지속적으로 발생하고 있습니다.`;
+    }
+
+    const partCnt = metrics ? Math.max(1, metrics.uniqueCnt || 1) : 1;
+    const cis = metrics && typeof metrics.cis === 'number' ? metrics.cis : null;
+    const dataNote = cis ? ` (인근 ${partCnt}세대 참여 · 신뢰지수 ${cis}점)` : '';
+    const closing = post.space === 'outdoor'
+      ? '야간·생활 소음 피해가 심각하여 현장 확인 및 조치 부탁드립니다.'
+      : '수면 방해 등 피해가 심각하여 현장 확인 및 계도 부탁드립니다.';
+
+    return [
+      '[53데시벨 소음신고]',
+      `일시: ${nowStr}${patternStr}`,
+      `장소: ${addr}`,
+      `유형/강도: ${post.category || '생활소음'} · ${who.full || '높음'}`,
+      `내용: ${summary}${dataNote} ${closing}`
+    ].join('\n');
+  }
+
+  function buildSmsHref(text) {
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    return `sms:112${isIOS ? '&' : '?'}body=${encodeURIComponent(text)}`;
+  }
+
+  function setup112Upgrade() {
+    const modal = document.getElementById('modal-112');
+    const previewBox = document.getElementById('sms-preview-text');
+    const smsLink = document.getElementById('link-sms-112');
+    const copyBtn = document.getElementById('btn-copy-112');
+    if (!modal || !previewBox || !smsLink) return;
+
+    let editor = document.getElementById('sms-edit-textarea');
+    if (!editor) {
+      previewBox.style.display = 'none';
+      editor = document.createElement('textarea');
+      editor.id = 'sms-edit-textarea';
+      editor.rows = 8;
+      editor.style.cssText = [
+        'width:100%', 'box-sizing:border-box', 'padding:12px',
+        'border-radius:12px', 'border:1.5px solid #CBD5E1',
+        'background:#F8FAFC', 'color:#0F172A', 'font-size:13.5px',
+        'line-height:1.55', 'font-family:inherit', 'resize:vertical',
+        'outline:none', 'min-height:175px'
+      ].join(';');
+
+      const tip = document.createElement('div');
+      tip.style.cssText = 'font-size:12px; color:#64748B; margin-top:-4px;';
+      tip.textContent = '※ 발송 전 현장 상황이나 추가 위치 안내를 직접 수정할 수 있습니다.';
+
+      previewBox.parentNode.insertBefore(editor, previewBox.nextSibling);
+      editor.parentNode.insertBefore(tip, editor.nextSibling);
+
+      editor.addEventListener('input', () => {
+        const val = editor.value;
+        previewBox.textContent = val;
+        smsLink.href = buildSmsHref(val);
+      });
+    }
+
+    if (copyBtn && !copyBtn.dataset.patched112) {
+      copyBtn.dataset.patched112 = '1';
+      copyBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const text = editor.value || previewBox.textContent || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => safeToast('112 신고 문구가 복사되었습니다.'));
+        } else {
+          editor.select();
+          document.execCommand('copy');
+          safeToast('112 신고 문구가 복사되었습니다.');
+        }
+      }, true);
+    }
+
+    const refresh112 = () => {
+      const smartText = buildSmart112Text();
+      editor.value = smartText;
+      previewBox.textContent = smartText;
+      smsLink.href = buildSmsHref(smartText);
+    };
+
+    const obs = new MutationObserver(() => {
+      if (!modal.hidden) {
+        setTimeout(refresh112, 0);
+      }
+    });
+    obs.observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  /* =========================================================================
+     2. PC 위치 오차(장수서창동 튕김) 방어 및 수동 이동 위치 기억
+     ========================================================================= */
+  function saveManualLocation(lat, lng) {
+    if (!lat || !lng) return;
+    try {
+      localStorage.setItem(MANUAL_LOC_KEY, JSON.stringify({ lat: Number(lat), lng: Number(lng), ts: Date.now() }));
+    } catch (e) {}
+  }
+
+  function loadManualLocation() {
+    try {
+      const raw = localStorage.getItem(MANUAL_LOC_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return (obj && obj.lat && obj.lng) ? obj : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setupLocationGuard() {
+    window.requestDeviceLocation = function (onSuccess, onFail) {
+      if (!navigator.geolocation) {
+        if (onFail) onFail('위치 서비스를 지원하지 않는 브라우저입니다.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 0;
+
+          if (acc > 500) {
+            if (onFail) onFail('PC 환경은 위치 오차가 큽니다. 상단 동네 선택이나 검색창을 이용해 주세요.');
+            return;
+          }
+
+          const st = getAppState();
+          if (st) {
+            st.myLat = lat;
+            st.myLng = lng;
+          }
+          try {
+            if (typeof STORAGE_KEYS !== 'undefined' && STORAGE_KEYS.LAST_GPS) {
+              localStorage.setItem(STORAGE_KEYS.LAST_GPS, JSON.stringify({ lat, lng, ts: Date.now() }));
+            }
+          } catch (e) {}
+          if (onSuccess) onSuccess(lat, lng);
+        },
+        () => {
+          if (onFail) onFail('현재 위치를 확인할 수 없습니다. 상단 동네 선택이나 검색창을 이용해 주세요.');
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+      );
+    };
+
+    let mapHooked = false;
+    const pollMap = setInterval(() => {
+      const st = getAppState();
+      if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
+      if (mapHooked) {
+        clearInterval(pollMap);
+        return;
+      }
+      mapHooked = true;
+      clearInterval(pollMap);
+
+      kakao.maps.event.addListener(st.map, 'dragend', () => {
+        const c = st.map.getCenter();
+        saveManualLocation(c.getLat(), c.getLng());
+      });
+
+      if (IS_DESKTOP) {
+        const applyDesktopCenter = () => {
+          const curSt = getAppState();
+          if (!curSt || !curSt.map) return false;
+          const saved = loadManualLocation();
+          const target = saved || (curSt.posts && curSt.posts.length > 0 && curSt.posts[0].lat && curSt.posts[0].lng
+            ? { lat: curSt.posts[0].lat, lng: curSt.posts[0].lng }
+            : null);
+          if (!target) return false;
+          curSt.centerLat = target.lat;
+          curSt.centerLng = target.lng;
+          curSt.map.setCenter(new kakao.maps.LatLng(target.lat, target.lng));
+          if (typeof syncDongLabel === 'function') syncDongLabel(target.lat, target.lng);
+          if (typeof renderHome === 'function') renderHome();
+          return true;
+        };
+        if (!applyDesktopCenter()) {
+          let tries = 0;
+          const waitPosts = setInterval(() => {
+            tries++;
+            if (applyDesktopCenter() || tries >= 20) clearInterval(waitPosts);
+          }, 500);
+        }
+      }
+    }, 400);
+
+    setTimeout(() => clearInterval(pollMap), 20000);
+  }
+
+
+  /* =========================================================================
+     0-6. 변호사 탭 권한 분리 & 변호사 개인 소개 화면 (v1.2.5)
+          - Firestore users + lawyers 기준으로 현재 로그인 사용자의 '입점 승인 변호사' 여부 정확 판별
+          - 변호사 카드 터치 시: 모든 사용자에게 '변호사 소개 화면' 오픈 (사진·이름·사무소·활동지역·담당분야·넉넉한 소개·대표전화·상담안내전용전화 / 입점 문구 제외)
+          - 카드 내 '전용맵 보기' 버튼: 해당 변호사 본인 외 모두 숨김(진입 불가)
+          - 상단 '변호사 전용 맵' 버튼: 승인 변호사는 본인 전용맵, 일반 사용자·미입점자는 '전용맵 둘러보기' 샘플 모달 오픈
+     ========================================================================= */
+  let lawyerAuthCache = {
+    loaded: false,
+    uid: '',
+    email: '',
+    isApprovedLawyer: false,
+    myLawyerDoc: null,
+    lawyers: []
+  };
+
+  function normNameV125(s) {
+    return String(s || '').replace(/변호사/g, '').replace(/\s+/g, '').trim().toLowerCase();
+  }
+
+  function isApprovedDocV125(l) {
+    if (!l) return false;
+    const st = String(l.status || l.state || l.approvalStatus || '').toLowerCase();
+    return l.approved === true || l.isApproved === true || l.verified === true || !!l.approvedAt ||
+      st === 'approved' || st === 'active' || st === 'verified' || st === 'complete' || st === 'completed' || st === 'ok' ||
+      st.includes('승인');
+  }
+
+  function syncLawyerAuthFromLiveStateB143() {
+    const st = getAppState();
+    let uid = lawyerAuthCache.uid || '';
+    let email = lawyerAuthCache.email || '';
+    try {
+      if (!uid && st && st.user && st.user.uid) uid = String(st.user.uid);
+      if (!email && st && st.user && st.user.email) email = String(st.user.email).toLowerCase().trim();
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        if (!uid) uid = String(u.uid || '');
+        if (!email) email = String(u.email || '').toLowerCase().trim();
+      }
+    } catch (e) {}
+
+    let liveList = [];
+    try {
+      if (typeof window.getAllLawyers === 'function') {
+        const res = window.getAllLawyers();
+        if (Array.isArray(res) && res.length > 0) liveList = res;
+      }
+    } catch (e) {}
+    if (liveList.length === 0 && st && Array.isArray(st.experts) && st.experts.length > 0) {
+      liveList = st.experts;
+    }
+
+    if (liveList.length > 0) {
+      const mergedMap = new Map();
+      (lawyerAuthCache.lawyers || []).forEach((l) => {
+        const key = String(l._id || l.id || normNameV125(l.name || l.lawyerName) || '');
+        if (key) mergedMap.set(key, l);
+      });
+      liveList.forEach((l) => {
+        const key = String(l._id || l.id || normNameV125(l.name || l.lawyerName) || '');
+        if (key) mergedMap.set(key, Object.assign({}, mergedMap.get(key) || {}, l));
+      });
+      lawyerAuthCache.lawyers = Array.from(mergedMap.values());
+    }
+
+    const OWNER_UID_KEYS = ['ownerUid', 'uid', 'userId', 'applicantUid', 'lawyerUid', 'createdByUid'];
+    const OWNER_EMAIL_KEYS = ['ownerEmail', 'email', 'userEmail', 'applicantEmail', 'lawyerEmail'];
+    const approvedPool = (lawyerAuthCache.lawyers || []).filter((l) => isApprovedDocV125(l) || (liveList.includes(l) && String(l.status || '').toLowerCase() !== 'pending' && String(l.status || '').toLowerCase() !== 'rejected'));
+
+    let myDoc = null;
+    if (st && st.loggedInLawyerId) {
+      myDoc = approvedPool.find((l) => String(l.id || l._id) === String(st.loggedInLawyerId)) || null;
+    }
+    if (!myDoc && (uid || email)) {
+      myDoc = approvedPool.find((l) => {
+        const lUids = OWNER_UID_KEYS.map((k) => String(l[k] || '').trim()).filter(Boolean);
+        const lEmails = OWNER_EMAIL_KEYS.map((k) => String(l[k] || '').toLowerCase().trim()).filter(Boolean);
+        if (uid && uid.length >= 6 && lUids.includes(uid)) return true;
+        if (email && email.includes('@') && lEmails.includes(email)) return true;
+        return false;
+      }) || null;
+    }
+
+    if (uid) lawyerAuthCache.uid = uid;
+    if (email) lawyerAuthCache.email = email;
+    if (myDoc) {
+      lawyerAuthCache.loaded = true;
+      lawyerAuthCache.isApprovedLawyer = true;
+      lawyerAuthCache.myLawyerDoc = myDoc;
+    }
+  }
+
+  async function refreshLawyerAuthCache() {
+    let uid = '';
+    let email = '';
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        uid = String(u.uid || '');
+        email = String(u.email || '').toLowerCase().trim();
+      }
+    } catch (e) {}
+
+    const st = getAppState();
+    let lawyersList = [];
+    if (st && Array.isArray(st.experts) && st.experts.length > 0) {
+      lawyersList = st.experts.slice();
+    } else if (st && Array.isArray(st.lawyers) && st.lawyers.length > 0) {
+      lawyersList = st.lawyers.slice();
+    }
+
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        const db = firebase.firestore();
+        if (lawyersList.length === 0) {
+          const snap = await db.collection('lawyers').get();
+          if (snap && snap.docs) {
+            lawyersList = snap.docs.map((d) => Object.assign({ _id: d.id }, d.data() || {}));
+          }
+        }
+        let userDoc = null;
+        if (uid) {
+          const uSnap = await db.collection('users').doc(uid).get();
+          if (uSnap && uSnap.exists) userDoc = uSnap.data() || {};
+        }
+
+        const approvedList = lawyersList.filter(isApprovedDocV125);
+        let myDoc = null;
+        const OWNER_UID_KEYS_B142 = ['ownerUid', 'uid', 'userId', 'applicantUid', 'lawyerUid', 'createdByUid'];
+        const OWNER_EMAIL_KEYS_B142 = ['ownerEmail', 'email', 'userEmail', 'applicantEmail', 'lawyerEmail'];
+
+        if (uid || email) {
+          myDoc = approvedList.find((l) => {
+            const lUids = OWNER_UID_KEYS_B142.map((k) => String(l[k] || '').trim()).filter(Boolean);
+            const lEmails = OWNER_EMAIL_KEYS_B142.map((k) => String(l[k] || '').toLowerCase().trim()).filter(Boolean);
+            if (uid && uid.length >= 6 && lUids.includes(uid)) return true;
+            if (email && email.includes('@') && lEmails.includes(email)) return true;
+            if (userDoc && userDoc.lawyerId && (l._id === userDoc.lawyerId || l.id === userDoc.lawyerId)) {
+              // 다른 계정이 명시적 소유자인 경우(승인자 오매칭 잔재) 제외
+              if (lUids.length > 0 && uid && !lUids.includes(uid)) return false;
+              if (lEmails.length > 0 && email && !lEmails.includes(email)) return false;
+              return true;
+            }
+            return false;
+          }) || null;
+        }
+
+        const isRoleLawyer = !!(userDoc && (String(userDoc.role || '').toLowerCase() === 'lawyer' || userDoc.isLawyer === true || userDoc.lawyerApproved === true));
+
+        lawyerAuthCache = {
+          loaded: true,
+          uid,
+          email,
+          isApprovedLawyer: !!(myDoc || (uid && isRoleLawyer)),
+          myLawyerDoc: myDoc,
+          lawyers: lawyersList
+        };
+        schedulePatches(60);
+        return;
+      }
+    } catch (err) {
+      console.warn('[53dB v1.0.0+b156] lawyer auth check warning:', err);
+    }
+
+    lawyerAuthCache = {
+      loaded: true,
+      uid,
+      email,
+      isApprovedLawyer: false,
+      myLawyerDoc: null,
+      lawyers: lawyersList
+    };
+  }
+
+  function ensureLawyerProfileV125Styles() {
+    const old = document.getElementById('lawyer-profile-v125-styles');
+    if (old) old.remove();
+    if (document.getElementById('lawyer-profile-v128-styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lawyer-profile-v128-styles';
+    style.textContent = [
+      '.lp125-overlay {',
+      '  position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.65);',
+      '  display: flex; align-items: flex-end; justify-content: center; padding: 0; box-sizing: border-box;',
+      '}',
+      '.lp125-sheet {',
+      '  width: 100%; max-width: 480px; height: 94dvh; max-height: 94dvh;',
+      '  background: #FFFFFF; border-radius: 22px 22px 0 0; overflow: hidden;',
+      '  display: flex; flex-direction: column; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.28);',
+      '  font-family: inherit; box-sizing: border-box;',
+      '}',
+      /* ① 상단: 로톡형 대형 변호사 사진 포트레이트 영역 */
+      '.lp128-top-photo {',
+      '  position: relative; width: 100%; height: 245px; flex-shrink: 0;',
+      '  background: linear-gradient(160deg, #0F172A 0%, #1E3A8A 55%, #1E3A8A 100%);',
+      '  overflow: hidden; display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.lp128-top-photo img {',
+      '  width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;',
+      '}',
+      '.lp128-photo-empty {',
+      '  display: flex; flex-direction: column; align-items: center; justify-content: center;',
+      '  color: rgba(255, 255, 255, 0.72); gap: 8px; padding-bottom: 48px;',
+      '}',
+      '.lp128-photo-avatar {',
+      '  width: 82px; height: 82px; border-radius: 999px; background: rgba(255, 255, 255, 0.14);',
+      '  border: 2px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 38px;',
+      '}',
+      '.lp128-photo-grad {',
+      '  position: absolute; left: 0; right: 0; bottom: 0; padding: 38px 20px 16px 20px;',
+      '  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.72) 55%, rgba(15, 23, 42, 0.92) 100%);',
+      '  color: #FFFFFF; box-sizing: border-box;',
+      '}',
+      '.lp125-close {',
+      '  position: absolute; top: 14px; right: 14px; z-index: 5; width: 34px; height: 34px;',
+      '  border-radius: 999px; border: none; background: rgba(15, 23, 42, 0.45);',
+      '  color: #FFFFFF; font-size: 18px; font-weight: 700; cursor: pointer;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.lp128-name { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 5px; }',
+      '.lp128-subline { font-size: 14px; font-weight: 600; color: #E2E8F0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }',
+      '.lp128-region-pill {',
+      '  display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700;',
+      '  background: rgba(255, 255, 255, 0.18); color: #FFFFFF; padding: 2px 9px; border-radius: 999px;',
+      '}',
+      /* ② 중단: 담당 분야 + 넉넉한 변호사 소개 (남는 공간 전부 소개로 확장) */
+      '.lp128-mid {',
+      '  flex: 1 1 auto; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;',
+      '  background: #F8FAFC; box-sizing: border-box;',
+      '}',
+      '.lp125-section {',
+      '  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 15px; padding: 14px 16px;',
+      '  box-sizing: border-box;',
+      '}',
+      '.lp125-section.lp125-intro-grow {',
+      '  flex: 1 1 auto; display: flex; flex-direction: column; min-height: 150px;',
+      '}',
+      '.lp125-sec-title {',
+      '  font-size: 13px; font-weight: 800; color: #1E3A8A; margin-bottom: 8px; letter-spacing: -0.02em;',
+      '}',
+      '.lp125-tags { display: flex; flex-wrap: wrap; gap: 6px; }',
+      '.lp125-tag {',
+      '  background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE;',
+      '  padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 700;',
+      '}',
+      '.lp125-intro-text {',
+      '  font-size: 15px; line-height: 1.7; color: #1E293B; font-weight: 500;',
+      '  white-space: pre-line; word-break: keep-all; flex: 1 1 auto;',
+      '}',
+      '.lp125-intro-empty { font-size: 14px; color: #94A3B8; font-weight: 500; }',
+      /* ③ 하단: AI 주민 만족도 + 상담전화번호 고정 영역 */
+      '.lp128-bottom {',
+      '  flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E2E8F0;',
+      '  padding: 12px 16px max(14px, env(safe-area-inset-bottom)) 16px;',
+      '  display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;',
+      '  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);',
+      '}',
+      '.lp125-footer {',
+      '  display: grid; grid-template-columns: 1fr 1.35fr; gap: 9px; box-sizing: border-box;',
+      '}',
+      '.lp125-btn-tel {',
+      '  height: 48px; border-radius: 13px; border: 1.5px solid #CBD5E1; background: #FFFFFF;',
+      '  color: #0F172A; font-size: 14.5px; font-weight: 800; cursor: pointer;',
+      '  display: flex; align-items: center; justify-content: center; text-decoration: none; gap: 5px;',
+      '}',
+      '.lp125-btn-consult {',
+      '  height: 48px; border-radius: 13px; border: none; background: #1E3A8A;',
+      '  color: #FFFFFF; font-size: 14.5px; font-weight: 800; cursor: pointer;',
+      '  display: flex; align-items: center; justify-content: center; text-decoration: none; gap: 5px;',
+      '  box-shadow: 0 6px 14px rgba(30, 58, 138, 0.22);',
+      '}',
+      '.lp125-hero {',
+      '  position: relative; background: linear-gradient(155deg, #0F172A 0%, #1E3A8A 55%, #1E3A8A 100%);',
+      '  color: #FFFFFF; padding: 20px; flex-shrink: 0;',
+      '}',
+      '.lp125-body {',
+      '  flex: 1 1 auto; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;',
+      '  box-sizing: border-box; background: #F8FAFC;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  /* =========================================================================
+     0-7. AI 소음 해결 주민 만족도 분석 + 수임 종료 후 평가 동선 (v1.2.6)
+     ========================================================================= */
+  let lawyerReviewsCache = [];
+
+  function analyzeReviewWithAI(sentiment, rawText) {
+    const text = String(rawText || '').trim();
+    const tags = [];
+    let score = sentiment === 'satisfied' ? 85 : 45;
+
+    if (sentiment === 'satisfied') {
+      if (/해결|멈췄|조용|사라졌|끝났|효과|개선|줄었|성공|완화/.test(text)) {
+        score += 6;
+        tags.push('실질적 소음 해결');
+      }
+      if (/빠르|빨리|즉시|바로|적극|신속|내용증명|연락/.test(text)) {
+        score += 4;
+        tags.push('빠른 법률 대응');
+      }
+      if (/친절|꼼꼼|자세|경청|따뜻|위로|안심|설명|이해/.test(text)) {
+        score += 3;
+        tags.push('친절·꼼꼼한 소통');
+      }
+      if (/감사|고맙|최고|추천|든든|덕분|은인|끝까지|책임/.test(text)) {
+        score += 4;
+        tags.push('강력 추천');
+      }
+      if (text.length >= 25) score += 2;
+      if (text.length >= 55) score += 2;
+      if (tags.length === 0) tags.push('도움이 된 상담');
+      score = Math.max(85, Math.min(100, score));
+    } else {
+      if (/여전|똑같|안\s*됨|실패|소용없|악화|그대로|해결\s*안/.test(text)) {
+        score -= 15;
+        tags.push('소음 해결 미흡');
+      }
+      if (/연락|답장|느리|불친절|무시|답답|지연/.test(text)) {
+        score -= 10;
+        tags.push('소통·응답 지연');
+      }
+      if (/비용|수임료|돈|복잡|부담/.test(text)) {
+        score -= 5;
+        tags.push('절차 안내 보완');
+      }
+      if (tags.length === 0) tags.push('아쉬운 진행 결과');
+      score = Math.max(20, Math.min(60, score));
+    }
+
+    return { score, tags: tags.slice(0, 3) };
+  }
+
+  async function loadLawyerReviewsFor(lawyerKey) {
+    const localList = loadLocalReviews().filter((r) => r.lawyerKey === lawyerKey);
+    let remoteList = [];
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        const snap = await firebase.firestore()
+          .collection('lawyer_reviews')
+          .where('lawyerKey', '==', lawyerKey)
+          .get();
+        if (snap && snap.docs) {
+          remoteList = snap.docs.map((d) => Object.assign({ id: d.id }, d.data() || {}));
+        }
+      }
+    } catch (e) {}
+
+    const map = new Map();
+    [...remoteList, ...localList].forEach((r) => {
+      if (r && r.id) map.set(r.id, r);
+    });
+    const merged = Array.from(map.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    lawyerReviewsCache = merged;
+    return merged;
+  }
+
+  function computeSatisfactionStats(reviews) {
+    if (!reviews || reviews.length === 0) {
+      return { count: 0, avgScore: null, satisfiedRate: 0, topTags: [] };
+    }
+    let sum = 0;
+    let satCnt = 0;
+    const tagCount = {};
+    reviews.forEach((r) => {
+      sum += Number(r.aiScore || 85);
+      if (r.sentiment === 'satisfied') satCnt++;
+      (r.aiTags || []).forEach((t) => {
+        tagCount[t] = (tagCount[t] || 0) + 1;
+      });
+    });
+    const topTags = Object.entries(tagCount)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map((e) => e[0]);
+
+    return {
+      count: reviews.length,
+      avgScore: Math.round(sum / reviews.length),
+      satisfiedRate: Math.round((satCnt / reviews.length) * 100),
+      topTags
+    };
+  }
+
+  function ensureSatisfactionV126Styles() {
+    if (document.getElementById('sat-v126-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'sat-v126-styles';
+    style.textContent = [
+      '.sat126-box {',
+      '  background: linear-gradient(135deg, #EFF6FF 0%, #EFF6FF 100%);',
+      '  border: 1.5px solid #BFDBFE; border-radius: 16px; padding: 14px 16px; box-sizing: border-box;',
+      '}',
+      '.sat126-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }',
+      '.sat126-score-row { display: flex; align-items: baseline; gap: 8px; }',
+      '.sat126-score { font-size: 28px; font-weight: 900; color: #1E3A8A; line-height: 1; font-variant-numeric: tabular-nums; }',
+      '.sat126-meta { font-size: 12.5px; font-weight: 700; color: #475569; }',
+      '.sat126-write-btn {',
+      '  border: none; background: #1E3A8A; color: #FFFFFF; border-radius: 10px;',
+      '  padding: 7px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;',
+      '}',
+      '.sat126-kw-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }',
+      '.sat126-kw {',
+      '  background: #FFFFFF; border: 1px solid #93C5FD; color: #1E40AF;',
+      '  border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 700;',
+      '}',
+      '.sat126-reviews { display: flex; flex-direction: column; gap: 7px; }',
+      '.sat126-rev-item {',
+      '  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 11px; padding: 9px 11px;',
+      '}',
+      '.sat126-rev-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; margin-bottom: 4px; }',
+      '.sat126-rev-badge { font-weight: 800; padding: 2px 7px; border-radius: 999px; }',
+      '.sat126-rev-badge.sat { background: #DCFCE7; color: #166534; }',
+      '.sat126-rev-badge.unsat { background: #FEE2E2; color: #991B1B; }',
+      '.sat126-rev-txt { font-size: 13.5px; line-height: 1.5; color: #1E293B; word-break: keep-all; }',
+      /* 만족도 작성 모달 */
+      '.sat126-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }',
+      '.sat126-choice {',
+      '  border: 2px solid #E2E8F0; background: #FFFFFF; border-radius: 14px; padding: 14px 10px;',
+      '  text-align: center; cursor: pointer; transition: all 0.15s;',
+      '}',
+      '.sat126-choice.active-sat { border-color: #16A34A; background: #F0FDF4; }',
+      '.sat126-choice.active-unsat { border-color: #DC2626; background: #FEF2F2; }',
+      '.sat126-ta {',
+      '  width: 100%; box-sizing: border-box; min-height: 92px; padding: 11px 12px;',
+      '  border: 1.5px solid #CBD5E1; border-radius: 12px; font-size: 14px; line-height: 1.55;',
+      '  font-family: inherit; resize: none; outline: none; margin-bottom: 10px;',
+      '}',
+      '.sat126-ta:focus { border-color: #1E3A8A; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function openReviewComposerV126(info, contextPost, onSaved) {
+    ensureSatisfactionV126Styles();
+    const existing = document.getElementById('modal-review-composer-v126');
+    if (existing) existing.remove();
+
+    let sentiment = 'satisfied';
+    const overlay = document.createElement('div');
+    overlay.id = 'modal-review-composer-v126';
+    overlay.className = 'lp125-overlay';
+    overlay.style.zIndex = '100001';
+    overlay.style.alignItems = 'center';
+    overlay.style.padding = '16px';
+
+    const caseLabel = contextPost
+      ? `${contextPost.adminDong || ''} · ${contextPost.category || '소음 사건'}`.replace(/^ · /, '')
+      : '소음 해결 법률 대응';
+
+    overlay.innerHTML = [
+      '<div style="width:100%; max-width:400px; background:#FFFFFF; border-radius:22px; padding:20px; box-shadow:0 20px 50px rgba(15,23,42,0.32); font-family:inherit; box-sizing:border-box;">',
+      '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">',
+      '    <div style="font-size:17px; font-weight:900; color:#0F172A;">소음 해결 주민 만족도 남기기</div>',
+      '    <button type="button" id="sat126-comp-close" style="border:none; background:transparent; font-size:20px; color:#64748B; cursor:pointer;">✕</button>',
+      '  </div>',
+      `  <div style="font-size:13px; color:#64748B; margin-bottom:14px;"><b>${escapeHtmlV121(info.name)}</b> · ${escapeHtmlV121(caseLabel)}</div>`,
+      '  <div class="sat126-choice-grid">',
+      '    <button type="button" class="sat126-choice active-sat" id="sat126-btn-sat">',
+      '      <div style="font-size:24px; margin-bottom:4px;">😊</div>',
+      '      <div style="font-size:14.5px; font-weight:800; color:#15803D;">만족해요</div>',
+      '      <div style="font-size:11.5px; color:#475569; margin-top:2px;">소음 해결·도움됨</div>',
+      '    </button>',
+      '    <button type="button" class="sat126-choice" id="sat126-btn-unsat">',
+      '      <div style="font-size:24px; margin-bottom:4px;">😞</div>',
+      '      <div style="font-size:14.5px; font-weight:800; color:#B91C1C;">아쉬워요</div>',
+      '      <div style="font-size:11.5px; color:#475569; margin-top:2px;">해결 미흡·불만족</div>',
+      '    </button>',
+      '  </div>',
+      '  <textarea id="sat126-ta" class="sat126-ta" placeholder="변호사님의 어떤 도움이 가장 고마우셨나요? (예: 내용증명 발송 후 새벽 소음이 멈췄어요)"></textarea>',
+      '  <div style="font-size:11.5px; color:#2563EB; background:#EFF6FF; border-radius:9px; padding:7px 10px; margin-bottom:14px; font-weight:600;">✨ 작성하신 후기는 AI가 해결도·감사 강도를 분석해 주민 만족도 점수와 강점 키워드에 자동 반영됩니다.</div>',
+      '  <button type="button" id="sat126-submit" style="width:100%; height:48px; border:none; border-radius:13px; background:#1E3A8A; color:#FFFFFF; font-size:15px; font-weight:800; cursor:pointer;">AI 분석 후 만족도 등록</button>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    overlay.querySelector('#sat126-comp-close').onclick = close;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    const btnSat = overlay.querySelector('#sat126-btn-sat');
+    const btnUnsat = overlay.querySelector('#sat126-btn-unsat');
+    const ta = overlay.querySelector('#sat126-ta');
+
+    btnSat.onclick = () => {
+      sentiment = 'satisfied';
+      btnSat.className = 'sat126-choice active-sat';
+      btnUnsat.className = 'sat126-choice';
+      ta.placeholder = '변호사님의 어떤 도움이 가장 고마우셨나요? (예: 내용증명 발송 후 새벽 소음이 멈췄어요)';
+    };
+    btnUnsat.onclick = () => {
+      sentiment = 'unsatisfied';
+      btnSat.className = 'sat126-choice';
+      btnUnsat.className = 'sat126-choice active-unsat';
+      ta.placeholder = '어떤 부분이 아쉽거나 미흡했나요? 솔직하게 남겨주시면 서비스 개선에 반영됩니다.';
+    };
+
+    overlay.querySelector('#sat126-submit').onclick = async () => {
+      const text = (ta.value || '').trim();
+      if (text.length < 5) {
+        safeToast('후기를 5자 이상 간단히 남겨 주세요.');
+        return;
+      }
+
+      const user = getCurrentUserInfo();
+      const lawyerKey = normNameV125(info.name) || 'lawyer';
+      const postId = contextPost ? String(contextPost.id) : 'direct';
+      const docId = `${lawyerKey}_${postId}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      const ai = analyzeReviewWithAI(sentiment, text);
+      const reviewObj = {
+        id: docId,
+        lawyerKey,
+        lawyerName: info.name,
+        postId,
+        caseLabel,
+        uid: user.uid,
+        authorName: user.name,
+        sentiment,
+        text,
+        aiScore: ai.score,
+        aiTags: ai.tags,
+        ts: Date.now(),
+        createdAt: new Date().toISOString()
+      };
+
+      saveLocalReview(reviewObj);
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          await firebase.firestore().collection('lawyer_reviews').doc(docId).set(reviewObj, { merge: true });
+        }
+      } catch (e) {
+        console.warn('[53dB v1.0.0+b156] review save warning:', e);
+      }
+
+      close();
+      safeToast(`AI 만족도 분석 완료 (${ai.score}점 반영)! 소중한 후기 감사합니다.`);
+      if (typeof onSaved === 'function') onSaved();
+    };
+  }
+
+  function renderSatisfactionBlockHtml(reviews) {
+    const st = computeSatisfactionStats(reviews);
+    if (st.count === 0) {
+      return [
+        '<div class="sat126-box">',
+        '  <div class="sat126-top">',
+        '    <div>',
+        '      <div style="font-size:13px; font-weight:800; color:#1E3A8A; margin-bottom:3px;">✨ AI 소음 해결 주민 만족도</div>',
+        '      <div style="font-size:13px; color:#64748B; font-weight:600;">첫 번째 소음 해결 후기 집계 대기 중</div>',
+        '    </div>',
+        '    <button type="button" class="sat126-write-btn" id="sat126-open-composer">만족도 평가</button>',
+        '  </div>',
+        '</div>'
+      ].join('');
+    }
+
+    const kwHtml = st.topTags.map((t) => `<span class="sat126-kw"># ${escapeHtmlV121(t)}</span>`).join('');
+    const revHtml = reviews.slice(0, 3).map((r) => {
+      const isSat = r.sentiment === 'satisfied';
+      return [
+        '<div class="sat126-rev-item">',
+        '  <div class="sat126-rev-head">',
+        `    <span class="sat126-rev-badge ${isSat ? 'sat' : 'unsat'}">${isSat ? '😊 만족' : '😞 아쉬움'} · AI ${r.aiScore}점</span>`,
+        `    <span style="color:#64748B; font-weight:600;">${escapeHtmlV121(r.caseLabel || '의뢰인')}</span>`,
+        '  </div>',
+        `  <div class="sat126-rev-txt">"${escapeHtmlV121(r.text)}"</div>`,
+        '</div>'
+      ].join('');
+    }).join('');
+
+    return [
+      '<div class="sat126-box">',
+      '  <div class="sat126-top">',
+      '    <div>',
+      '      <div style="font-size:12.5px; font-weight:800; color:#1E3A8A; margin-bottom:4px;">✨ AI 소음 해결 주민 만족도</div>',
+      '      <div class="sat126-score-row">',
+      `        <span class="sat126-score">${st.avgScore}<span style="font-size:15px; font-weight:800;">점</span></span>`,
+      `        <span class="sat126-meta">만족률 ${st.satisfiedRate}% · ${st.count}명 참여</span>`,
+      '      </div>',
+      '    </div>',
+      '    <button type="button" class="sat126-write-btn" id="sat126-open-composer">만족도 평가</button>',
+      '  </div>',
+      kwHtml ? `  <div class="sat126-kw-row">${kwHtml}</div>` : '',
+      `  <div class="sat126-reviews">${revHtml}</div>`,
+      '</div>'
+    ].join('');
+  }
+
+  function injectClosedCaseReviewBtnOnPost() {
+    const post = getSelectedPost();
+    if (!post) return;
+
+    const claims = loadLocalClaims();
+    const lc = claims[String(post.id)] || null;
+    const isClosed = !!(post.caseClosed === true || post.status === 'closed' || (lc && lc.closed === true));
+    const isClaimed = !!(post.claimedBy || post.lawyerId || post.status === 'claimed' || lc);
+
+    const legalBtn = findLegalActionBtn();
+    const anchorRow = legalBtn ? legalBtn.parentElement : null;
+    if (!anchorRow) return;
+
+    let caseBtn = document.getElementById('btn-case-lawyer-status-v126');
+    if (!isClosed && !isClaimed) {
+      if (caseBtn) caseBtn.remove();
+      return;
+    }
+
+    if (!caseBtn) {
+      caseBtn = document.createElement('button');
+      caseBtn.id = 'btn-case-lawyer-status-v126';
+      caseBtn.type = 'button';
+      anchorRow.insertAdjacentElement('afterend', caseBtn);
+    }
+
+    const lawyerName = post.claimedLawyerName || (lc && lc.lawyerName) || '담당 변호사';
+
+    if (isClosed) {
+      caseBtn.textContent = `✓ 수임 종료 · ${lawyerName} 만족도 남기기 →`;
+      caseBtn.style.cssText = 'display:block; width:100%; margin-top:8px; padding:12px; border-radius:12px; border:none; background:linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); color:#FFFFFF; font-size:14px; font-weight:800; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(30,58,138,0.24);';
+      caseBtn.onclick = () => {
+        const matched = lawyerAuthCache.lawyers.find((l) => {
+          const ln = normNameV125(l.name || l.lawyerName);
+          return ln && normNameV125(lawyerName).includes(ln);
+        }) || lawyerAuthCache.lawyers[0] || {};
+        openLawyerProfileModalV125({
+          name: matched.name || matched.lawyerName || lawyerName,
+          firm: matched.firm || matched.lawFirm || '소속 법률사무소',
+          region: matched.region || matched.district || post.adminDong || '',
+          photo: matched.photoUrl || matched.avatar || '',
+          fields: Array.isArray(matched.fields) ? matched.fields : [],
+          intro: matched.intro || matched.bio || '',
+          phone: matched.phone || matched.officePhone || '',
+          consultPhone: matched.consultPhone || matched.directPhone || matched.phone || ''
+        }, { autoOpenReview: true, contextPost: post });
+      };
+    } else {
+      caseBtn.textContent = `⚖️ ${lawyerName} 수임 진행 중`;
+      caseBtn.style.cssText = 'display:block; width:100%; margin-top:8px; padding:11px 12px; border-radius:12px; border:1.5px solid #BFDBFE; background:#F8FAFC; color:#1E40AF; font-size:13.5px; font-weight:800; text-align:center; cursor:pointer;';
+      caseBtn.onclick = () => {
+        const matched = lawyerAuthCache.lawyers.find((l) => {
+          const ln = normNameV125(l.name || l.lawyerName);
+          return ln && normNameV125(lawyerName).includes(ln);
+        }) || lawyerAuthCache.lawyers[0] || {};
+        openLawyerProfileModalV125({
+          name: matched.name || matched.lawyerName || lawyerName,
+          firm: matched.firm || matched.lawFirm || '소속 법률사무소',
+          region: matched.region || matched.district || post.adminDong || '',
+          photo: matched.photoUrl || matched.avatar || '',
+          fields: Array.isArray(matched.fields) ? matched.fields : [],
+          intro: matched.intro || matched.bio || '',
+          phone: matched.phone || matched.officePhone || '',
+          consultPhone: matched.consultPhone || matched.directPhone || matched.phone || ''
+        });
+      };
+    }
+  }
+
+  function cleanRegionLabelV128(raw) {
+    return String(raw || '')
+      .replace(/주\s*활동\s*지역\s*[:：·•\-]?\s*/g, '')
+      .replace(/관할\s*[:：·•\-]?\s*/g, '')
+      .replace(/^[\s·•:\-]+/, '')
+      .trim();
+  }
+
+  function cleanFirmLabelV128(raw) {
+    return String(raw || '').replace(/^\(/, '').replace(/\)$/, '').trim();
+  }
+
+  function ensureLawtalkBrightV145Styles() {
+    if (document.getElementById('lawtalk-v145-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'lawtalk-v145-styles';
+    style.textContent = [
+      '.lt145-overlay {',
+      '  position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.56);',
+      '  display: flex; align-items: flex-end; justify-content: center; padding: 0; box-sizing: border-box;',
+      '}',
+      '.lt145-sheet {',
+      '  width: 100%; max-width: 480px; height: 96dvh; max-height: 96dvh;',
+      '  background: #FFFFFF; border-radius: 20px 20px 0 0; overflow: hidden;',
+      '  display: flex; flex-direction: column; box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.22);',
+      '  font-family: inherit; color: #0F172A; box-sizing: border-box;',
+      '}',
+      /* 상단 고정 네비게이션 바 */
+      '.lt145-topbar {',
+      '  height: 52px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #F1F5F9;',
+      '  display: flex; align-items: center; justify-content: center; position: relative; padding: 0 48px;',
+      '}',
+      '.lt145-back-btn {',
+      '  position: absolute; left: 8px; top: 50%; transform: translateY(-50%);',
+      '  width: 38px; height: 38px; border: none; background: transparent; color: #0F172A;',
+      '  font-size: 22px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.lt145-top-title { font-size: 16px; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; }',
+      /* 스크롤 본문 */
+      '.lt145-scroll {',
+      '  flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #F8FAFC;',
+      '}',
+      /* 포트레이트 배너 (로톡형 밝은 스튜디오 톤) */
+      '.lt145-hero {',
+      '  position: relative; width: 100%; height: 220px; background: linear-gradient(180deg, #E2E8F0 0%, #CBD5E1 100%);',
+      '  overflow: hidden; display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.lt145-hero img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }',
+      '.lt145-hero-placeholder {',
+      '  display: flex; flex-direction: column; align-items: center; justify-content: center;',
+      '  color: #475569; gap: 6px; padding-bottom: 34px;',
+      '}',
+      '.lt145-hero-avatar {',
+      '  width: 74px; height: 74px; border-radius: 999px; background: #FFFFFF;',
+      '  border: 2px solid #CBD5E1; display: flex; align-items: center; justify-content: center;',
+      '  font-size: 34px; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);',
+      '}',
+      '.lt145-hero-slogan {',
+      '  position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 18px 14px 18px;',
+      '  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.68) 100%);',
+      '  color: #FFFFFF; font-size: 17px; font-weight: 900; line-height: 1.35; letter-spacing: -0.03em;',
+      '  word-break: keep-all; box-sizing: border-box;',
+      '}',
+      /* 3개 탭 바 (변호사홈 / 변호사정보 / 후기) */
+      '.lt145-tabs {',
+      '  position: sticky; top: 0; z-index: 10; background: #FFFFFF; border-bottom: 1px solid #E2E8F0;',
+      '  display: flex; padding: 0 12px; gap: 4px;',
+      '}',
+      '.lt145-tab {',
+      '  flex: 1; height: 46px; border: none; background: transparent; color: #64748B;',
+      '  font-size: 14.5px; font-weight: 700; cursor: pointer; position: relative;',
+      '  display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;',
+      '}',
+      '.lt145-tab.active { color: #0F172A; font-weight: 900; }',
+      '.lt145-tab.active::after {',
+      '  content: ""; position: absolute; left: 14%; right: 14%; bottom: 0; height: 2.5px;',
+      '  background: #0F172A; border-radius: 2px;',
+      '}',
+      '.lt145-tab-cnt {',
+      '  font-size: 11px; font-weight: 800; background: #F1F5F9; color: #475569;',
+      '  padding: 1px 7px; border-radius: 999px;',
+      '}',
+      '.lt145-tab.active .lt145-tab-cnt { background: #EFF6FF; color: #1D4ED8; }',
+      /* 탭 섹션 카드 (밝은 화이트) */
+      '.lt145-sec { background: #FFFFFF; padding: 18px; margin-bottom: 8px; box-sizing: border-box; }',
+      '.lt145-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; }',
+      '.lt145-name { font-size: 22px; font-weight: 900; color: #0F172A; letter-spacing: -0.03em; }',
+      '.lt145-cert { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800; background: #EFF6FF; color: #1D4ED8; padding: 3px 8px; border-radius: 999px; }',
+      '.lt145-firm { font-size: 14.5px; font-weight: 700; color: #334155; margin-bottom: 4px; }',
+      '.lt145-addr { font-size: 13px; color: #64748B; font-weight: 500; line-height: 1.45; }',
+      /* 53데시벨 무료 법률 대응 배너 (로톡 상담비 영역 대체) */
+      '.lt145-free-box {',
+      '  margin-top: 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px;',
+      '  padding: 14px 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px;',
+      '}',
+      '.lt145-free-price { font-size: 18px; font-weight: 900; color: #1E3A8A; letter-spacing: -0.02em; }',
+      '.lt145-free-pill { font-size: 11.5px; font-weight: 800; background: #DBEAFE; color: #1E40AF; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }',
+      /* 요약 정보표 */
+      '.lt145-kv-row { display: flex; gap: 14px; padding: 6px 0; font-size: 14px; line-height: 1.5; }',
+      '.lt145-kv-k { flex: 0 0 46px; font-weight: 800; color: #0F172A; }',
+      '.lt145-kv-v { flex: 1; color: #475569; font-weight: 500; word-break: keep-all; }',
+      '.lt145-more-btn {',
+      '  width: 100%; height: 44px; margin-top: 12px; border-radius: 11px; border: 1px solid #CBD5E1;',
+      '  background: #FFFFFF; color: #0F172A; font-size: 14px; font-weight: 700; cursor: pointer;',
+      '}',
+      /* 파트너 배지 (로톡 배지 섹션 오마주) */
+      '.lt145-badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }',
+      '.lt145-badge-card {',
+      '  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 6px;',
+      '  text-align: center;',
+      '}',
+      '.lt145-badge-ico { font-size: 22px; margin-bottom: 4px; }',
+      '.lt145-badge-t { font-size: 12.5px; font-weight: 800; color: #0F172A; }',
+      '.lt145-badge-s { font-size: 11px; color: #64748B; margin-top: 2px; line-height: 1.3; word-break: keep-all; }',
+      /* 변호사정보 타임라인 */
+      '.lt145-sec-h { font-size: 16.5px; font-weight: 900; color: #0F172A; margin-bottom: 12px; letter-spacing: -0.02em; }',
+      '.lt145-sub-h { font-size: 13.5px; font-weight: 800; color: #334155; margin: 12px 0 8px 0; }',
+      '.lt145-timeline { border-left: 2px solid #E2E8F0; padding-left: 12px; display: flex; flex-direction: column; gap: 7px; }',
+      '.lt145-tl-item { font-size: 13.5px; color: #334155; line-height: 1.5; word-break: keep-all; }',
+      /* 후기 탭 키워드 가로 막대 그래프 (로톡 스타일) */
+      '.lt145-kw-bars { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px 0; }',
+      '.lt145-kw-bar-wrap {',
+      '  position: relative; height: 38px; border-radius: 10px; background: #F1F5F9;',
+      '  overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 12px;',
+      '}',
+      '.lt145-kw-bar-fill {',
+      '  position: absolute; left: 0; top: 0; bottom: 0; background: #DBEAFE; border-radius: 10px;',
+      '}',
+      '.lt145-kw-bar-lbl { position: relative; z-index: 2; font-size: 13.5px; font-weight: 700; color: #0F172A; }',
+      '.lt145-kw-bar-cnt { position: relative; z-index: 2; font-size: 12px; font-weight: 800; color: #1E40AF; }',
+      /* 하단 고정 2버튼 바 (로톡 스타일 상단 안내 문구 포함) */
+      '.lt145-bottom-bar {',
+      '  flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E2E8F0;',
+      '  padding: 10px 14px max(12px, env(safe-area-inset-bottom)) 14px;',
+      '  display: grid; grid-template-columns: 1fr 1.25fr; gap: 9px; box-sizing: border-box;',
+      '}',
+      '.lt145-cta-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }',
+      '.lt145-cta-tip { font-size: 11px; font-weight: 700; color: #64748B; white-space: nowrap; }',
+      '.lt145-btn-sub {',
+      '  width: 100%; height: 46px; border-radius: 12px; border: 1.5px solid #BFDBFE;',
+      '  background: #EFF6FF; color: #1E3A8A; font-size: 14.5px; font-weight: 800;',
+      '  cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; gap: 5px;',
+      '}',
+      '.lt145-btn-main {',
+      '  width: 100%; height: 46px; border-radius: 12px; border: none;',
+      '  background: #1E3A8A; color: #FFFFFF; font-size: 14.5px; font-weight: 800;',
+      '  cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; gap: 5px;',
+      '  box-shadow: 0 5px 14px rgba(30, 58, 138, 0.22);',
+      '}',
+      /* 전용맵 둘러보기 풀스크린 스플래시형 (b146) */
+      '#modal-lawyer-preview-v125 {',
+      '  position: fixed; inset: 0; z-index: 100010; background: #F8FAFC;',
+      '  display: flex; justify-content: center; align-items: stretch; padding: 0; box-sizing: border-box;',
+      '}',
+      '.pv146-root {',
+      '  position: relative; width: 100%; max-width: 480px; height: 100dvh;',
+      '  background: #F8FAFC; display: flex; flex-direction: column; overflow: hidden;',
+      '  font-family: inherit; box-sizing: border-box;',
+      '}',
+      '.pv146-topbar {',
+      '  display: flex; justify-content: space-between; align-items: center;',
+      '  padding: 14px 18px 6px 18px; flex-shrink: 0; z-index: 20;',
+      '}',
+      '.pv146-badge {',
+      '  font-size: 12px; font-weight: 800; color: #1E40AF; background: #DBEAFE;',
+      '  padding: 4px 10px; border-radius: 999px; letter-spacing: -0.02em;',
+      '}',
+      '.pv146-close {',
+      '  border: none; background: transparent; color: #334155; font-size: 14.5px;',
+      '  font-weight: 800; cursor: pointer; padding: 6px 4px;',
+      '}',
+      '.pv146-header {',
+      '  text-align: center; padding: 6px 18px 4px 18px; flex-shrink: 0; z-index: 20;',
+      '}',
+      '.pv146-title {',
+      '  font-size: clamp(18px, 4.8vw, 21px); font-weight: 900; color: #0F172A;',
+      '  letter-spacing: -0.03em; line-height: 1.3; margin-bottom: 5px; word-break: keep-all;',
+      '}',
+      '.pv146-desc {',
+      '  font-size: 13px; font-weight: 600; color: #475569; line-height: 1.48;',
+      '  word-break: keep-all; max-width: 340px; margin: 0 auto;',
+      '}',
+      '.pv146-dots {',
+      '  display: flex; justify-content: center; align-items: center; gap: 7px;',
+      '  padding: 10px 0 10px 0; flex-shrink: 0; z-index: 20;',
+      '}',
+      '.pv146-dot {',
+      '  width: 7px; height: 7px; border-radius: 999px; background: #CBD5E1;',
+      '  border: none; padding: 0; cursor: pointer; transition: all 0.2s ease;',
+      '}',
+      '.pv146-dot.active { width: 22px; background: #2563EB; }',
+      '.pv146-stage {',
+      '  position: relative; flex: 1 1 auto; min-height: 0; width: 100%;',
+      '  overflow: hidden; display: flex; align-items: stretch; justify-content: center;',
+      '  padding: 0 20px; box-sizing: border-box;',
+      '}',
+      '.pv146-slide {',
+      '  display: none; width: 100%; height: 100%; flex-direction: column;',
+      '  align-items: center; justify-content: flex-start; box-sizing: border-box;',
+      '}',
+      '.pv146-slide.active { display: flex; }',
+      '.pv146-frame {',
+      '  width: 86%; max-width: 340px; height: 100%;',
+      '  border-radius: 26px 26px 0 0; background: #FFFFFF;',
+      '  border: 1.5px solid #CBD5E1; border-bottom: none;',
+      '  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);',
+      '  overflow: hidden; position: relative; display: flex;',
+      '  align-items: flex-start; justify-content: center; box-sizing: border-box;',
+      '}',
+      '.pv146-frame img {',
+      '  width: 100%; height: 100%; object-fit: cover; object-position: top center;',
+      '  display: block;',
+      '}',
+      '.pv146-fallback {',
+      '  display: none; width: 100%; height: 100%; padding: 48px 20px;',
+      '  flex-direction: column; align-items: center; justify-content: center;',
+      '  text-align: center; color: #64748B; font-size: 13.5px; line-height: 1.6; word-break: keep-all;',
+      '  box-sizing: border-box;',
+      '}',
+      '.pv146-footer {',
+      '  flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E2E8F0;',
+      '  padding: 12px 18px max(16px, env(safe-area-inset-bottom)) 18px;',
+      '  box-sizing: border-box; z-index: 30;',
+      '}',
+      '.pv146-btn-row { display: flex; align-items: center; gap: 10px; }',
+      '.pv146-btn-prev {',
+      '  flex: 0 0 82px; height: 48px; border-radius: 13px; border: 1.5px solid #CBD5E1;',
+      '  background: #FFFFFF; color: #334155; font-size: 15px; font-weight: 700; cursor: pointer;',
+      '}',
+      '.pv146-btn-next {',
+      '  flex: 1; height: 48px; border-radius: 13px; border: none;',
+      '  background: #2563EB; color: #FFFFFF; font-size: 15.5px; font-weight: 800;',
+      '  cursor: pointer; letter-spacing: -0.02em; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);',
+      '}',
+      '.pv146-btn-done {',
+      '  flex: 1; height: 48px; border-radius: 13px; border: none;',
+      '  background: #0F172A; color: #FFFFFF; font-size: 15.5px; font-weight: 800;',
+      '  cursor: pointer; letter-spacing: -0.02em;',
+      '}',
+      '.pv146-sub-link {',
+      '  display: none; width: 100%; margin-top: 8px; padding: 6px 4px; border: none;',
+      '  background: transparent; color: #2563EB; font-size: 13px; font-weight: 700;',
+      '  cursor: pointer; text-align: center;',
+      '}',
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function openLawyerProfileModalV125(info, opts) {
+    opts = opts || {};
+    ensureSatisfactionV126Styles();
+    ensureLawyerProfileV125Styles();
+    ensureLawtalkBrightV145Styles();
+    const existing = document.getElementById('modal-lawyer-profile-v125');
+    if (existing) existing.remove();
+
+    const cleanName = String(info.name || '담당 변호사').trim();
+    const titleName = cleanName.includes('변호사') ? cleanName : `${cleanName} 변호사`;
+    const cleanFirm = cleanFirmLabelV128(info.firm) || '소속 법률사무소';
+    const cleanRegion = cleanRegionLabelV128(info.region) || '담당 관할 구역';
+    const cleanAddr = String(info.address || '').trim();
+    const slogan = String(info.slogan || '').trim() || '소음 피해 이웃의 권리를 끝까지 대변하겠습니다.';
+    const fields = (info.fields && info.fields.length > 0) ? info.fields : ['층간·생활소음 분쟁', '손해배상·내용증명'];
+    const rawIntro = String(info.intro || '').replace(/^["“]+|["”]+$/g, '').trim();
+    const careers = Array.isArray(info.careers) ? info.careers.filter(Boolean) : [];
+    const qualifications = Array.isArray(info.qualifications) ? info.qualifications.filter(Boolean) : [];
+    const education = Array.isArray(info.education) ? info.education.filter(Boolean) : [];
+
+    const mainTel = (info.phone || '').replace(/[^0-9-]/g, '');
+    const consultTel = (info.consultPhone || info.phone || '').replace(/[^0-9-]/g, '');
+
+    const photoHtml = info.photo
+      ? `<img src="${escapeHtmlV121(info.photo)}" alt="${escapeHtmlV121(titleName)}" />`
+      : '<div class="lt145-hero-placeholder"><div class="lt145-hero-avatar">⚖️</div><div style="font-size:12px; font-weight:700;">53데시벨 파트너 변호사</div></div>';
+
+    const tagsHtml = fields.map((f) => `<span class="lp125-tag" style="background:#EFF6FF; color:#1E40AF; border-color:#BFDBFE;"># ${escapeHtmlV121(f)}</span>`).join('');
+    const mapQuery = encodeURIComponent(cleanAddr || `${cleanRegion} ${cleanFirm}`);
+
+    const overlay = document.createElement('div');
+    overlay.id = 'modal-lawyer-profile-v125';
+    overlay.className = 'lt145-overlay';
+
+    let activeTab = opts.initialTab || 'home';
+    let loadedReviews = [];
+
+    function renderHomeTabHtml() {
+      const summaryRows = [
+        `<div class="lt145-kv-row"><span class="lt145-kv-k">분야</span><span class="lt145-kv-v">${escapeHtmlV121(fields.join(', '))}</span></div>`,
+        careers.length ? `<div class="lt145-kv-row"><span class="lt145-kv-k">경력</span><span class="lt145-kv-v">${escapeHtmlV121(careers[0])}</span></div>` : '',
+        `<div class="lt145-kv-row"><span class="lt145-kv-k">소속</span><span class="lt145-kv-v">${escapeHtmlV121(cleanFirm)} · ${escapeHtmlV121(cleanRegion)}</span></div>`,
+        education.length ? `<div class="lt145-kv-row"><span class="lt145-kv-k">학력</span><span class="lt145-kv-v">${escapeHtmlV121(education[0])}</span></div>` : ''
+      ].join('');
+
+      return [
+        '<div class="lt145-sec">',
+        '  <div class="lt145-name-row">',
+        `    <span class="lt145-name">${escapeHtmlV121(titleName)}</span>`,
+        '    <span class="lt145-cert">✓ 53dB 인증</span>',
+        '  </div>',
+        `  <div class="lt145-firm">${escapeHtmlV121(cleanFirm)}</div>`,
+        `  <div class="lt145-addr">📍 ${escapeHtmlV121(cleanAddr || `주 활동지역 · ${cleanRegion}`)}</div>`,
+        '  <div class="lt145-free-box">',
+        '    <div style="width:100%;">',
+        '      <div style="font-size:12.5px; font-weight:700; color:#475569; margin-bottom:3px;">53데시벨 임계치 도달 사건 수임 변호사</div>',
+        '      <div class="lt145-free-price" style="font-size:16.5px;">소음 피해 주민은 법률 대응 수임료 0원</div>',
+        '    </div>',
+        '  </div>',
+        '</div>',
+        '<div class="lt145-sec">',
+        summaryRows,
+        '  <button type="button" class="lt145-more-btn" id="lt145-go-info">변호사정보 자세히 보기 ›</button>',
+        '</div>',
+        '<div class="lt145-sec">',
+        '  <div class="lt145-sec-h">53dB 파트너 배지</div>',
+        '  <div class="lt145-badge-grid">',
+        '    <div class="lt145-badge-card"><div class="lt145-badge-ico">🛡️</div><div class="lt145-badge-t">자격 검증</div><div class="lt145-badge-s">대한변협 등록 확인</div></div>',
+        '    <div class="lt145-badge-card"><div class="lt145-badge-ico">📍</div><div class="lt145-badge-t">지역 전담</div><div class="lt145-badge-s">' + escapeHtmlV121(cleanRegion) + '</div></div>',
+        '    <div class="lt145-badge-card"><div class="lt145-badge-ico">⚖️</div><div class="lt145-badge-t">소음 특화</div><div class="lt145-badge-s">무료 법률 대응</div></div>',
+        '  </div>',
+        '</div>',
+        '<div class="lt145-sec">',
+        '  <div class="lt145-sec-h">변호사 소개</div>',
+        rawIntro
+          ? `  <div class="lp125-intro-text">${escapeHtmlV121(rawIntro)}</div>`
+          : '  <div class="lp125-intro-empty">소음 피해 이웃의 일상 회복을 위해 데이터 기반의 신속한 법률 대응을 지원합니다.</div>',
+        '</div>'
+      ].join('');
+    }
+
+    function renderInfoTabHtml() {
+      const mkTimeline = (title, items) => {
+        if (!items || !items.length) return '';
+        return [
+          `  <div class="lt145-sub-h">${title}</div>`,
+          '  <div class="lt145-timeline">',
+          items.map((it) => `    <div class="lt145-tl-item">${escapeHtmlV121(it)}</div>`).join(''),
+          '  </div>'
+        ].join('');
+      };
+
+      const hasCareerBlock = careers.length > 0 || qualifications.length > 0 || education.length > 0;
+
+      return [
+        '<div class="lt145-sec">',
+        '  <div class="lt145-sec-h">주요 분야</div>',
+        `  <div class="lp125-tags">${tagsHtml}</div>`,
+        '</div>',
+        '<div class="lt145-sec">',
+        '  <div class="lt145-sec-h">이력사항</div>',
+        hasCareerBlock
+          ? [mkTimeline('경력', careers), mkTimeline('자격', qualifications), mkTimeline('학력', education)].join('')
+          : '  <div class="lp125-intro-empty">변호사 상세 이력이 업데이트 예정입니다.<br><span style="font-size:12px;">(입점 변호사는 마이페이지 → 내 정보 수정에서 직접 입력 가능)</span></div>',
+        '</div>',
+        '<div class="lt145-sec">',
+        '  <div class="lt145-sec-h">사무실 정보</div>',
+        `  <div style="font-size:15.5px; font-weight:800; color:#0F172A; margin-bottom:4px;">${escapeHtmlV121(cleanFirm)}</div>`,
+        `  <div style="font-size:13.5px; color:#475569; margin-bottom:10px; line-height:1.5;">${escapeHtmlV121(cleanAddr || `주 활동지역: ${cleanRegion}`)}</div>`,
+        '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid #F1F5F9;">',
+        `    <span style="font-size:14px; font-weight:800; color:#1E3A8A;">📞 ${escapeHtmlV121(mainTel || '대표전화 등록 준비 중')}</span>`,
+        `    <a href="https://map.kakao.com/link/search/${mapQuery}" target="_blank" rel="noopener" style="font-size:12.5px; font-weight:700; color:#2563EB; text-decoration:none;">카카오맵으로 보기 ›</a>`,
+        '  </div>',
+        '</div>'
+      ].join('');
+    }
+
+    function renderReviewsTabHtml() {
+      const st = computeSatisfactionStats(loadedReviews);
+      const medals = ['🥇', '🥈', '🥉'];
+      const tagMap = {};
+      loadedReviews.forEach((r) => {
+        (r.aiTags || []).forEach((t) => { tagMap[t] = (tagMap[t] || 0) + 1; });
+      });
+      const sortedTags = Object.entries(tagMap).sort((a, b) => b[1] - a[1]);
+      const maxTagCnt = sortedTags.length ? sortedTags[0][1] : 1;
+
+      const kwBarsHtml = sortedTags.length
+        ? [
+          '<div style="font-size:13px; font-weight:700; color:#475569; margin-top:4px;">후기에서 자주 언급된 키워드에요.</div>',
+          '<div class="lt145-kw-bars">',
+          sortedTags.map(([tag, cnt], idx) => {
+            const pct = Math.max(24, Math.round((cnt / maxTagCnt) * 100));
+            const prefix = idx < 3 ? `${medals[idx]} ` : '';
+            return [
+              '<div class="lt145-kw-bar-wrap">',
+              `  <div class="lt145-kw-bar-fill" style="width:${pct}%;"></div>`,
+              `  <span class="lt145-kw-bar-lbl">${prefix}${escapeHtmlV121(tag)}</span>`,
+              `  <span class="lt145-kw-bar-cnt">${cnt}명</span>`,
+              '</div>'
+            ].join('');
+          }).join(''),
+          '</div>'
+        ].join('')
+        : '<div style="background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:12px; padding:18px 14px; text-align:center; color:#64748B; font-size:13.5px; margin:12px 0;">아직 등록된 소음 해결 후기가 없습니다.<br><span style="font-size:12px; color:#94A3B8;">수임 종료 후 피해 주민이 남긴 후기가 AI 분석되어 표시됩니다.</span></div>';
+
+      const listHtml = loadedReviews.map((r) => {
+        const isSat = r.sentiment === 'satisfied';
+        return [
+          '<div class="sat126-rev-item" style="margin-bottom:8px;">',
+          '  <div class="sat126-rev-head">',
+          `    <span class="sat126-rev-badge ${isSat ? 'sat' : 'unsat'}">${isSat ? '😊 만족' : '😞 아쉬움'} · AI ${r.aiScore}점</span>`,
+          `    <span style="color:#64748B; font-weight:600;">${escapeHtmlV121(r.caseLabel || '의뢰인')}</span>`,
+          '  </div>',
+          `  <div class="sat126-rev-txt">"${escapeHtmlV121(r.text)}"</div>`,
+          '</div>'
+        ].join('');
+      }).join('');
+
+      return [
+        '<div class="lt145-sec">',
+        '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">',
+        '    <div>',
+        '      <div class="lt145-sec-h" style="margin-bottom:2px;">의뢰인 후기를 확인하세요.</div>',
+        st.count > 0
+          ? `      <div style="font-size:13px; font-weight:700; color:#1E40AF;">AI 평균 만족도 ${st.avgScore}점 · 만족률 ${st.satisfiedRate}% (${st.count}명)</div>`
+          : '      <div style="font-size:12.5px; color:#64748B;">실제 소음 해결 주민 후기 기반 AI 집계</div>',
+        '    </div>',
+        '    <button type="button" class="sat126-write-btn" id="sat126-open-composer" style="background:#1E3A8A;">만족도 평가</button>',
+        '  </div>',
+        kwBarsHtml,
+        listHtml,
+        '</div>'
+      ].join('');
+    }
+
+    overlay.innerHTML = [
+      '<div class="lt145-sheet">',
+      '  <div class="lt145-topbar">',
+      '    <button type="button" class="lt145-back-btn" id="lp125-close-btn" aria-label="닫기">‹</button>',
+      `    <div class="lt145-top-title">${escapeHtmlV121(titleName)}</div>`,
+      '  </div>',
+      '  <div class="lt145-scroll" id="lt145-scroll">',
+      '    <div class="lt145-hero">',
+      `      ${photoHtml}`,
+      `      <div class="lt145-hero-slogan">${escapeHtmlV121(slogan)}</div>`,
+      '    </div>',
+      '    <div class="lt145-tabs">',
+      '      <button type="button" class="lt145-tab active" data-lt-tab="home">변호사홈</button>',
+      '      <button type="button" class="lt145-tab" data-lt-tab="info">변호사정보</button>',
+      '      <button type="button" class="lt145-tab" data-lt-tab="reviews">후기 <span class="lt145-tab-cnt" id="lt145-rev-cnt">0</span></button>',
+      '    </div>',
+      '    <div id="lt145-tab-body"></div>',
+      '  </div>',
+      '  <div class="lt145-bottom-bar">',
+      '    <div class="lt145-cta-col">',
+      '      <span class="lt145-cta-tip">정식 상담 전 미리 점검</span>',
+      mainTel
+        ? `      <a class="lt145-btn-sub" href="tel:${escapeHtmlV121(mainTel)}">📞 대표전화</a>`
+        : '      <button type="button" class="lt145-btn-sub" id="lp125-no-tel">📞 대표전화</button>',
+      '    </div>',
+      '    <div class="lt145-cta-col">',
+      '      <span class="lt145-cta-tip">정확한 법률 조언이 필요하다면</span>',
+      consultTel
+        ? `      <a class="lt145-btn-main" href="tel:${escapeHtmlV121(consultTel)}">💬 상담안내전용전화</a>`
+        : '      <button type="button" class="lt145-btn-main" id="lp125-no-consult">💬 상담안내전용전화</button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    overlay.querySelector('#lp125-close-btn').onclick = close;
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
+
+    const noTel = overlay.querySelector('#lp125-no-tel');
+    if (noTel) noTel.onclick = () => safeToast('등록된 대표전화 번호가 아직 없습니다.');
+    const noConsult = overlay.querySelector('#lp125-no-consult');
+    if (noConsult) noConsult.onclick = () => safeToast('등록된 상담안내전용전화 번호가 아직 없습니다.');
+
+    const tabBtns = Array.from(overlay.querySelectorAll('[data-lt-tab]'));
+    const tabBody = overlay.querySelector('#lt145-tab-body');
+    const revCntEl = overlay.querySelector('#lt145-rev-cnt');
+    const lawyerKey = normNameV125(info.name) || 'lawyer';
+
+    function renderActiveTab() {
+      tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.ltTab === activeTab));
+      if (revCntEl) revCntEl.textContent = String(loadedReviews.length);
+
+      if (activeTab === 'home') {
+        tabBody.innerHTML = renderHomeTabHtml();
+        const goInfo = tabBody.querySelector('#lt145-go-info');
+        if (goInfo) {
+          goInfo.onclick = () => {
+            activeTab = 'info';
+            renderActiveTab();
+            const sc = overlay.querySelector('#lt145-scroll');
+            if (sc) sc.scrollTop = 210;
+          };
+        }
+      } else if (activeTab === 'info') {
+        tabBody.innerHTML = renderInfoTabHtml();
+      } else {
+        tabBody.innerHTML = renderReviewsTabHtml();
+        const writeBtn = tabBody.querySelector('#sat126-open-composer');
+        if (writeBtn) {
+          writeBtn.onclick = () => {
+            openReviewComposerV126(info, opts.contextPost || null, refreshReviews);
+          };
+        }
+      }
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.onclick = () => {
+        activeTab = btn.dataset.ltTab;
+        renderActiveTab();
+      };
+    });
+
+    async function refreshReviews() {
+      loadedReviews = await loadLawyerReviewsFor(lawyerKey);
+      renderActiveTab();
+    }
+
+    renderActiveTab();
+    refreshReviews();
+
+    if (opts.autoOpenReview) {
+      activeTab = 'reviews';
+      renderActiveTab();
+      setTimeout(() => {
+        openReviewComposerV126(info, opts.contextPost || null, refreshReviews);
+      }, 180);
+    }
+  }
+
+  function openLawyerMapPreviewModalV125() {
+    // 이미 둘러보기 모달이 열려 있으면 중복 오픈(1번 화면 리셋) 차단
+    if (document.getElementById('modal-lawyer-preview-v125')) return;
+
+    ensureLawyerProfileV125Styles();
+    ensureLawtalkBrightV145Styles();
+
+    const slides = [
+      {
+        sources: ['./lawyer-preview-1.jpg?v=1.0.0-b156', './lawyer-preview-1.png?v=1.0.0-b156'],
+        title: '관심 지역 소음 지도, 핵심 사건 카드',
+        desc: '신뢰지수(NRI) 70점 이상 검증 사건만 표시'
+      },
+      {
+        sources: ['./lawyer-preview-2.jpg?v=1.0.0-b156', './lawyer-preview-2.png?v=1.0.0-b156'],
+        title: '임계치 도달 사건 원클릭 수임',
+        desc: 'NRI 90점 이상 사건에 수임하기 버튼 노출'
+      },
+      {
+        sources: ['./lawyer-preview-3.jpg?v=1.0.0-b156', './lawyer-preview-3.png?v=1.0.0-b156'],
+        title: '임계치 사건 상세 정보',
+        desc: 'NRI 점수, 24시간 소음패턴, 참여 임계치 정보'
+      }
+    ];
+
+    const dotsHtml = slides.map((_, idx) =>
+      `<button type="button" class="pv146-dot ${idx === 0 ? 'active' : ''}" data-pv-dot="${idx}" aria-label="${idx + 1}번 미리보기"></button>`
+    ).join('');
+
+    const slidesHtml = slides.map((s, idx) => [
+      `<div class="pv146-slide ${idx === 0 ? 'active' : ''}" data-pv-slide="${idx}">`,
+      '  <div class="pv146-frame">',
+      `    <img data-pv-img="${idx}" alt="${escapeHtmlV121(s.title)}" decoding="async" />`,
+      '    <div class="pv146-fallback" data-pv-fb="' + idx + '">',
+      '      <div style="font-size:32px; margin-bottom:10px;">🗺️</div>',
+      '      <div style="font-weight:800; color:#334155; margin-bottom:4px;">미리보기 이미지 준비 중</div>',
+      `      <div style="font-size:12px; color:#94A3B8;">lawyer-preview-${idx + 1}.jpg 업로드 시 화면이 표시됩니다.</div>`,
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('')).join('');
+
+    const overlay = document.createElement('div');
+    overlay.id = 'modal-lawyer-preview-v125';
+
+    overlay.innerHTML = [
+      '<div class="pv146-root">',
+      '  <div class="pv146-topbar">',
+      `    <span class="pv146-badge" id="pv146-badge">변호사 전용맵 둘러보기 1/${slides.length}</span>`,
+      '    <button type="button" class="pv146-close" id="lp125-prev-close" aria-label="닫기">닫기 ✕</button>',
+      '  </div>',
+      '  <div class="pv146-header">',
+      `    <div class="pv146-title" id="pv146-title">${escapeHtmlV121(slides[0].title)}</div>`,
+      `    <div class="pv146-desc" id="pv146-desc">${escapeHtmlV121(slides[0].desc)}</div>`,
+      '  </div>',
+      `  <div class="pv146-dots">${dotsHtml}</div>`,
+      `  <div class="pv146-stage" id="pv146-stage">${slidesHtml}</div>`,
+      '  <div class="pv146-footer">',
+      '    <div class="pv146-btn-row">',
+      '      <button type="button" class="pv146-btn-prev" id="pv146-prev" style="display:none;">이전</button>',
+      '      <button type="button" class="pv146-btn-next" id="pv146-next">다음</button>',
+      '    </div>',
+      '    <button type="button" class="pv146-sub-link" id="lp125-prev-apply">변호사이신가요? 무료 입점 신청 안내 ›</button>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(overlay);
+
+    // 각 슬라이드 이미지 순차 폴백 로드 (.jpg -> .png -> 깔끔한 안내)
+    slides.forEach((s, idx) => {
+      const imgEl = overlay.querySelector(`[data-pv-img="${idx}"]`);
+      const fbEl = overlay.querySelector(`[data-pv-fb="${idx}"]`);
+      if (!imgEl) return;
+      let srcIdx = 0;
+      const tryNext = () => {
+        if (srcIdx >= s.sources.length) {
+          imgEl.style.display = 'none';
+          if (fbEl) fbEl.style.display = 'flex';
+          return;
+        }
+        imgEl.src = s.sources[srcIdx++];
+      };
+      imgEl.onerror = tryNext;
+      tryNext();
+    });
+
+    const close = (e) => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      overlay.remove();
+    };
+    overlay.querySelector('#lp125-prev-close').addEventListener('click', close);
+
+    let cur = 0;
+    let lastNavTs = 0;
+    const total = slides.length;
+    const badgeEl = overlay.querySelector('#pv146-badge');
+    const titleEl = overlay.querySelector('#pv146-title');
+    const descEl = overlay.querySelector('#pv146-desc');
+    const prevBtn = overlay.querySelector('#pv146-prev');
+    const nextBtn = overlay.querySelector('#pv146-next');
+    const applyLink = overlay.querySelector('#lp125-prev-apply');
+    const slideEls = Array.from(overlay.querySelectorAll('[data-pv-slide]'));
+    const dotEls = Array.from(overlay.querySelectorAll('[data-pv-dot]'));
+
+    function renderSlide(i) {
+      const nextIndex = Math.max(0, Math.min(total - 1, Number(i) || 0));
+      cur = nextIndex;
+      overlay.dataset.pvCur = String(cur);
+      const cfg = slides[cur];
+      if (badgeEl) badgeEl.textContent = `변호사 전용맵 둘러보기 ${cur + 1}/${total}`;
+      titleEl.textContent = cfg.title;
+      descEl.textContent = cfg.desc;
+      slideEls.forEach((el, idx) => el.classList.toggle('active', idx === cur));
+      dotEls.forEach((el, idx) => el.classList.toggle('active', idx === cur));
+
+      prevBtn.style.display = cur === 0 ? 'none' : 'block';
+      const isLast = cur === total - 1;
+      nextBtn.textContent = isLast ? '둘러보기 닫기' : '다음';
+      nextBtn.className = isLast ? 'pv146-btn-done' : 'pv146-btn-next';
+      applyLink.style.display = isLast ? 'block' : 'none';
+    }
+
+    prevBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const now = Date.now();
+      if (now - lastNavTs < 200) return;
+      lastNavTs = now;
+      if (cur > 0) renderSlide(cur - 1);
+    });
+
+    nextBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const now = Date.now();
+      if (now - lastNavTs < 200) return;
+      lastNavTs = now;
+      if (cur < total - 1) {
+        renderSlide(cur + 1);
+      } else {
+        close();
+      }
+    });
+
+    dotEls.forEach((d, idx) => {
+      d.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        renderSlide(idx);
+      });
+    });
+
+    // 스와이프: touchstart가 stage 안에서 시작된 경우에만 처리 (sx=null 가드로 1번 튕김 원천 차단)
+    let sx = null;
+    const stage = overlay.querySelector('#pv146-stage');
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) sx = e.touches[0].clientX;
+      else sx = null;
+    }, { passive: true });
+    stage.addEventListener('touchcancel', () => { sx = null; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (sx === null || !e.changedTouches || !e.changedTouches[0]) {
+        sx = null;
+        return;
+      }
+      const dx = e.changedTouches[0].clientX - sx;
+      sx = null;
+      if (dx < -45 && cur < total - 1) renderSlide(cur + 1);
+      else if (dx > 45 && cur > 0) renderSlide(cur - 1);
+    }, { passive: true });
+
+    applyLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      const applyBtn = Array.from(document.querySelectorAll('button')).find((b) => {
+        const t = (b.textContent || '').replace(/\s+/g, '');
+        return t.includes('입점신청') || t.includes('변호사입점') || t.includes('무료입점') || t === '+입점';
+      });
+      if (applyBtn) applyBtn.click();
+      else safeToast('상단 [+ 입점] 버튼에서 무료로 입점 신청하실 수 있습니다.');
+    });
+
+    renderSlide(0);
+  }
+
+  function extractCardLawyerInfoV128(card) {
+    const rawText = (card.innerText || card.textContent || '').trim();
+    const lines = rawText.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+
+    // 1) 카드 DOM에서 순수 이름/사무소/지역/소개 먼저 추출 (안내 배너 문구 원천 제외)
+    const isBannerNoise = (l) => /임계치|수임료|선별|전용맵|입점|둘러보기/.test(l);
+    const domName = lines.find((l) => !isBannerNoise(l) && l.includes('변호사') && l.length <= 26) || '';
+    const domNameShort = normNameV125(domName.replace(/\([^)]*\)/g, ''));
+
+    // 2) 실시간 state.experts + Firestore lawyers 문서에서 이 카드의 변호사와 정확히 매칭
+    syncLawyerAuthFromLiveStateB143();
+    const matched = (lawyerAuthCache.lawyers || []).find((l) => {
+      const nm = String(l.name || l.lawyerName || '').trim();
+      const nmShort = normNameV125(nm);
+      const firm = String(l.firm || l.lawFirm || l.office || '').trim();
+      if (domNameShort && nmShort && domNameShort === nmShort) return true;
+      if (nmShort && nmShort.length >= 2 && rawText.includes(nmShort)) return true;
+      if (firm && firm.length >= 3 && rawText.includes(firm)) return true;
+      return false;
+    }) || null;
+    const domFirm = lines.find((l) => !isBannerNoise(l) && /법률|법무|사무소|로펌/.test(l) && l.length <= 30) || '';
+    const domRegion = lines.find((l) => !isBannerNoise(l) && (/활동\s*지역|관할/.test(l) || (/[시군구]/.test(l) && !l.includes('변호사') && !l.includes('사무소') && l.length <= 28))) || '';
+    const domQuote = lines.find((l) => !isBannerNoise(l) && (l.startsWith('"') || l.startsWith('“')) && l.length >= 6) || '';
+
+    const finalName = (matched && (matched.name || matched.lawyerName)) || domName || '담당 변호사';
+    const finalFirm = cleanFirmLabelV128((matched && (matched.firm || matched.lawFirm || matched.office)) || domFirm);
+    const finalRegion = cleanRegionLabelV128((matched && (matched.region || matched.district || matched.area)) || domRegion);
+
+    const imgEl = card.querySelector('img');
+    const photo = (matched && (matched.photoUrl || matched.photo || matched.avatar)) || (imgEl && imgEl.src && !imgEl.src.includes('icon-192') ? imgEl.src : '');
+
+    let fields = [];
+    if (matched) {
+      if (Array.isArray(matched.fields) && matched.fields.length) fields = matched.fields;
+      else if (typeof matched.fields === 'string' && matched.fields.trim()) fields = matched.fields.split(/[,·\/]+/).map((s) => s.trim()).filter(Boolean);
+      else if (Array.isArray(matched.specialties) && matched.specialties.length) fields = matched.specialties;
+      else if (typeof matched.specialties === 'string' && matched.specialties.trim()) fields = matched.specialties.split(/[,·\/]+/).map((s) => s.trim()).filter(Boolean);
+    }
+
+    const splitLinesB145 = (v) => {
+      if (Array.isArray(v)) return v.map((s) => String(s || '').trim()).filter(Boolean);
+      if (typeof v === 'string' && v.trim()) return v.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+      return [];
+    };
+
+    const intro = (matched && (matched.intro || matched.bio || matched.message || matched.oneLine || matched.description)) || domQuote || '';
+    const slogan = (matched && (matched.slogan || matched.tagline || matched.headline)) || domQuote || '';
+    const address = (matched && (matched.address || matched.officeAddr || matched.officeAddress)) || '';
+    const careers = matched ? splitLinesB145(matched.careers || matched.career) : [];
+    const qualifications = matched ? splitLinesB145(matched.qualifications || matched.licenses) : [];
+    const education = matched ? splitLinesB145(matched.education || matched.edu) : [];
+    const phone = (matched && (matched.phone || matched.officePhone || matched.tel || matched.mainPhone)) || '';
+    const consultPhone = (matched && (matched.consultPhone || matched.directPhone || matched.mobile || matched.phone)) || phone;
+
+    return {
+      name: finalName,
+      firm: finalFirm,
+      region: finalRegion,
+      photo,
+      fields,
+      intro,
+      slogan,
+      address,
+      careers,
+      qualifications,
+      education,
+      phone,
+      consultPhone
+    };
+  }
+
+
+  /* =========================================================================
+     0-6B. 앱 전체 보라색 제거 → 블루 컬러 통일 + 변호사 목록 카드형 UI & 정보/버튼 구별 (b147)
+     ========================================================================= */
+
+
+  /* =========================================================================
+     0-6C. 전 화면·탭 전환 보라색 잔상/깜빡임 0ms 완전 근절 엔진 (b153)
+           1) 수학적 보라색 판별(임의의 Hex·RGB·RGBA 보라/바이올렛/인디고/라벤더 전부 포착)
+           2) <style> + 외부 <link rel="stylesheet"> (document.styleSheets 전체 cssRules) + :root CSS 변수 즉시 치환
+           3) Element.prototype.innerHTML 보라색 인라인 style/fill/stroke 0ms 선차단
+           4) 숨겨진 화면(hidden) 포함 전체 DOM 사전 정화 + style/class/hidden 변화 즉시 반영
+     ========================================================================= */
+  function mapPurpleRgbToBlueB153(r, g, b) {
+    // 명백한 보라/바이올렛/라벤더/인디고 계열 수학적 판별 (파랑·빨강이 초록보다 뚜렷하게 높고 보라 톤일 때)
+    const isDarkOrMidPurple = (b > g + 26 && r > g + 14 && r <= b + 35 && !(r > 200 && g < 80 && b < 130));
+    const isLightLavender = (b >= 228 && r >= 198 && g < b - 8 && r > g + 4);
+    if (!isDarkOrMidPurple && !isLightLavender) return null;
+
+    const lum = (0.299 * r) + (0.587 * g) + (0.114 * b);
+    if (lum >= 228) return { hex: '#EFF6FF', r: 239, g: 246, b: 255 };
+    if (lum >= 190) return { hex: '#DBEAFE', r: 219, g: 234, b: 254 };
+    if (lum >= 155) return { hex: '#BFDBFE', r: 191, g: 219, b: 254 };
+    if (lum >= 115) return { hex: '#3B82F6', r: 59, g: 130, b: 246 };
+    if (lum >= 72) return { hex: '#2563EB', r: 37, g: 99, b: 235 };
+    return { hex: '#1E3A8A', r: 30, g: 58, b: 138 };
+  }
+
+  function replaceAnyPurpleColorsInCssTextB153(cssText) {
+    if (!cssText || (cssText.indexOf('#') === -1 && cssText.indexOf('rgb') === -1 && cssText.indexOf('RGB') === -1)) {
+      return cssText;
+    }
+    let out = cssText.replace(/#([0-9a-fA-F]{6})\b/g, (full, hex) => {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      const mapped = mapPurpleRgbToBlueB153(r, g, b);
+      return mapped ? mapped.hex : full;
+    });
+    out = out.replace(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([0-9.]+))?\s*\)/gi, (full, rs, gs, bs, a) => {
+      const mapped = mapPurpleRgbToBlueB153(parseInt(rs, 10), parseInt(gs, 10), parseInt(bs, 10));
+      if (!mapped) return full;
+      return a !== undefined ? `rgba(${mapped.r}, ${mapped.g}, ${mapped.b}, ${a})` : `rgb(${mapped.r}, ${mapped.g}, ${mapped.b})`;
+    });
+    return out;
+  }
+
+  function sanitizeCssRuleListB153(rules) {
+    if (!rules) return;
+    for (let i = 0; i < rules.length; i++) {
+      const rule = rules[i];
+      if (!rule) continue;
+      if (rule.cssRules && rule.cssRules.length) {
+        sanitizeCssRuleListB153(rule.cssRules);
+      }
+      if (rule.style && rule.style.cssText) {
+        const orig = rule.style.cssText;
+        const next = replaceAnyPurpleColorsInCssTextB153(orig);
+        if (next !== orig) {
+          try { rule.style.cssText = next; } catch (e) {}
+        }
+      }
+    }
+  }
+
+  function neutralizeAllPurpleStylesheetsB153() {
+    try {
+      // 1) 모든 <style> 태그 텍스트 치환 (동적 삽입된 태그 포함)
+      document.querySelectorAll('style').forEach((stEl) => {
+        if (stEl.id === 'blue-unify-b147-styles' || stEl.id === 'lawyer-map-b134-styles') return;
+        const txt = stEl.textContent || '';
+        if (!txt) return;
+        const next = replaceAnyPurpleColorsInCssTextB153(txt);
+        if (next !== txt) {
+          stEl.textContent = next;
+        }
+      });
+
+      // 2) 외부 <link rel="stylesheet"> 포함 모든 document.styleSheets의 cssRules 직접 치환
+      if (document.styleSheets) {
+        for (let i = 0; i < document.styleSheets.length; i++) {
+          const sheet = document.styleSheets[i];
+          if (!sheet) continue;
+          if (sheet.ownerNode && (sheet.ownerNode.id === 'blue-unify-b147-styles' || sheet.ownerNode.id === 'lawyer-map-b134-styles')) continue;
+          try {
+            const rules = sheet.cssRules || sheet.rules;
+            if (rules && rules.length) sanitizeCssRuleListB153(rules);
+          } catch (e) {
+            // cross-origin stylesheet (Google Fonts 등) 무시
+          }
+        }
+      }
+
+      // 3) :root CSS 커스텀 프로퍼티(--purple, --lawyer 등) 보라색 값 즉시 블루로 오버라이드
+      try {
+        const rootSt = window.getComputedStyle(document.documentElement);
+        for (let i = 0; i < rootSt.length; i++) {
+          const prop = rootSt[i];
+          if (!prop || !prop.startsWith('--')) continue;
+          const val = rootSt.getPropertyValue(prop);
+          if (!val) continue;
+          const nextVal = replaceAnyPurpleColorsInCssTextB153(val);
+          if (nextVal !== val) {
+            document.documentElement.style.setProperty(prop, nextVal.trim(), 'important');
+          }
+        }
+      } catch (e) {}
+
+      // 4) html / body / theme-color 보라색 배경 잔상 원천 차단
+      [document.documentElement, document.body].forEach((node) => {
+        if (!node) return;
+        try {
+          const cs = window.getComputedStyle(node);
+          if (cs.backgroundColor && isPurpleRgbB147(cs.backgroundColor)) {
+            setImp(node, 'background-color', '#F8FAFC');
+          }
+          if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+            const nextBg = replaceAnyPurpleColorsInCssTextB153(cs.backgroundImage);
+            if (nextBg !== cs.backgroundImage) setImp(node, 'background-image', nextBg);
+          }
+        } catch (e) {}
+      });
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+        const c = m.getAttribute('content') || '';
+        const nextC = replaceAnyPurpleColorsInCssTextB153(c);
+        if (nextC !== c) m.setAttribute('content', nextC);
+      });
+    } catch (err) {
+      console.warn('[53dB v1.0.0+b156] stylesheet neutralize warning:', err);
+    }
+  }
+
+  // Element.prototype.innerHTML 선차단: 원앱 JS가 화면/탭 전환 시 인라인 보라색 HTML을 삽입하는 순간 0ms로 블루 치환
+  let innerHtmlHookedB153 = false;
+  function hookInnerHtmlAntiPurpleB153() {
+    if (innerHtmlHookedB153) return;
+    innerHtmlHookedB153 = true;
+    try {
+      const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+      if (!desc || !desc.set || !desc.get) return;
+      Object.defineProperty(Element.prototype, 'innerHTML', {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get: function () {
+          return desc.get.call(this);
+        },
+        set: function (val) {
+          if (typeof val === 'string' && val.length > 10 && val.length < 60000 && (val.indexOf('#') !== -1 || val.indexOf('rgb') !== -1)) {
+            if (this.id !== 'blue-unify-b147-styles' && this.id !== 'lawyer-map-b134-styles') {
+              // style="..." / fill="..." / stroke="..." / <style>...</style> 내부의 보라색만 안전하게 치환
+              const cleaned = val
+                .replace(/(style|fill|stroke)\s*=\s*(["'])([^"']*)\2/gi, (m, attr, q, body) => {
+                  const nextBody = replaceAnyPurpleColorsInCssTextB153(body);
+                  return nextBody === body ? m : `${attr}=${q}${nextBody}${q}`;
+                })
+                .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, open, body, close) => {
+                  const nextBody = replaceAnyPurpleColorsInCssTextB153(body);
+                  return nextBody === body ? m : `${open}${nextBody}${close}`;
+                });
+              return desc.set.call(this, cleaned);
+            }
+          }
+          return desc.set.call(this, val);
+        }
+      });
+    } catch (e) {
+      console.warn('[53dB v1.0.0+b156] innerHTML hook warning:', e);
+    }
+  }
+
+  function sanitizeInlinePurplesFastB153(root) {
+    if (!root || !root.querySelectorAll) return;
+    const nodes = root.querySelectorAll('[style], [fill], [stroke]');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.closest && (el.closest('#screen-splash') || el.closest('#modal-lawyer-preview-v125'))) continue;
+      const stAttr = el.getAttribute('style');
+      if (stAttr && (stAttr.indexOf('#') !== -1 || stAttr.indexOf('rgb') !== -1)) {
+        const nextSt = replaceAnyPurpleColorsInCssTextB153(stAttr);
+        if (nextSt !== stAttr) el.setAttribute('style', nextSt);
+      }
+      ['fill', 'stroke'].forEach((attr) => {
+        const v = el.getAttribute(attr);
+        if (v && (v.indexOf('#') !== -1 || v.indexOf('rgb') !== -1)) {
+          const nextV = replaceAnyPurpleColorsInCssTextB153(v);
+          if (nextV !== v) el.setAttribute(attr, nextV);
+        }
+      });
+    }
+  }
+
+  function neutralizeBasePurpleStylesheetsB152() {
+    neutralizeAllPurpleStylesheetsB153();
+  }
+
+  function ensureBlueThemeUnifyB147Styles() {
+    if (document.getElementById('blue-unify-b147-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'blue-unify-b147-styles';
+    style.textContent = [
+      /* 0) 화면 전환 시 바탕 보라색 잔상 원천 방지 */
+      'html, body { background-color: #F8FAFC !important; }',
+      /* 1) 변호사 전용 맵 상단/범례/인디케이터 보라색 → 블루 통일 */
+      '#lmap-region-badge { color: #1E40AF !important; background: #EFF6FF !important; border: 1px solid #BFDBFE !important; }',
+      '#btn-lmap-center-hall { color: #1E3A8A !important; border-color: #BFDBFE !important; background: #FFFFFF !important; }',
+      '#btn-lmap-fit-all { color: #1E3A8A !important; border-color: #BFDBFE !important; background: #EFF6FF !important; }',
+      '#lmap-case-indicator { background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 2px !important; color: #64748B !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: 0.02em !important; }',
+      '#lmap-total-scope-badge { color: #2563EB !important; }',
+      /* 2) 소음 해결 변호사 탭 상단 버튼 (보조 버튼 표준: 흰 배경 + 블루 테두리 + 블루 글씨) */
+      '.lt147-top-outline-btn {',
+      '  background: #FFFFFF !important; color: #1E3A8A !important;',
+      '  border: 1.5px solid #BFDBFE !important; border-radius: 10px !important;',
+      '  font-weight: 800 !important;',
+      '}',
+      '.lt147-top-ghost-btn {',
+      '  color: #2563EB !important; font-weight: 800 !important;',
+      '}',
+      /* 2-1) 활동 변호사 / 쉬운 소음 판례 탭 보라색 밑줄 → 블루 통일 */
+      '.lt148-tab-blue {',
+      '  border-bottom-color: #2563EB !important;',
+      '}',
+      '.lt148-tab-blue::after, .lt148-tab-blue::before {',
+      '  background: #2563EB !important;',
+      '  background-color: #2563EB !important;',
+      '}',
+      /* 3) 변호사 목록: 소음카드와 동일한 클릭형 카드 스타일 적용 (불필요한 여백 제거) */
+      '.lt147-lawyer-card {',
+      '  background: #FFFFFF !important;',
+      '  border: 1.5px solid #E2E8F0 !important;',
+      '  border-radius: 16px !important;',
+      '  padding: 13px 14px 11px 14px !important;',
+      '  margin: 0 12px 10px 12px !important;',
+      '  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;',
+      '  transition: transform 0.14s ease, border-color 0.14s ease !important;',
+      '  box-sizing: border-box !important;',
+      '  position: relative !important;',
+      '}',
+      '.lt147-lawyer-card:active {',
+      '  transform: scale(0.99) !important;',
+      '  border-color: #93C5FD !important;',
+      '}',
+      /* 단순 상태 안내 + 프로필 보기 1줄 통합 행 */
+      '.lt147-status-plain {',
+      '  background: transparent !important;',
+      '  border: none !important;',
+      '  border-top: 1px solid #F1F5F9 !important;',
+      '  border-radius: 0 !important;',
+      '  padding: 9px 0 0 0 !important;',
+      '  margin: 10px 0 0 0 !important;',
+      '  color: #64748B !important;',
+      '  font-size: 12.5px !important;',
+      '  font-weight: 600 !important;',
+      '  box-shadow: none !important;',
+      '  display: flex !important;',
+      '  align-items: center !important;',
+      '  justify-content: space-between !important;',
+      '  gap: 8px !important;',
+      '  width: 100% !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '.lt148-status-txt {',
+      '  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
+      '  color: #64748B; font-size: 12.5px; font-weight: 600;',
+      '}',
+      '.lt148-inline-profile-btn {',
+      '  flex: 0 0 auto; white-space: nowrap; font-size: 12.5px; font-weight: 800;',
+      '  color: #2563EB; letter-spacing: -0.02em;',
+      '}',
+      /* 하단 빈 변호사 카드 자리 (입점 대기 슬롯) */
+      '.lt148-empty-slot-card {',
+      '  background: #F8FAFC !important;',
+      '  border: 1.5px dashed #CBD5E1 !important;',
+      '  border-radius: 16px !important;',
+      '  padding: 13px 14px 11px 14px !important;',
+      '  margin: 0 12px 14px 12px !important;',
+      '  box-sizing: border-box !important;',
+      '  cursor: pointer !important;',
+      '  transition: border-color 0.14s ease, background 0.14s ease !important;',
+      '}',
+      '.lt148-empty-slot-card:active {',
+      '  border-color: #93C5FD !important;',
+      '  background: #EFF6FF !important;',
+      '}',
+      '.lt148-slot-top { display: flex; align-items: flex-start; gap: 12px; }',
+      '.lt148-slot-avatar {',
+      '  width: 68px; height: 78px; border-radius: 12px; background: #E2E8F0;',
+      '  display: flex; align-items: center; justify-content: center; flex-shrink: 0;',
+      '  color: #94A3B8;',
+      '}',
+      '.lt148-slot-info { flex: 1; min-width: 0; }',
+      '.lt148-slot-region { font-size: 12.5px; font-weight: 700; color: #94A3B8; margin-bottom: 4px; }',
+      '.lt148-slot-name { font-size: 17px; font-weight: 900; color: #64748B; margin-bottom: 5px; letter-spacing: -0.02em; }',
+      '.lt148-slot-desc { font-size: 13.5px; color: #94A3B8; line-height: 1.48; min-height: 40px; }',
+      '.lt148-slot-foot {',
+      '  margin-top: 8px; padding-top: 8px; border-top: 1px solid #E2E8F0;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px;',
+      '}',
+      /* '입점 계정' 단순 상태 라벨 (채움 버튼 형태 → 얇은 텍스트 배지로 힘 빼기) */
+      '.lt147-own-tag {',
+      '  background: #F1F5F9 !important;',
+      '  color: #475569 !important;',
+      '  border: 1px solid #CBD5E1 !important;',
+      '  font-size: 11px !important;',
+      '  font-weight: 700 !important;',
+      '  box-shadow: none !important;',
+      '}',
+      /* '내 전용맵 진입 ›' 실제 실행 버튼 (선명한 블루 단색 채움 + 흰 글씨) */
+      '.lt147-map-cta {',
+      '  background: #2563EB !important;',
+      '  color: #FFFFFF !important;',
+      '  border: none !important;',
+      '  border-radius: 999px !important;',
+      '  padding: 5px 11px !important;',
+      '  font-size: 12px !important;',
+      '  font-weight: 800 !important;',
+      '  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24) !important;',
+      '}',
+      /* 카드 우측 하단 클릭 유도 힌트 */
+      '.lt147-card-hint {',
+      '  display: flex; justify-content: flex-end; align-items: center;',
+      '  margin-top: 6px; font-size: 12px; font-weight: 800; color: #2563EB;',
+      '  letter-spacing: -0.02em;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function isPurpleRgbB147(rgbStr) {
+    const m = String(rgbStr || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (!m) return false;
+    const r = parseInt(m[1], 10);
+    const g = parseInt(m[2], 10);
+    const b = parseInt(m[3], 10);
+    // 보라/바이올렛 계열 판별: 파랑과 빨강이 초록보다 뚜렷하게 높고, 빨강이 파랑과 비슷한 범위
+    if (b > g + 35 && r > g + 20 && r <= b + 20) return true;
+    // 연보라 배경 (#F3E8FF: 243,232,255 / #F5F3FF: 245,243,255 / #DDD6FE: 221,214,254)
+    if (b >= 245 && r >= 215 && g < b - 10 && r > g + 3) return true;
+    return false;
+  }
+
+  function replaceRemainingPurplesWithBlueB147(scope) {
+    if (!scope || !scope.querySelectorAll) return;
+    const els = scope.querySelectorAll('button, a, span, div, i, svg, path, p, h1, h2, h3');
+    els.forEach((el) => {
+      if (el.closest('#screen-splash') || el.closest('#modal-lawyer-preview-v125')) return;
+      if (el.dataset.blueUnifiedB147 === '1') return;
+
+      const txtRaw = (el.textContent || '').replace(/\s+/g, '');
+      if (txtRaw === '입점계정' || txtRaw.includes('전용맵진입') || txtRaw.includes('전용맵보기') ||
+          (el.classList && (el.classList.contains('lt147-map-cta') || el.classList.contains('lt147-own-tag')))) {
+        return;
+      }
+
+      const inlineStyle = el.getAttribute('style') || '';
+      if (/7c3aed|6d28d9|5b21b6|4c1d95|9333ea|a855f7/i.test(inlineStyle)) {
+        const hasDarkBg = el.style.backgroundColor && /7c3aed|6d28d9|5b21b6|4c1d95|9333ea/i.test(el.style.backgroundColor);
+        if (hasDarkBg) {
+          setImp(el, 'background-color', '#2563EB');
+          setImp(el, 'color', '#FFFFFF');
+        } else if (el.style.color) {
+          setImp(el, 'color', '#2563EB');
+        }
+        if (el.style.borderColor) setImp(el, 'border-color', '#BFDBFE');
+        el.dataset.blueUnifiedB147 = '1';
+        return;
+      }
+
+      if (el.tagName === 'SVG' || el.tagName === 'PATH') return;
+      if (!isVisibleEl(el)) return;
+
+      try {
+        const st = window.getComputedStyle(el);
+        let touched = false;
+        let appliedDarkBg = false;
+        if (st.backgroundColor && st.backgroundColor !== 'rgba(0, 0, 0, 0)' && isPurpleRgbB147(st.backgroundColor)) {
+          const m = st.backgroundColor.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+          const isLight = m && parseInt(m[1], 10) > 200;
+          setImp(el, 'background-color', isLight ? '#EFF6FF' : '#2563EB');
+          if (!isLight) {
+            setImp(el, 'color', '#FFFFFF');
+            appliedDarkBg = true;
+          }
+          touched = true;
+        }
+        if (!appliedDarkBg && isPurpleRgbB147(st.color)) {
+          setImp(el, 'color', '#2563EB');
+          touched = true;
+        }
+        if (st.borderBottomColor && parseFloat(st.borderBottomWidth) >= 2 && isPurpleRgbB147(st.borderBottomColor)) {
+          setImp(el, 'border-bottom-color', '#2563EB');
+          touched = true;
+        }
+        if (st.borderColor && parseFloat(st.borderWidth) >= 1 && isPurpleRgbB147(st.borderColor)) {
+          setImp(el, 'border-color', '#BFDBFE');
+          touched = true;
+        }
+        if (touched) el.dataset.blueUnifiedB147 = '1';
+      } catch (e) {}
+    });
+  }
+
+  function patchLawyerTabPermissionsAndProfile() {
+    if (document.getElementById('modal-lawyer-preview-v125')) return;
+    const tabTitle = Array.from(document.querySelectorAll('h1, h2, h3, div, span')).find((el) => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || '').trim();
+      return (t === '소음 해결 변호사' || t === '소음 변호사') && !el.closest('button') && isVisibleEl(el);
+    });
+    if (!tabTitle) return;
+
+    let tabRoot = tabTitle.parentElement;
+    for (let i = 0; i < 6 && tabRoot && tabRoot !== document.body; i++) {
+      if (tabRoot.id || (typeof tabRoot.className === 'string' && tabRoot.className.includes('screen'))) break;
+      tabRoot = tabRoot.parentElement;
+    }
+    if (!tabRoot) tabRoot = document.body;
+
+    // 실시간 state.experts 기준으로 최신 승인 변호사 상태 즉시 반영
+    syncLawyerAuthFromLiveStateB143();
+    const isApproved = lawyerAuthCache.isApprovedLawyer;
+    const myDoc = lawyerAuthCache.myLawyerDoc;
+    const myNameNorm = myDoc ? normNameV125(myDoc.name || myDoc.lawyerName) : '';
+
+    // 1) 상단 '변호사 전용 맵' 버튼 → 일반 사용자·변호사 전 계정 '전용맵 둘러보기'로 일치 통일
+    const topBtns = Array.from(tabRoot.querySelectorAll('button'));
+    topBtns.forEach((btn) => {
+      const txt = (btn.textContent || '').trim();
+      if (txt === '변호사 전용 맵' || txt === '변호사 전용 맵 둘러보기' || txt === '전용맵 둘러보기' || txt === '변호사 둘러보기') {
+        if (txt !== '전용맵 둘러보기') btn.textContent = '전용맵 둘러보기';
+        btn.classList.add('lt147-top-outline-btn');
+        if (!btn.dataset.lp147PreviewBound) {
+          btn.dataset.lp147PreviewBound = '1';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            openLawyerMapPreviewModalV125();
+          }, true);
+        }
+      } else if (txt === '+ 입점' || txt === '+입점') {
+        btn.classList.add('lt147-top-ghost-btn');
+      }
+    });
+
+    // 2) 개별 변호사 카드만 정확히 탐색 (복수 카드를 감싸는 리스트 래퍼로 절대 올라가지 않도록 가드)
+    const isMapEntryBtnText = (el) => {
+      const t = (el.textContent || '').replace(/\s+/g, '');
+      return t.includes('전용맵보기') || t.includes('전용맵>') || t.includes('전용맵›') || t.includes('전용맵진입');
+    };
+
+    const countRegionLabelsIn = (el) => {
+      const m = (el.textContent || '').match(/주\s*활동지역/g);
+      return m ? m.length : 0;
+    };
+
+    // 각 변호사 카드의 '주 활동지역' 라벨을 기준점으로 단일 카드 컨테이너를 정확히 특정
+    const regionLeaves = Array.from(tabRoot.querySelectorAll('div, span, p')).filter((el) => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || '').trim();
+      return t.startsWith('주 활동지역') && isVisibleEl(el);
+    });
+
+    const singleCards = [];
+    regionLeaves.forEach((leaf) => {
+      let cur = leaf.parentElement;
+      let card = null;
+      for (let i = 0; i < 6 && cur && cur !== tabRoot && cur !== document.body; i++) {
+        const ct = cur.textContent || '';
+        // 복수 카드 리스트 래퍼 또는 상단 배너에 닿으면 즉시 중단
+        if (countRegionLabelsIn(cur) > 1) break;
+        if (ct.includes('임계치와 주민') || ct.includes('수임료를 받지') || ct.includes('소음 해결 변호사')) break;
+        if (ct.includes('변호사') || ct.includes('법률') || ct.includes('사무소')) {
+          card = cur;
+        }
+        cur = cur.parentElement;
+      }
+      if (card && !singleCards.includes(card)) {
+        singleCards.push(card);
+      }
+    });
+
+    ensureBlueThemeUnifyB147Styles();
+    replaceRemainingPurplesWithBlueB147(tabRoot);
+    // 상단 서브 탭('활동 변호사', '쉬운 소음 판례') 보라색 밑줄(::after 포함) 블루로 강제 통일
+    Array.from(tabRoot.querySelectorAll('button, div, span')).forEach((el) => {
+      const t = (el.textContent || '').trim();
+      if (t === '활동 변호사' || t === '53dB 활동 변호사' || t === '쉬운 소음 판례') {
+        const targetTab = el.closest('button') || el;
+        targetTab.classList.add('lt148-tab-blue');
+        const st = window.getComputedStyle(targetTab);
+        if (parseFloat(st.borderBottomWidth) >= 2 && isPurpleRgbB147(st.borderBottomColor)) {
+          setImp(targetTab, 'border-bottom-color', '#2563EB');
+        }
+      }
+    });
+    // 하단 네비게이션 바 보라색도 블루로 통일 (탭 전환 시 재검사)
+    const navBar = document.querySelector('nav, .bottom-nav, #bottom-nav');
+    if (navBar) {
+      navBar.querySelectorAll('[data-blue-unified-b147]').forEach((n) => { n.dataset.blueUnifiedB147 = ''; });
+      replaceRemainingPurplesWithBlueB147(navBar);
+    }
+
+    singleCards.forEach((card) => {
+      card.classList.add('lt147-lawyer-card');
+
+      // 구버전 2줄 힌트가 남아있으면 제거
+      const oldHint = card.querySelector('.lt147-card-hint');
+      if (oldHint) oldHint.remove();
+
+      // 1) 단순 상태 안내('임계치 사건 검토 중')를 1줄 flex 행으로 만들고 바깥 래퍼 여백까지 완전히 제거
+      let statusRowEl = null;
+      Array.from(card.querySelectorAll('div, p, span')).forEach((el) => {
+        if (el.classList && (el.classList.contains('lt148-status-txt') || el.classList.contains('lt148-inline-profile-btn'))) return;
+        const t = (el.textContent || '').trim();
+        if (t.includes('임계치 사건 검토 중') && t.length <= 42 && !el.closest('button') && !statusRowEl) {
+          const hasInnerStatus = Array.from(el.children).some((ch) => (ch.textContent || '').includes('임계치 사건 검토 중'));
+          if (!hasInnerStatus) {
+            statusRowEl = el;
+          }
+        } else if (t === '입점 계정' && el.children.length === 0) {
+          el.classList.add('lt147-own-tag');
+          setImp(el, 'background-color', '#F1F5F9');
+          setImp(el, 'color', '#334155');
+          setImp(el, 'border', '1px solid #CBD5E1');
+          setImp(el, 'box-shadow', 'none');
+        }
+      });
+
+      if (statusRowEl) {
+        // 상태 텍스트를 감싸는 불필요한 회색 박스(직계 래퍼)의 여백·테두리·배경 제거
+        let outerStatus = statusRowEl;
+        while (outerStatus.parentElement && outerStatus.parentElement !== card) {
+          const p = outerStatus.parentElement;
+          const pt = (p.textContent || '').trim();
+          if (pt.includes('변호사') || pt.includes('주 활동지역') || pt.includes('대변')) break;
+          setImp(p, 'background', 'transparent');
+          setImp(p, 'border', 'none');
+          setImp(p, 'padding', '0');
+          setImp(p, 'margin', '0');
+          setImp(p, 'min-height', '0');
+          outerStatus = p;
+        }
+        // 카드 직계 자식 간 불필요한 상단/하단 여백 축소
+        setImp(card, 'gap', '8px');
+        statusRowEl.classList.add('lt147-status-plain');
+        setImp(statusRowEl, 'margin-top', '8px');
+        setImp(statusRowEl, 'padding-top', '8px');
+        if (!statusRowEl.querySelector('.lt148-inline-profile-btn')) {
+          const cleanStatusText = (statusRowEl.textContent || '').trim();
+          statusRowEl.innerHTML = [
+            `<span class="lt148-status-txt">${escapeHtmlV121(cleanStatusText)}</span>`,
+            '<span class="lt148-inline-profile-btn">프로필 보기 ›</span>'
+          ].join('');
+        }
+      } else if (!card.querySelector('.lt148-inline-profile-btn')) {
+        const fallbackRow = document.createElement('div');
+        fallbackRow.className = 'lt147-status-plain';
+        fallbackRow.innerHTML = '<span class="lt148-status-txt">● 담당 지역 활동 중</span><span class="lt148-inline-profile-btn">프로필 보기 ›</span>';
+        card.appendChild(fallbackRow);
+      }
+
+      const info = extractCardLawyerInfoV128(card);
+      const cardNameNorm = normNameV125(info.name);
+      const cardText = card.textContent || '';
+      const hasNativeOwnBadge = cardText.includes('입점 계정') || cardText.includes('내 전용맵 진입');
+      const isMyOwnCard = hasNativeOwnBadge || (isApproved && myNameNorm && cardNameNorm && cardNameNorm.includes(myNameNorm));
+
+      const mBtns = Array.from(card.querySelectorAll('button, span, a')).filter((el) => el.children.length === 0 && isMapEntryBtnText(el));
+      mBtns.forEach((mBtn) => {
+        if (!isMyOwnCard) {
+          setImp(mBtn, 'display', 'none');
+        } else {
+          mBtn.style.removeProperty('display');
+          mBtn.classList.add('lt147-map-cta');
+          setImp(mBtn, 'background-color', '#2563EB');
+          setImp(mBtn, 'color', '#FFFFFF');
+          setImp(mBtn, 'border', 'none');
+        }
+      });
+
+      if (!card.dataset.lp143CardBound) {
+        card.dataset.lp143CardBound = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', (e) => {
+          syncLawyerAuthFromLiveStateB143();
+          const liveMyDoc = lawyerAuthCache.myLawyerDoc;
+          const liveMyNorm = liveMyDoc ? normNameV125(liveMyDoc.name || liveMyDoc.lawyerName) : '';
+          const liveCardText = card.textContent || '';
+          const liveInfo = extractCardLawyerInfoV128(card);
+          const liveCardNorm = normNameV125(liveInfo.name);
+          const curMyOwn = liveCardText.includes('입점 계정') || liveCardText.includes('내 전용맵 진입') ||
+            (lawyerAuthCache.isApprovedLawyer && liveMyNorm && liveCardNorm && liveCardNorm.includes(liveMyNorm));
+
+          // 본인 카드의 '내 전용맵 진입 ›' / '전용맵 보기' 버튼 터치 시 원앱의 전용맵 진입 동작 그대로 통과
+          const clickedMapBtn = Array.from(card.querySelectorAll('button, span, a')).find((el) =>
+            isMapEntryBtnText(el) && (e.target === el || el.contains(e.target))
+          );
+          if (curMyOwn && clickedMapBtn) {
+            return;
+          }
+
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          openLawyerProfileModalV125(liveInfo);
+        }, true);
+      }
+    });
+
+    // 3) 하단부 미입점 변호사 카드 4자리('OOO 변호사') 배치 (화면에 1자리 + 스크롤 시 3자리 더 노출)
+    const oldSingleSlot = tabRoot.querySelector('#lt148-empty-lawyer-slot');
+    if (oldSingleSlot) oldSingleSlot.remove();
+
+    const existingWrap = tabRoot.querySelector('#lt150-empty-lawyer-slots');
+    if (singleCards.length > 0) {
+      const lastCard = singleCards[singleCards.length - 1];
+      const listParent = lastCard && lastCard.parentElement;
+      if (listParent) {
+        let wrap = existingWrap;
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.id = 'lt150-empty-lawyer-slots';
+          wrap.style.cssText = 'padding-bottom: 24px;';
+          const SLOT_COUNT = 4;
+          for (let sIdx = 0; sIdx < SLOT_COUNT; sIdx++) {
+            const slot = document.createElement('div');
+            slot.className = 'lt148-empty-slot-card';
+            slot.innerHTML = [
+              '<div class="lt148-slot-top">',
+              '  <div class="lt148-slot-avatar">',
+              '    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+              '  </div>',
+              '  <div class="lt148-slot-info">',
+              '    <div class="lt148-slot-region">주 활동지역 · 입력사항 없음</div>',
+              '    <div class="lt148-slot-name">OOO 변호사</div>',
+              '    <div class="lt148-slot-desc">등록된 변호사 소개가 없습니다.<br>입점 승인 후 프로필이 표시됩니다.</div>',
+              '  </div>',
+              '</div>',
+              '<div class="lt148-slot-foot">',
+              '  <span class="lt148-status-txt">● 신규 변호사 입점 대기 중</span>',
+              '  <span class="lt148-inline-profile-btn">+ 입점 신청 ›</span>',
+              '</div>'
+            ].join('');
+            slot.onclick = () => {
+              const applyBtn = Array.from(tabRoot.querySelectorAll('button')).find((b) => {
+                const t = (b.textContent || '').replace(/\s+/g, '');
+                return t === '+입점' || t.includes('입점신청');
+              });
+              if (applyBtn) applyBtn.click();
+              else safeToast('상단 [+ 입점] 버튼에서 무료로 입점 신청하실 수 있습니다.');
+            };
+            wrap.appendChild(slot);
+          }
+        }
+        if (wrap.parentElement !== listParent || lastCard.nextElementSibling !== wrap) {
+          lastCard.insertAdjacentElement('afterend', wrap);
+        }
+      }
+    } else if (existingWrap) {
+      existingWrap.remove();
+    }
+  }
+
+
+  /* =========================================================================
+     0-8. 상용 앱 표준 '마이페이지' + 우측 톱니바퀴 '설정' + '내 정보 수정' + '구독·결제 관리' (v1.3.2)
+          - 마이페이지(허브): 프로필 행(터치→내 정보 수정), 상단 우측 ⚙️ 설정 버튼, 구독·결제/동의 내역 메뉴, 기존 고객지원·로그아웃·탈퇴 보존
+          - 내 정보 수정(서브): 닉네임·내 동네·연락처 수정 + 입점 변호사 프로필(담당분야·소개·대표/상담전화) 수정
+          - 설정(서브): 로그인 상태 유지, 서비스 푸시 알림, 광고성 정보 수신 동의(앱 푸시/SMS/이메일), 구독·결제, 버전 정보 (iOS/안드로이드 표준 스위치)
+          - 구독·결제 관리(서브): 변호사 파트너 구독 플랜, 결제 수단, 결제 내역, 세금계산서·영수증 수신 이메일 설정
+          - 개발자용 배지(Firebase 실시간 연결, UID), 전체 통계, 중복 제보, 호수 비공개 안내 박스 완전 제거
+     ========================================================================= */
+  const MYINFO_LOCAL_KEY = '53db_myinfo_profile_v1';
+  const SETTINGS_LOCAL_KEY = '53db_app_settings_v1';
+
+  let myInfoCache = {
+    uid: '',
+    loaded: false,
+    loading: false,
+    profile: null
+  };
+
+  function getDefaultSettingsV132() {
+    return {
+      keepLogin: true,
+      pushActivity: true,
+      pushMatching: true,
+      pushLawyerAlert: true,
+      mktPush: false,
+      mktSms: false,
+      mktEmail: false,
+      billingEmail: ''
+    };
+  }
+
+  function loadAppSettingsV132(uid) {
+    try {
+      const all = JSON.parse(localStorage.getItem(SETTINGS_LOCAL_KEY) || '{}');
+      const key = uid || 'guest';
+      return Object.assign(getDefaultSettingsV132(), all[key] || {});
+    } catch (e) {
+      return getDefaultSettingsV132();
+    }
+  }
+
+  function saveAppSettingsV132(uid, patch) {
+    const key = uid || 'guest';
+    const next = Object.assign(loadAppSettingsV132(uid), patch || {});
+    try {
+      const all = JSON.parse(localStorage.getItem(SETTINGS_LOCAL_KEY) || '{}');
+      all[key] = next;
+      localStorage.setItem(SETTINGS_LOCAL_KEY, JSON.stringify(all));
+    } catch (e) {}
+    if (uid) {
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          firebase.firestore().collection('users').doc(uid).set({
+            settings: next,
+            notifyEnabled: !!(next.pushActivity || next.pushMatching),
+            billingEmail: next.billingEmail || '',
+            updatedAt: new Date().toISOString()
+          }, { merge: true }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function ensureMyInfoV132Styles() {
+    const old = document.getElementById('myinfo-v131-styles');
+    if (old) old.remove();
+    if (document.getElementById('myinfo-v132-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'myinfo-v132-styles';
+    style.textContent = [
+      /* 마이페이지 상단 톱니바퀴(설정) 버튼 */
+      '#mp132-gear-btn {',
+      '  width: 36px; height: 36px; border-radius: 999px; border: none;',
+      '  background: transparent; color: #1E293B; cursor: pointer;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  margin-right: 4px; padding: 0; flex-shrink: 0;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '#mp132-gear-btn:active { background: #F1F5F9; }',
+      /* 마이페이지 본문 컨테이너 */
+      '#myinfo-v131-root {',
+      '  width: 100%; box-sizing: border-box; padding: 2px 0 12px 0;',
+      '  display: flex; flex-direction: column; gap: 12px; font-family: inherit;',
+      '}',
+      /* 프로필 클릭 행 (요기요 스타일) */
+      '.mp132-profile-row {',
+      '  width: 100%; border: 1px solid #E2E8F0; background: #FFFFFF; border-radius: 16px;',
+      '  padding: 15px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;',
+      '  cursor: pointer; text-align: left; box-sizing: border-box;',
+      '  transition: background 0.14s ease;',
+      '}',
+      '.mp132-profile-row:active { background: #F8FAFC; }',
+      '.mp132-prof-left { flex: 1; min-width: 0; }',
+      '.mp132-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }',
+      '.mp132-name { font-size: 19px; font-weight: 900; color: #0F172A; letter-spacing: -0.03em; }',
+      '.mp132-role-chip {',
+      '  font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;',
+      '  background: #EFF6FF; color: #1E40AF;',
+      '}',
+      '.mp132-role-chip.lawyer { background: #EFF6FF; color: #2563EB; }',
+      '.mp132-acct-row { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748B; font-weight: 600; }',
+      '.mp132-prov-icon {',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  width: 18px; height: 18px; border-radius: 4px; font-size: 11px; font-weight: 900; flex-shrink: 0;',
+      '}',
+      '.mp132-prov-icon.naver { background: #03C75A; color: #FFFFFF; }',
+      '.mp132-prov-icon.kakao { background: #FEE500; color: #191919; }',
+      '.mp132-prov-icon.google { background: #E2E8F0; color: #1E293B; }',
+      '.mp132-prov-icon.email { background: #1E3A8A; color: #FFFFFF; }',
+      '.mp132-chev { font-size: 20px; color: #94A3B8; font-weight: 600; flex-shrink: 0; }',
+      /* 멤버십·구독 배너 */
+      '.mp132-sub-banner {',
+      '  width: 100%; border-radius: 14px; padding: 13px 15px; box-sizing: border-box;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 10px;',
+      '  background: linear-gradient(135deg, #EFF6FF 0%, #EFF6FF 100%);',
+      '  border: 1px solid #BFDBFE; cursor: pointer; text-align: left;',
+      '}',
+      '.mp132-sub-banner-title { font-size: 13.5px; font-weight: 800; color: #1E3A8A; line-height: 1.35; }',
+      '.mp132-sub-banner-sub { font-size: 12px; font-weight: 600; color: #475569; margin-top: 2px; }',
+      '.mp132-sub-cta {',
+      '  flex-shrink: 0; background: #1E293B; color: #FFFFFF; font-size: 12px; font-weight: 800;',
+      '  padding: 6px 11px; border-radius: 999px; white-space: nowrap;',
+      '}',
+      /* 메뉴 리스트 섹션 */
+      '.mp132-menu-sec {',
+      '  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden;',
+      '}',
+      '.mp132-menu-sec-lbl {',
+      '  font-size: 12px; font-weight: 800; color: #64748B; padding: 12px 16px 6px 16px;',
+      '}',
+      '.mp132-menu-item {',
+      '  width: 100%; border: none; border-top: 1px solid #F1F5F9; background: #FFFFFF;',
+      '  padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;',
+      '  cursor: pointer; text-align: left; box-sizing: border-box;',
+      '}',
+      '.mp132-menu-item:first-of-type { border-top: none; }',
+      '.mp132-menu-item:active { background: #F8FAFC; }',
+      '.mp132-menu-title { font-size: 14.5px; font-weight: 700; color: #0F172A; }',
+      '.mp132-menu-sub { font-size: 12px; color: #64748B; margin-top: 2px; font-weight: 500; }',
+      '.mp132-menu-right { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #2563EB; }',
+      /* 풀스크린 서브 페이지 (설정 / 내 정보 수정 / 구독·결제 관리) */
+      '.mp132-subpage-overlay {',
+      '  position: fixed; inset: 0; z-index: 100020; background: #F8FAFC;',
+      '  display: flex; flex-direction: column; max-width: 480px; margin: 0 auto;',
+      '  font-family: inherit; box-sizing: border-box; box-shadow: 0 0 36px rgba(15, 23, 42, 0.22);',
+      '}',
+      '.mp132-sub-header {',
+      '  height: 54px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #E2E8F0;',
+      '  display: flex; align-items: center; justify-content: center; position: relative; padding: 0 48px;',
+      '}',
+      '.mp132-sub-back {',
+      '  position: absolute; left: 8px; top: 50%; transform: translateY(-50%);',
+      '  width: 38px; height: 38px; border: none; background: transparent;',
+      '  font-size: 22px; color: #0F172A; cursor: pointer; display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.mp132-sub-title { font-size: 16.5px; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; }',
+      '.mp132-sub-scroll {',
+      '  flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;',
+      '  padding-bottom: max(28px, env(safe-area-inset-bottom)); box-sizing: border-box;',
+      '}',
+      /* 설정 페이지 행 + 스위치 (요기요 설정 스타일) */
+      '.st132-group { background: #FFFFFF; margin-bottom: 10px; border-top: 1px solid #F1F5F9; border-bottom: 1px solid #E2E8F0; }',
+      '.st132-group-head {',
+      '  padding: 15px 18px 8px 18px; background: #FFFFFF;',
+      '}',
+      '.st132-group-title { font-size: 15px; font-weight: 800; color: #0F172A; }',
+      '.st132-group-desc { font-size: 12.5px; color: #64748B; margin-top: 3px; }',
+      '.st132-row {',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 14px;',
+      '  padding: 15px 18px; border-top: 1px solid #F1F5F9; background: #FFFFFF; box-sizing: border-box;',
+      '}',
+      '.st132-row:first-child { border-top: none; }',
+      '.st132-row.clickable { cursor: pointer; width: 100%; border-left: none; border-right: none; border-bottom: none; text-align: left; }',
+      '.st132-row.clickable:active { background: #F8FAFC; }',
+      '.st132-row-txt { flex: 1; min-width: 0; }',
+      '.st132-row-title { font-size: 15px; font-weight: 700; color: #0F172A; letter-spacing: -0.02em; }',
+      '.st132-row-sub { font-size: 12.5px; color: #64748B; margin-top: 3px; line-height: 1.4; }',
+      /* 표준 토글 스위치 */
+      '.st132-switch {',
+      '  position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; cursor: pointer;',
+      '}',
+      '.st132-switch input { opacity: 0; width: 0; height: 0; position: absolute; }',
+      '.st132-slider {',
+      '  position: absolute; inset: 0; border-radius: 999px; background: #E2E8F0;',
+      '  transition: background 0.2s ease;',
+      '}',
+      '.st132-slider:before {',
+      '  content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px;',
+      '  border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);',
+      '  transition: transform 0.2s ease;',
+      '}',
+      '.st132-switch input:checked + .st132-slider { background: #1E3A8A; }',
+      '.st132-switch input:checked + .st132-slider:before { transform: translateX(20px); }',
+      /* 폼 요소 (내 정보 수정 / 구독 결제) */
+      '.mi132-form-wrap { padding: 16px; display: flex; flex-direction: column; gap: 12px; }',
+      '.mi131-form-card {',
+      '  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px;',
+      '  padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px;',
+      '}',
+      '.mi131-sec-head {',
+      '  display: flex; justify-content: space-between; align-items: center;',
+      '  font-size: 14.5px; font-weight: 800; color: #0F172A;',
+      '}',
+      '.mi131-sec-hint { font-size: 11.5px; font-weight: 600; color: #64748B; }',
+      '.mi131-field { display: flex; flex-direction: column; gap: 5px; }',
+      '.mi131-lbl { font-size: 12.5px; font-weight: 700; color: #334155; }',
+      '.mi131-inp {',
+      '  width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px;',
+      '  border: 1.5px solid #CBD5E1; border-radius: 11px; background: #F8FAFC;',
+      '  color: #0F172A; font-size: 14.5px; font-weight: 600; font-family: inherit; outline: none;',
+      '}',
+      '.mi131-inp:focus { border-color: #1E3A8A; background: #FFFFFF; }',
+      '.mi131-ta {',
+      '  width: 100%; box-sizing: border-box; min-height: 98px; padding: 10px 12px;',
+      '  border: 1.5px solid #CBD5E1; border-radius: 11px; background: #F8FAFC;',
+      '  color: #0F172A; font-size: 14px; line-height: 1.55; font-family: inherit;',
+      '  resize: vertical; outline: none;',
+      '}',
+      '.mi131-ta:focus { border-color: #1E3A8A; background: #FFFFFF; }',
+      '.mi131-save-btn {',
+      '  width: 100%; height: 46px; border: none; border-radius: 12px;',
+      '  background: #1E3A8A; color: #FFFFFF; font-size: 15px; font-weight: 800;',
+      '  cursor: pointer; margin-top: 2px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.20);',
+      '}',
+      '.mi131-save-btn:disabled { opacity: 0.6; cursor: wait; }',
+      '.mi131-save-btn.purple { background: #1E3A8A; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.22); }',
+      '.mi131-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function getActiveAuthAccountV131() {
+    let uid = '';
+    let email = '';
+    let name = '';
+    let providerType = 'email';
+    let providerLabel = '';
+    let isLoggedIn = false;
+
+    const st = getAppState();
+    if (st && st.user && (st.user.uid || st.user.id || st.user.email)) {
+      uid = String(st.user.uid || st.user.id || '');
+      email = String(st.user.email || '');
+      name = String(st.user.nickname || st.user.displayName || st.user.name || '');
+      isLoggedIn = true;
+    }
+
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        if (!uid) uid = String(u.uid || '');
+        if (!email) email = String(u.email || '');
+        if (!name) name = String(u.displayName || '');
+        isLoggedIn = true;
+        if (Array.isArray(u.providerData) && u.providerData[0]) {
+          const pid = String(u.providerData[0].providerId || '');
+          if (pid.includes('google')) { providerType = 'google'; providerLabel = 'Google 계정'; }
+          else if (pid.includes('password')) { providerType = 'email'; providerLabel = '이메일 계정'; }
+        }
+      }
+    } catch (e) {}
+
+    if (!providerLabel) {
+      const lowerUid = uid.toLowerCase();
+      if (lowerUid.startsWith('kakao')) { providerType = 'kakao'; providerLabel = '카카오 로그인'; }
+      else if (lowerUid.startsWith('naver')) { providerType = 'naver'; providerLabel = '네이버 로그인'; }
+      else if (email && email.endsWith('@gmail.com')) { providerType = 'google'; providerLabel = 'Google 계정'; }
+      else if (isLoggedIn) { providerType = 'email'; providerLabel = '회원 계정'; }
+      else { providerType = 'email'; providerLabel = '로그인이 필요합니다'; }
+    }
+
+    return { isLoggedIn, uid, email, name, providerType, providerLabel };
+  }
+
+  function loadLocalMyInfo(uid) {
+    try {
+      const all = JSON.parse(localStorage.getItem(MYINFO_LOCAL_KEY) || '{}');
+      return (uid && all[uid]) ? all[uid] : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveLocalMyInfo(uid, obj) {
+    if (!uid) return;
+    try {
+      const all = JSON.parse(localStorage.getItem(MYINFO_LOCAL_KEY) || '{}');
+      all[uid] = obj;
+      localStorage.setItem(MYINFO_LOCAL_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  function buildAutoDisplayNameB134(dong, residentSeq) {
+    if (lawyerAuthCache.isApprovedLawyer && lawyerAuthCache.myLawyerDoc) {
+      const ln = lawyerAuthCache.myLawyerDoc.name || lawyerAuthCache.myLawyerDoc.lawyerName;
+      if (ln) return ln.includes('변호사') ? ln : `${ln} 변호사`;
+    }
+    const cleanDong = (dong && dong !== '내 동네' && dong !== '미설정') ? String(dong).trim() : '';
+    const seqNum = String(residentSeq || '').replace(/[^0-9]/g, '');
+    const suffix = seqNum ? `주민${seqNum}` : '실거주 주민';
+    return cleanDong ? `${cleanDong} ${suffix}` : suffix;
+  }
+
+  async function fetchMyInfoProfileV131(acc) {
+    if (!acc.isLoggedIn || !acc.uid) return null;
+    if (myInfoCache.loaded && myInfoCache.uid === acc.uid && myInfoCache.profile) {
+      return myInfoCache.profile;
+    }
+    if (myInfoCache.loading && myInfoCache.uid === acc.uid) {
+      return myInfoCache.profile;
+    }
+
+    myInfoCache.uid = acc.uid;
+    myInfoCache.loading = true;
+
+    const st = getAppState();
+    const localSaved = loadLocalMyInfo(acc.uid) || {};
+    let remote = {};
+
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        const snap = await firebase.firestore().collection('users').doc(acc.uid).get();
+        if (snap && snap.exists) {
+          remote = snap.data() || {};
+        }
+      }
+    } catch (e) {
+      console.warn('[53dB v1.0.0+b156] user profile fetch warning:', e);
+    }
+
+    if (remote.settings && typeof remote.settings === 'object') {
+      saveAppSettingsV132(acc.uid, remote.settings);
+    }
+
+    const defaultDong = remote.dong || remote.adminDong || remote.region || localSaved.dong || (st && st.viewportDong) || '';
+    const cleanDong = (defaultDong === '내 동네' || defaultDong === '미설정') ? '' : defaultDong;
+    const residentSeq = remote.residentSeq || remote.seq || (st && st.user && (st.user.residentSeq || st.user.seq)) || localSaved.residentSeq || '';
+    const autoLabel = buildAutoDisplayNameB134(cleanDong, residentSeq);
+    const profile = {
+      residentSeq,
+      autoLabel,
+      nickname: autoLabel,
+      email: remote.email || acc.email || localSaved.email || '',
+      dong: cleanDong,
+      phone: remote.phone || remote.contact || localSaved.phone || '',
+      billingEmail: remote.billingEmail || (remote.settings && remote.settings.billingEmail) || remote.email || acc.email || ''
+    };
+
+    myInfoCache = {
+      uid: acc.uid,
+      loaded: true,
+      loading: false,
+      profile
+    };
+    return profile;
+  }
+
+  /* ---- 서브화면 1: ⚙️ 설정 페이지 (요기요 스타일 표준 설정) ---- */
+  function openSettingsSubpageV132(acc) {
+    ensureMyInfoV132Styles();
+    const existing = document.getElementById('mp132-subpage-settings');
+    if (existing) existing.remove();
+
+    const settings = loadAppSettingsV132(acc.uid);
+    const isLawyer = lawyerAuthCache.isApprovedLawyer;
+    const appVer = DISPLAY_APP_VERSION;
+
+    const page = document.createElement('div');
+    page.id = 'mp132-subpage-settings';
+    page.className = 'mp132-subpage-overlay';
+
+    const mkSwitch = (id, checked) =>
+      `<label class="st132-switch"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''} /><span class="st132-slider"></span></label>`;
+
+    page.innerHTML = [
+      '<div class="mp132-sub-header">',
+      '  <button type="button" class="mp132-sub-back" id="st132-back" aria-label="뒤로">‹</button>',
+      '  <div class="mp132-sub-title">설정</div>',
+      '</div>',
+      '<div class="mp132-sub-scroll">',
+      '  <div class="st132-group">',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt">',
+      '        <div class="st132-row-title">로그인 상태 유지</div>',
+      '        <div class="st132-row-sub">로그아웃 전까지 로그인 상태가 유지됩니다.</div>',
+      '      </div>',
+      mkSwitch('st132-keepLogin', settings.keepLogin),
+      '    </div>',
+      '  </div>',
+
+      '  <div class="st132-group">',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt">',
+      '        <div class="st132-row-title">이웃 댓글 · 공감 앱 푸시 알림</div>',
+      '        <div class="st132-row-sub">내 소음 제보와 참여 글의 이웃 반응을 알려드려요.</div>',
+      '      </div>',
+      mkSwitch('st132-pushActivity', settings.pushActivity),
+      '    </div>',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt">',
+      '        <div class="st132-row-title">변호사 매칭 · 수임 진행 알림</div>',
+      '        <div class="st132-row-sub">임계치 도달, 변호사 수임 및 사건 종료 현황을 알려드려요.</div>',
+      '      </div>',
+      mkSwitch('st132-pushMatching', settings.pushMatching),
+      '    </div>',
+      isLawyer ? [
+        '    <div class="st132-row">',
+        '      <div class="st132-row-txt">',
+        '        <div class="st132-row-title">관할 지역 임계치 달성 알림 (변호사 전용)</div>',
+        '        <div class="st132-row-sub">담당 구역에 수임 가능한 소음 사건이 발생하면 즉시 알려드려요.</div>',
+        '      </div>',
+        mkSwitch('st132-pushLawyerAlert', settings.pushLawyerAlert),
+        '    </div>'
+      ].join('') : '',
+      '  </div>',
+
+      '  <div class="st132-group">',
+      '    <div class="st132-group-head">',
+      '      <div class="st132-group-title">광고성 정보 수신 동의</div>',
+      '      <div class="st132-group-desc">서비스 안내, 파트너 혜택 및 신규 기능 소식을 알려드려요.</div>',
+      '    </div>',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt"><div class="st132-row-title">앱 푸시 알림</div></div>',
+      mkSwitch('st132-mktPush', settings.mktPush),
+      '    </div>',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt"><div class="st132-row-title">SMS 알림</div></div>',
+      mkSwitch('st132-mktSms', settings.mktSms),
+      '    </div>',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt"><div class="st132-row-title">이메일 알림</div></div>',
+      mkSwitch('st132-mktEmail', settings.mktEmail),
+      '    </div>',
+      '  </div>',
+
+      '  <div class="st132-group">',
+      '    <button type="button" class="st132-row clickable" id="st132-go-billing">',
+      '      <div class="st132-row-txt">',
+      '        <div class="st132-row-title">구독 및 결제 관리</div>',
+      `        <div class="st132-row-sub">${isLawyer ? '변호사 파트너 구독 플랜 · 결제 수단 · 영수증 설정' : '변호사 파트너 구독 안내 및 결제 설정'}</div>`,
+      '      </div>',
+      '      <span class="mp132-chev">›</span>',
+      '    </button>',
+      '  </div>',
+
+      '  <div class="st132-group">',
+      '    <div class="st132-row">',
+      '      <div class="st132-row-txt">',
+      '        <div class="st132-row-title">현재 최신 버전입니다.</div>',
+      `        <div class="st132-row-sub">현재 버전 ${escapeHtmlV121(appVer)}</div>`,
+      '      </div>',
+      '      <button type="button" id="st132-check-ver" style="border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; cursor:pointer;">업데이트 확인</button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(page);
+    page.querySelector('#st132-back').onclick = () => page.remove();
+
+    const bindToggle = (id, key) => {
+      const inp = page.querySelector('#' + id);
+      if (!inp) return;
+      inp.onchange = () => {
+        saveAppSettingsV132(acc.uid, { [key]: !!inp.checked });
+        if ((key === 'pushActivity' || key === 'pushMatching' || key === 'mktPush') && inp.checked) {
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+              Notification.requestPermission().catch(() => {});
+            }
+          } catch (e) {}
+        }
+        safeToast('설정이 저장되었습니다.');
+      };
+    };
+
+    bindToggle('st132-keepLogin', 'keepLogin');
+    bindToggle('st132-pushActivity', 'pushActivity');
+    bindToggle('st132-pushMatching', 'pushMatching');
+    bindToggle('st132-pushLawyerAlert', 'pushLawyerAlert');
+    bindToggle('st132-mktPush', 'mktPush');
+    bindToggle('st132-mktSms', 'mktSms');
+    bindToggle('st132-mktEmail', 'mktEmail');
+
+    page.querySelector('#st132-go-billing').onclick = () => openBillingSubpageV132(acc);
+    page.querySelector('#st132-check-ver').onclick = () => {
+      if (typeof checkForNewerVersion === 'function') checkForNewerVersion(true);
+      else safeToast(`현재 최신 버전(${appVer})입니다.`);
+    };
+  }
+
+  /* ---- 서브화면 2: 내 정보 확인 및 수정 ---- */
+  function openProfileEditSubpageV132(acc, profile, onSaved) {
+    ensureMyInfoV132Styles();
+    const existing = document.getElementById('mp132-subpage-profile');
+    if (existing) existing.remove();
+
+    const isLawyer = lawyerAuthCache.isApprovedLawyer;
+    const myLawyerDoc = lawyerAuthCache.myLawyerDoc;
+    const displayName = (profile && profile.autoLabel) || buildAutoDisplayNameB134((profile && profile.dong) || (getAppState() && getAppState().viewportDong) || '', (profile && profile.residentSeq) || (getAppState() && getAppState().user && getAppState().user.residentSeq) || '');
+
+    let lawyerEditHtml = '';
+    if (isLawyer && myLawyerDoc) {
+      let fieldsStr = '';
+      if (Array.isArray(myLawyerDoc.fields)) fieldsStr = myLawyerDoc.fields.join(', ');
+      else if (typeof myLawyerDoc.fields === 'string') fieldsStr = myLawyerDoc.fields;
+      else if (Array.isArray(myLawyerDoc.specialties)) fieldsStr = myLawyerDoc.specialties.join(', ');
+
+      const joinLinesB145 = (v) => Array.isArray(v) ? v.join('\n') : String(v || '');
+      const sloganVal = myLawyerDoc.slogan || myLawyerDoc.tagline || '';
+      const addrVal = myLawyerDoc.address || myLawyerDoc.officeAddr || '';
+      const careersVal = joinLinesB145(myLawyerDoc.careers || myLawyerDoc.career);
+      const qualVal = joinLinesB145(myLawyerDoc.qualifications || myLawyerDoc.licenses);
+      const eduVal = joinLinesB145(myLawyerDoc.education || myLawyerDoc.edu);
+      const introVal = myLawyerDoc.intro || myLawyerDoc.bio || myLawyerDoc.message || myLawyerDoc.oneLine || '';
+      const telVal = myLawyerDoc.phone || myLawyerDoc.officePhone || myLawyerDoc.tel || '';
+      const consultVal = myLawyerDoc.consultPhone || myLawyerDoc.directPhone || telVal || '';
+
+      lawyerEditHtml = [
+        '<div class="mi131-form-card" style="border-color:#BFDBFE; background:#F8FAFC;">',
+        '  <div class="mi131-sec-head">',
+        '    <span style="color:#1E3A8A;">⚖️ 내 변호사 프로필 수정</span>',
+        '    <span class="mi131-sec-hint">변호사 소개 화면에 즉시 반영</span>',
+        '  </div>',
+        '  <div class="mi131-field">',
+        '    <label class="mi131-lbl" for="mi132-l-slogan">한 줄 슬로건 (상단 배너 표기)</label>',
+        `    <input id="mi132-l-slogan" class="mi131-inp" type="text" maxlength="50" value="${escapeHtmlV121(sloganVal)}" placeholder="예: 소음 피해 이웃의 권리를 끝까지 대변하겠습니다." />`,
+        '  </div>',
+        '  <div class="mi131-field">',
+        '    <label class="mi131-lbl" for="mi132-l-fields">담당 분야 (쉼표로 구분)</label>',
+        `    <input id="mi132-l-fields" class="mi131-inp" type="text" value="${escapeHtmlV121(fieldsStr)}" placeholder="예: 층간소음 분쟁, 생활소음 손해배상, 내용증명" />`,
+        '  </div>',
+        '  <div class="mi131-field">',
+        '    <label class="mi131-lbl" for="mi132-l-addr">사무실 주소</label>',
+        `    <input id="mi132-l-addr" class="mi131-inp" type="text" value="${escapeHtmlV121(addrVal)}" placeholder="예: 인천광역시 남동구 구월로 123, 4층" />`,
+        '  </div>',
+        '  <div class="mi131-field">',
+        '    <label class="mi131-lbl" for="mi132-l-careers">경력 (줄바꿈으로 구분)</label>',
+        `    <textarea id="mi132-l-careers" class="mi131-ta" rows="3" style="min-height:72px;" placeholder="예: 2020~현재 법무법인 춘향 대표변호사">${escapeHtmlV121(careersVal)}</textarea>`,
+        '  </div>',
+        '  <div class="mi131-grid2">',
+        '    <div class="mi131-field">',
+        '      <label class="mi131-lbl" for="mi132-l-qual">자격</label>',
+        `      <input id="mi132-l-qual" class="mi131-inp" type="text" value="${escapeHtmlV121(qualVal)}" placeholder="예: 2019 변호사" />`,
+        '    </div>',
+        '    <div class="mi131-field">',
+        '      <label class="mi131-lbl" for="mi132-l-edu">학력</label>',
+        `      <input id="mi132-l-edu" class="mi131-inp" type="text" value="${escapeHtmlV121(eduVal)}" placeholder="예: 서울대 법학과 졸업" />`,
+        '    </div>',
+        '  </div>',
+        '  <div class="mi131-field">',
+        '    <label class="mi131-lbl" for="mi132-l-intro">변호사 소개</label>',
+        `    <textarea id="mi132-l-intro" class="mi131-ta" rows="4" placeholder="피해 주민분들께 전할 인사말과 전문성·포부를 입력해 주세요.">${escapeHtmlV121(introVal)}</textarea>`,
+        '  </div>',
+        '  <div class="mi131-grid2">',
+        '    <div class="mi131-field">',
+        '      <label class="mi131-lbl" for="mi132-l-phone">대표전화</label>',
+        `      <input id="mi132-l-phone" class="mi131-inp" type="tel" value="${escapeHtmlV121(telVal)}" placeholder="032-000-0000" />`,
+        '    </div>',
+        '    <div class="mi131-field">',
+        '      <label class="mi131-lbl" for="mi132-l-consult">상담안내전용전화</label>',
+        `      <input id="mi132-l-consult" class="mi131-inp" type="tel" value="${escapeHtmlV121(consultVal)}" placeholder="010-0000-0000" />`,
+        '    </div>',
+        '  </div>',
+        '  <button type="button" id="mi132-btn-save-lawyer" class="mi131-save-btn">변호사 프로필 저장</button>',
+        '</div>'
+      ].join('');
+    }
+
+    const page = document.createElement('div');
+    page.id = 'mp132-subpage-profile';
+    page.className = 'mp132-subpage-overlay';
+
+    page.innerHTML = [
+      '<div class="mp132-sub-header">',
+      '  <button type="button" class="mp132-sub-back" id="mp132-prof-back" aria-label="뒤로">‹</button>',
+      '  <div class="mp132-sub-title">내 정보 수정</div>',
+      '</div>',
+      '<div class="mp132-sub-scroll">',
+      '  <div class="mi132-form-wrap">',
+      '    <div class="mi131-form-card">',
+      '      <div class="mi131-sec-head">',
+      '        <span>기본 회원 정보</span>',
+      `        <span class="mi131-sec-hint">${escapeHtmlV121(acc.providerLabel)}</span>`,
+      '      </div>',
+      '      <div class="mi131-field">',
+      '        <label class="mi131-lbl">활동 표기 (익명 보호 자동 부여)</label>',
+      `        <div id="mi134-auto-label-box" style="height:44px; padding:0 12px; border-radius:11px; background:#F1F5F9; border:1px solid #E2E8F0; color:#334155; font-size:14.5px; font-weight:800; display:flex; align-items:center; justify-content:space-between;"><span>${escapeHtmlV121(displayName)}</span><span style="font-size:11.5px; font-weight:700; color:#64748B;">자동 표기</span></div>`,
+      '        <div style="font-size:11.5px; color:#64748B; margin-top:2px;">이웃 간 익명 보호를 위해 관심 행정동과 순차번호로 자동 표기됩니다.</div>',
+      '      </div>',
+      '      <div class="mi131-field">',
+      '        <label class="mi131-lbl" for="mi132-inp-dong">내 동네 (관심 행정동)</label>',
+      `        <input id="mi132-inp-dong" class="mi131-inp" type="text" maxlength="24" value="${escapeHtmlV121((profile && profile.dong) || '')}" placeholder="예: 만수2동" />`,
+      '      </div>',
+      '      <div class="mi131-field">',
+      '        <label class="mi131-lbl" for="mi132-inp-phone">연락처 (휴대폰 번호 또는 이메일)</label>',
+      `        <input id="mi132-inp-phone" class="mi131-inp" type="text" maxlength="50" value="${escapeHtmlV121((profile && profile.phone) || '')}" placeholder="예: 010-1234-5678" />`,
+      '      </div>',
+      '      <button type="button" id="mi132-btn-save" class="mi131-save-btn">변경 내용 저장</button>',
+      '    </div>',
+      lawyerEditHtml,
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(page);
+    page.querySelector('#mp132-prof-back').onclick = () => page.remove();
+
+    const saveBtn = page.querySelector('#mi132-btn-save');
+    saveBtn.onclick = async () => {
+      const dong = (page.querySelector('#mi132-inp-dong').value || '').trim();
+      const phone = (page.querySelector('#mi132-inp-phone').value || '').trim();
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = '저장 중...';
+
+      const residentSeq = (profile && profile.residentSeq) || (myInfoCache.profile && myInfoCache.profile.residentSeq) || '';
+      const nextAutoLabel = buildAutoDisplayNameB134(dong, residentSeq);
+
+      const updated = {
+        dong,
+        adminDong: dong,
+        phone,
+        contact: phone,
+        updatedAt: new Date().toISOString()
+      };
+
+      saveLocalMyInfo(acc.uid, Object.assign({}, updated, { residentSeq, autoLabel: nextAutoLabel }));
+      myInfoCache.profile = Object.assign({}, myInfoCache.profile || {}, updated, {
+        residentSeq,
+        autoLabel: nextAutoLabel,
+        nickname: nextAutoLabel
+      });
+
+      const autoBox = page.querySelector('#mi134-auto-label-box span');
+      if (autoBox) autoBox.textContent = nextAutoLabel;
+
+      const st = getAppState();
+      if (st && st.user && dong) {
+        st.user.dong = dong;
+        st.user.adminDong = dong;
+      }
+
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore && acc.uid) {
+          await firebase.firestore().collection('users').doc(acc.uid).set(updated, { merge: true });
+        }
+      } catch (err) {
+        console.warn('[53dB v1.0.0+b156] user save warning:', err);
+      }
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = '변경 내용 저장';
+      safeToast('내 정보가 저장되었습니다.');
+      if (typeof onSaved === 'function') onSaved();
+    };
+
+    const saveLawyerBtn = page.querySelector('#mi132-btn-save-lawyer');
+    if (saveLawyerBtn && myLawyerDoc) {
+      saveLawyerBtn.onclick = async () => {
+        const slogan = (page.querySelector('#mi132-l-slogan').value || '').trim();
+        const rawFields = (page.querySelector('#mi132-l-fields').value || '').trim();
+        const fieldsArr = rawFields ? rawFields.split(/[,·\/]+/).map((s) => s.trim()).filter(Boolean) : [];
+        const address = (page.querySelector('#mi132-l-addr').value || '').trim();
+        const careers = (page.querySelector('#mi132-l-careers').value || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
+        const qualStr = (page.querySelector('#mi132-l-qual').value || '').trim();
+        const eduStr = (page.querySelector('#mi132-l-edu').value || '').trim();
+        const intro = (page.querySelector('#mi132-l-intro').value || '').trim();
+        const phone = (page.querySelector('#mi132-l-phone').value || '').trim();
+        const consultPhone = (page.querySelector('#mi132-l-consult').value || '').trim();
+
+        saveLawyerBtn.disabled = true;
+        saveLawyerBtn.textContent = '저장 중...';
+
+        const patchObj = {
+          slogan,
+          fields: fieldsArr,
+          address,
+          careers,
+          qualifications: qualStr ? [qualStr] : [],
+          education: eduStr ? [eduStr] : [],
+          intro,
+          phone,
+          consultPhone: consultPhone || phone,
+          updatedAt: new Date().toISOString()
+        };
+
+        Object.assign(myLawyerDoc, patchObj);
+
+        try {
+          if (typeof firebase !== 'undefined' && firebase.firestore && myLawyerDoc._id) {
+            await firebase.firestore().collection('lawyers').doc(myLawyerDoc._id).set(patchObj, { merge: true });
+          }
+        } catch (err) {
+          console.warn('[53dB v1.0.0+b156] lawyer profile save warning:', err);
+        }
+
+        saveLawyerBtn.disabled = false;
+        saveLawyerBtn.textContent = '변호사 프로필 저장';
+        safeToast('변호사 프로필이 저장되었습니다.');
+      };
+    }
+  }
+
+  /* ---- 서브화면 3: 변호사 구독 · 결제 관리 ---- */
+  function openBillingSubpageV132(acc) {
+    ensureMyInfoV132Styles();
+    const existing = document.getElementById('mp132-subpage-billing');
+    if (existing) existing.remove();
+
+    const isLawyer = lawyerAuthCache.isApprovedLawyer;
+    const myDoc = lawyerAuthCache.myLawyerDoc || {};
+    const settings = loadAppSettingsV132(acc.uid);
+    const billingEmail = settings.billingEmail || (myInfoCache.profile && myInfoCache.profile.billingEmail) || acc.email || '';
+
+    const page = document.createElement('div');
+    page.id = 'mp132-subpage-billing';
+    page.className = 'mp132-subpage-overlay';
+
+    page.innerHTML = [
+      '<div class="mp132-sub-header">',
+      '  <button type="button" class="mp132-sub-back" id="bl132-back" aria-label="뒤로">‹</button>',
+      '  <div class="mp132-sub-title">구독 및 결제 관리</div>',
+      '</div>',
+      '<div class="mp132-sub-scroll">',
+      '  <div class="mi132-form-wrap">',
+      '    <div class="mi131-form-card" style="background:linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%); color:#FFFFFF; border:none;">',
+      `      <div style="font-size:12px; font-weight:800; color:#BFDBFE;">${isLawyer ? '현재 이용 중인 파트너 플랜' : '변호사 파트너 구독 안내'}</div>`,
+      `      <div style="font-size:20px; font-weight:900; letter-spacing:-0.03em;">${isLawyer ? '변호사 파트너 베타 (무료)' : '일반 시민 회원 (전 기능 무료)'}</div>`,
+      `      <div style="font-size:13px; color:#E0E7FF; line-height:1.55;">${isLawyer
+        ? `관할 구역(${escapeHtmlV121(myDoc.region || myDoc.district || '담당 지역')}) 전용 맵 열람 및 소음 사건 수임 기능이 활성화되어 있습니다. 정식 유료 구독 전환 전 30일 전 사전 안내드립니다.`
+        : '피해 주민은 소음 지도, 이웃 공감, 변호사 매칭까지 모두 무료로 이용합니다. 변호사 파트너 입점·구독을 원하시면 변호사 탭에서 무료 입점을 신청해 주세요.'}</div>`,
+      '    </div>',
+
+      isLawyer ? [
+        '    <div class="mi131-form-card">',
+        '      <div class="mi131-sec-head"><span>결제 수단 관리</span><span class="mi131-sec-hint">정기결제 연동 준비 중</span></div>',
+        '      <div style="font-size:13.5px; color:#475569; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:11px; padding:12px;">현재 베타 무료 기간으로 결제 수단 등록 없이 모든 파트너 기능을 이용하실 수 있습니다.</div>',
+        '    </div>',
+        '    <div class="mi131-form-card">',
+        '      <div class="mi131-sec-head"><span>세금계산서 · 영수증 수신 이메일</span></div>',
+        '      <div class="mi131-field">',
+        `        <input id="bl132-email" class="mi131-inp" type="email" value="${escapeHtmlV121(billingEmail)}" placeholder="세금계산서 및 결제 영수증 수신 이메일" />`,
+        '      </div>',
+        '      <button type="button" id="bl132-save-email" class="mi131-save-btn purple">수신 이메일 저장</button>',
+        '    </div>',
+        '    <div class="mi131-form-card">',
+        '      <div class="mi131-sec-head"><span>결제 내역</span></div>',
+        '      <div style="font-size:13px; color:#94A3B8; text-align:center; padding:16px 8px;">아직 결제된 내역이 없습니다.</div>',
+        '    </div>'
+      ].join('') : [
+        '    <div class="mi131-form-card">',
+        '      <div class="mi131-sec-head"><span>변호사 파트너 구독 혜택</span></div>',
+        '      <div style="font-size:13.5px; color:#334155; line-height:1.65;">',
+        '        • 담당 지역 임계치 달성 소음 사건 실시간 전용 맵 열람<br>',
+        '        • 24시간 소음 패턴 · NRI 신뢰지수 · 건물 공공데이터 분석<br>',
+        '        • 사전 동의 완료된 피해 주민 연락처 원클릭 매칭<br>',
+        '        • 변호사 개인 소개 페이지 및 AI 주민 만족도 리포트 노출',
+        '      </div>',
+        '    </div>'
+      ].join(''),
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(page);
+    page.querySelector('#bl132-back').onclick = () => page.remove();
+
+    const saveEmailBtn = page.querySelector('#bl132-save-email');
+    if (saveEmailBtn) {
+      saveEmailBtn.onclick = () => {
+        const val = (page.querySelector('#bl132-email').value || '').trim();
+        if (!val || !val.includes('@')) {
+          safeToast('올바른 이메일 주소를 입력해 주세요.');
+          return;
+        }
+        saveAppSettingsV132(acc.uid, { billingEmail: val });
+        if (myInfoCache.profile) myInfoCache.profile.billingEmail = val;
+        safeToast('세금계산서·영수증 수신 이메일이 저장되었습니다.');
+      };
+    }
+  }
+
+  /* ---- 서브화면 4: 내 법적 대응 · 연락처 동의 내역 ---- */
+  function openMyConsentsSubpageV132(acc) {
+    ensureMyInfoV132Styles();
+    const existing = document.getElementById('mp132-subpage-consents');
+    if (existing) existing.remove();
+
+    const allMap = loadLocalConsents();
+    const list = Object.values(allMap).filter((c) => c && (!acc.uid || !c.uid || c.uid === acc.uid));
+
+    const itemsHtml = list.length === 0
+      ? '<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:34px 16px; text-align:center; color:#94A3B8; font-size:13.5px;">아직 변호사 매칭 연락처 동의 내역이 없습니다.<br><span style="font-size:12px;">소음 상세 화면에서 [법적 대응 찬성] 후 연락처를 등록하면 여기에 표시됩니다.</span></div>'
+      : list.map((c) => [
+        '<div class="mi131-form-card" style="gap:6px;">',
+        `  <div style="font-size:15px; font-weight:800; color:#0F172A;">${escapeHtmlV121(c.postTitle || '소음 피해 사건')}</div>`,
+        `  <div style="font-size:12.5px; color:#64748B;">${escapeHtmlV121([c.adminDong, c.bldgName].filter(Boolean).join(' · ') || '위치 정보')}</div>`,
+        `  <div style="font-size:13px; font-weight:700; color:#1E3A8A; margin-top:2px;">등록 연락처: ${escapeHtmlV121(c.contact || '-')}</div>`,
+        '</div>'
+      ].join('')).join('');
+
+    const page = document.createElement('div');
+    page.id = 'mp132-subpage-consents';
+    page.className = 'mp132-subpage-overlay';
+    page.innerHTML = [
+      '<div class="mp132-sub-header">',
+      '  <button type="button" class="mp132-sub-back" id="mc132-back" aria-label="뒤로">‹</button>',
+      '  <div class="mp132-sub-title">내 법적 대응 · 매칭 동의 내역</div>',
+      '</div>',
+      `<div class="mp132-sub-scroll"><div class="mi132-form-wrap">${itemsHtml}</div></div>`
+    ].join('');
+
+    document.body.appendChild(page);
+    page.querySelector('#mc132-back').onclick = () => page.remove();
+  }
+
+  function findMyInfoModalRootV131() {
+    const titleEl = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find((el) => {
+      if (el.closest('#myinfo-v131-root') || el.closest('.mp132-subpage-overlay')) return false;
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || '').trim();
+      if (t !== '내 정보' && t !== '마이페이지') return false;
+      if (el.closest('button')) return false;
+      return isVisibleEl(el);
+    });
+    if (!titleEl) return null;
+
+    let cur = titleEl.parentElement;
+    for (let i = 0; i < 8 && cur && cur !== document.body; i++) {
+      const t = cur.textContent || '';
+      if ((t.includes('내 정보') || t.includes('마이페이지')) && (t.includes('서비스 이용 및 안내') || t.includes('로그아웃') || t.includes('회원 탈퇴'))) {
+        return { root: cur, titleEl };
+      }
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function hidePrototypeMyInfoBlocksV131(modalRoot) {
+    const allEls = Array.from(modalRoot.querySelectorAll('div, p, span, section'));
+
+    // 0) 마이페이지 하단 버전 표기 단일화 (SemVer 기준 DISPLAY_APP_VERSION)
+    allEls.forEach((el) => {
+      if (el.closest('#myinfo-v131-root')) return;
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (/^v\d+\.\d+\.\d+$/.test(t) && t !== DISPLAY_APP_VERSION) {
+        el.textContent = DISPLAY_APP_VERSION;
+      }
+    });
+
+    // 1) 'Firebase 실시간 연결' 개발자 배지 & 'UID:' 숨김
+    allEls.forEach((el) => {
+      if (el.closest('#myinfo-v131-root')) return;
+      if (el.children.length > 1) return;
+      const t = (el.textContent || '').trim();
+      if (t.includes('Firebase 실시간 연결') || /^UID\s*:/.test(t)) {
+        setImp(el, 'display', 'none');
+      }
+    });
+
+    // 2) '호수 자동 비공개 원칙' 노란 안내 박스 완전 숨김
+    allEls.forEach((el) => {
+      if (el.closest('#myinfo-v131-root')) return;
+      const t = (el.textContent || '').trim();
+      if (!t.includes('호수 자동 비공개 원칙')) return;
+      if (t.includes('개인정보처리방침') || t.includes('서비스 이용 및 안내') || t.includes('마이페이지') || t.includes('내 정보')) return;
+      let box = el;
+      for (let i = 0; i < 4 && box.parentElement && box.parentElement !== modalRoot; i++) {
+        const pt = box.parentElement.textContent || '';
+        if (pt.includes('개인정보처리방침') || pt.includes('서비스 이용 및 안내') || pt.includes('로그아웃')) break;
+        box = box.parentElement;
+      }
+      setImp(box, 'display', 'none');
+    });
+
+    // 3) 앱 전체 통계 카드 ('공유 소음' + '활동 변호사') 완전 숨김
+    allEls.forEach((el) => {
+      if (el.closest('#myinfo-v131-root')) return;
+      const t = (el.textContent || '').trim();
+      if (!t.includes('공유 소음') || !t.includes('활동 변호사')) return;
+      if (t.includes('마이페이지') || t.includes('내 정보') || t.includes('서비스 이용 및 안내') || t.includes('내가 기록한 소음 제보')) return;
+      setImp(el, 'display', 'none');
+    });
+
+    // 4) '내가 기록한 소음 제보' 중복 섹션 완전 숨김
+    const myPostHead = allEls.find((el) => !el.closest('#myinfo-v131-root') && el.children.length === 0 && (el.textContent || '').trim() === '내가 기록한 소음 제보');
+    if (myPostHead) {
+      let sec = myPostHead.parentElement;
+      for (let i = 0; i < 4 && sec && sec.parentElement && sec.parentElement !== modalRoot; i++) {
+        const pt = sec.parentElement.textContent || '';
+        if (pt.includes('마이페이지') || pt.includes('내 정보') || pt.includes('서비스 이용 및 안내') || pt.includes('실거주 회원')) break;
+        sec = sec.parentElement;
+      }
+      if (sec && sec !== modalRoot && !sec.textContent.includes('서비스 이용 및 안내')) {
+        setImp(sec, 'display', 'none');
+      } else {
+        setImp(myPostHead, 'display', 'none');
+      }
+    }
+
+    // 5) 기존 개발용 상단 프로필 블록('실거주 회원' / 'UID:' 포함) 숨김
+    const oldProfLeaf = allEls.find((el) => {
+      if (el.closest('#myinfo-v131-root')) return false;
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || '').trim();
+      return t.includes('실거주 회원') || /^UID\s*:/.test(t);
+    });
+    if (oldProfLeaf) {
+      let profBlock = oldProfLeaf.parentElement;
+      for (let i = 0; i < 5 && profBlock && profBlock.parentElement && profBlock.parentElement !== modalRoot; i++) {
+        const pt = profBlock.parentElement.textContent || '';
+        if (pt.includes('마이페이지') || pt.includes('내 정보') || pt.includes('서비스 이용 및 안내') || pt.includes('로그아웃')) break;
+        profBlock = profBlock.parentElement;
+      }
+      if (profBlock && profBlock !== modalRoot && !profBlock.textContent.includes('마이페이지') && !profBlock.textContent.includes('내 정보') && !profBlock.textContent.includes('서비스 이용 및 안내')) {
+        setImp(profBlock, 'display', 'none');
+      }
+    }
+  }
+
+  function injectSettingsGearInHeaderV132(modalRoot, titleEl, acc) {
+    if ((titleEl.textContent || '').trim() === '내 정보') {
+      titleEl.textContent = '마이페이지';
+    }
+
+    const headerRow = titleEl.parentElement;
+    if (!headerRow) return;
+
+    let gearBtn = document.getElementById('mp132-gear-btn');
+    if (!gearBtn || !headerRow.contains(gearBtn)) {
+      if (gearBtn) gearBtn.remove();
+      gearBtn = document.createElement('button');
+      gearBtn.id = 'mp132-gear-btn';
+      gearBtn.type = 'button';
+      gearBtn.setAttribute('aria-label', '설정');
+      gearBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
+
+      const closeBtn = Array.from(headerRow.querySelectorAll('button')).find((b) => b.id !== 'mp132-gear-btn');
+      if (closeBtn) {
+        let rightGroup = document.getElementById('mp132-header-right');
+        if (!rightGroup || !headerRow.contains(rightGroup)) {
+          rightGroup = document.createElement('div');
+          rightGroup.id = 'mp132-header-right';
+          rightGroup.style.cssText = 'display:inline-flex; align-items:center; gap:2px;';
+          closeBtn.parentElement.insertBefore(rightGroup, closeBtn);
+          rightGroup.appendChild(gearBtn);
+          rightGroup.appendChild(closeBtn);
+        }
+      } else {
+        headerRow.appendChild(gearBtn);
+      }
+    }
+
+    gearBtn.onclick = (e) => {
+      e.stopPropagation();
+      openSettingsSubpageV132(acc);
+    };
+  }
+
+  function renderMyPageHubV132(container, acc, profile) {
+    const isLawyer = lawyerAuthCache.isApprovedLawyer;
+    const displayName = (profile && profile.autoLabel) || buildAutoDisplayNameB134((profile && profile.dong) || (getAppState() && getAppState().viewportDong) || '', (profile && profile.residentSeq) || (getAppState() && getAppState().user && getAppState().user.residentSeq) || '');
+    const emailDisp = (profile && profile.email) || acc.email || acc.providerLabel;
+
+    const provMap = {
+      naver: { cls: 'naver', txt: 'N' },
+      kakao: { cls: 'kakao', txt: 'K' },
+      google: { cls: 'google', txt: 'G' },
+      email: { cls: 'email', txt: '@' }
+    };
+    const pv = provMap[acc.providerType] || provMap.email;
+
+    const myConsentsCnt = Object.values(loadLocalConsents()).filter((c) => c && (!acc.uid || !c.uid || c.uid === acc.uid)).length;
+
+    if (!acc.isLoggedIn) {
+      container.innerHTML = [
+        '<div class="mp132-profile-row" style="cursor:default;">',
+        '  <div class="mp132-prof-left">',
+        '    <div class="mp132-name-row"><span class="mp132-name">로그인이 필요합니다</span></div>',
+        '    <div class="mp132-acct-row">로그인 후 내 정보 관리와 알림 설정을 이용하세요.</div>',
+        '  </div>',
+        '</div>'
+      ].join('');
+      return;
+    }
+
+    const bannerHtml = isLawyer
+      ? [
+        '<button type="button" class="mp132-sub-banner" id="mp132-go-billing-banner">',
+        '  <div>',
+        '    <div class="mp132-sub-banner-title">⚖️ 변호사 파트너 구독 · 베타 무료 이용 중</div>',
+        '    <div class="mp132-sub-banner-sub">결제 수단 · 영수증 이메일 · 구독 플랜 확인</div>',
+        '  </div>',
+        '  <span class="mp132-sub-cta">구독관리 ›</span>',
+        '</button>'
+      ].join('')
+      : '';
+
+    const menuItemsHtml = isLawyer
+      ? [
+        '<button type="button" class="mp132-menu-item" id="mp132-act-prof">',
+        '  <div><div class="mp132-menu-title">내 정보 · 변호사 프로필 수정</div><div class="mp132-menu-sub">관심 동네, 담당 분야, 변호사 소개, 대표·상담전화 관리</div></div>',
+        '  <span class="mp132-chev">›</span>',
+        '</button>',
+        '<button type="button" class="mp132-menu-item" id="mp132-act-billing">',
+        '  <div><div class="mp132-menu-title">구독 및 결제 관리</div><div class="mp132-menu-sub">파트너 구독 플랜, 결제 내역, 세금계산서 설정</div></div>',
+        '  <div class="mp132-menu-right"><span>무료 베타</span><span class="mp132-chev">›</span></div>',
+        '</button>',
+        '<button type="button" class="mp132-menu-item" id="mp132-act-settings">',
+        '  <div><div class="mp132-menu-title">알림 및 앱 설정</div><div class="mp132-menu-sub">임계치 달성 푸시 알림, 로그인 유지, 마케팅 수신 설정</div></div>',
+        '  <span class="mp132-chev">›</span>',
+        '</button>'
+      ].join('')
+      : [
+        '<button type="button" class="mp132-menu-item" id="mp132-act-prof">',
+        '  <div><div class="mp132-menu-title">내 정보 수정</div><div class="mp132-menu-sub">관심 동네, 연락처 확인 및 변경</div></div>',
+        '  <span class="mp132-chev">›</span>',
+        '</button>',
+        '<button type="button" class="mp132-menu-item" id="mp132-act-consents">',
+        '  <div><div class="mp132-menu-title">법적 대응 · 매칭 동의 내역</div><div class="mp132-menu-sub">변호사 매칭을 위해 연락처를 등록한 사건 확인</div></div>',
+        `  <div class="mp132-menu-right">${myConsentsCnt > 0 ? `<span>${myConsentsCnt}건</span>` : ''}<span class="mp132-chev">›</span></div>`,
+        '</button>',
+        '<button type="button" class="mp132-menu-item" id="mp132-act-billing">',
+        '  <div><div class="mp132-menu-title">변호사 파트너 구독 안내</div><div class="mp132-menu-sub">소음 해결 변호사 입점 및 정기 구독 안내</div></div>',
+        '  <span class="mp132-chev">›</span>',
+        '</button>',
+        '<button type="button" class="mp132-menu-item" id="mp132-act-settings">',
+        '  <div><div class="mp132-menu-title">알림 및 앱 설정</div><div class="mp132-menu-sub">푸시 알림, 로그인 상태 유지, 광고성 수신 동의</div></div>',
+        '  <span class="mp132-chev">›</span>',
+        '</button>'
+      ].join('');
+
+    container.innerHTML = [
+      '<button type="button" class="mp132-profile-row" id="mp132-prof-row">',
+      '  <div class="mp132-prof-left">',
+      '    <div class="mp132-name-row">',
+      `      <span class="mp132-name">${escapeHtmlV121(displayName)}</span>`,
+      `      <span class="mp132-role-chip ${isLawyer ? 'lawyer' : ''}">${isLawyer ? '입점 변호사' : '일반 회원'}</span>`,
+      '    </div>',
+      '    <div class="mp132-acct-row">',
+      `      <span class="mp132-prov-icon ${pv.cls}">${pv.txt}</span>`,
+      `      <span>${escapeHtmlV121(emailDisp)}</span>`,
+      '    </div>',
+      '  </div>',
+      '  <span class="mp132-chev">›</span>',
+      '</button>',
+      bannerHtml,
+      '<div class="mp132-menu-sec">',
+      '  <div class="mp132-menu-sec-lbl">내 활동 및 구독 관리</div>',
+      menuItemsHtml,
+      '</div>'
+    ].join('');
+
+    const openEdit = () => openProfileEditSubpageV132(acc, myInfoCache.profile || profile, () => {
+      renderMyPageHubV132(container, acc, myInfoCache.profile);
+    });
+
+    container.querySelector('#mp132-prof-row').onclick = openEdit;
+    const actProf = container.querySelector('#mp132-act-prof');
+    if (actProf) actProf.onclick = openEdit;
+
+    const actBilling = container.querySelector('#mp132-act-billing');
+    if (actBilling) actBilling.onclick = () => openBillingSubpageV132(acc);
+    const billingBanner = container.querySelector('#mp132-go-billing-banner');
+    if (billingBanner) billingBanner.onclick = () => openBillingSubpageV132(acc);
+
+    const actSettings = container.querySelector('#mp132-act-settings');
+    if (actSettings) actSettings.onclick = () => openSettingsSubpageV132(acc);
+
+    const actConsents = container.querySelector('#mp132-act-consents');
+    if (actConsents) actConsents.onclick = () => openMyConsentsSubpageV132(acc);
+  }
+
+  function patchMyInfoModalV131() {
+    const found = findMyInfoModalRootV131();
+    if (!found) return;
+
+    ensureMyInfoV132Styles();
+    const { root: modalRoot, titleEl } = found;
+    const acc = getActiveAuthAccountV131();
+
+    // 1) 상단 타이틀('마이페이지') + 우측 톱니바퀴(⚙️ 설정) 버튼 부착
+    injectSettingsGearInHeaderV132(modalRoot, titleEl, acc);
+
+    // 2) 개발용/불필요 요소 즉시 숨김
+    hidePrototypeMyInfoBlocksV131(modalRoot);
+
+    // 3) '서비스 이용 및 안내' 바로 위에 새 마이페이지 허브 삽입
+    const profNick = (myInfoCache.uid === acc.uid && myInfoCache.profile && myInfoCache.profile.nickname) || '';
+    const mountSig = `${acc.uid || 'guest'}_${lawyerAuthCache.isApprovedLawyer ? 1 : 0}_${profNick}`;
+
+    let container = document.getElementById('myinfo-v131-root');
+    if (container && modalRoot.contains(container) && container.dataset.mountSig === mountSig) {
+      return;
+    }
+
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'myinfo-v131-root';
+    }
+    container.dataset.mountSig = mountSig;
+
+    const serviceHead = Array.from(modalRoot.querySelectorAll('div, span, h3, h4, p')).find((el) => {
+      if (el.closest('#myinfo-v131-root')) return false;
+      if (el.children.length > 0) return false;
+      return (el.textContent || '').trim() === '서비스 이용 및 안내';
+    });
+
+    let serviceSec = serviceHead ? serviceHead.parentElement : null;
+    if (serviceSec) {
+      for (let i = 0; i < 4 && serviceSec.parentElement && serviceSec.parentElement !== modalRoot; i++) {
+        const pt = serviceSec.parentElement.textContent || '';
+        if (pt.includes('마이페이지') || pt.includes('내 정보') || pt.includes('로그아웃') || pt.includes('실거주 회원')) break;
+        serviceSec = serviceSec.parentElement;
+      }
+    }
+
+    if (serviceSec && serviceSec !== modalRoot && serviceSec.parentElement) {
+      serviceSec.insertAdjacentElement('beforebegin', container);
+    } else {
+      let headerRow = titleEl.parentElement;
+      while (headerRow && headerRow.parentElement && headerRow.parentElement !== modalRoot) {
+        headerRow = headerRow.parentElement;
+      }
+      if (headerRow && headerRow.parentElement) {
+        headerRow.insertAdjacentElement('afterend', container);
+      } else {
+        modalRoot.insertBefore(container, modalRoot.firstChild);
+      }
+    }
+
+    const cachedProf = (myInfoCache.uid === acc.uid && myInfoCache.profile) ? myInfoCache.profile : loadLocalMyInfo(acc.uid);
+    renderMyPageHubV132(container, acc, cachedProf);
+
+    if (acc.isLoggedIn && acc.uid && (!myInfoCache.loaded || myInfoCache.uid !== acc.uid)) {
+      fetchMyInfoProfileV131(acc).then((prof) => {
+        const liveContainer = document.getElementById('myinfo-v131-root');
+        if (liveContainer && isVisibleEl(liveContainer)) {
+          liveContainer.dataset.mountSig = `${acc.uid || 'guest'}_${lawyerAuthCache.isApprovedLawyer ? 1 : 0}_${(prof && prof.nickname) || ''}`;
+          renderMyPageHubV132(liveContainer, acc, prof);
+        }
+      });
+    }
+  }
+
+
+  /* =========================================================================
+     0-9. 4단계 뒤로가기 가드 + 2회 탭 종료 가드 (b142)
+          1단계: 열려 있는 모달·서브페이지(설정/내정보/구독/변호사소개/사건분석/동의 등) 우선 닫기
+          2단계: 서브 화면(상세/변호사 전용맵/글쓰기 등) → 메인 화면으로 복귀
+          3단계: 메인 화면 서브 탭(소음공감/변호사) → 소음지도 첫 탭으로 복귀
+          4단계: 소음지도 메인 화면 → 2초 내 2회 탭 시에만 앱 종료 안내
+     ========================================================================= */
+  let lastBackExitAtB142 = 0;
+  let backGuardInstalledB142 = false;
+
+  function ensureBackGuardHistoryB142() {
+    try {
+      if (!window.history || typeof window.history.pushState !== 'function') return;
+      if (!(window.history.state && window.history.state._53dbGuardB142)) {
+        window.history.pushState({ _53dbGuardB142: true, ts: Date.now() }, '', window.location.href);
+      }
+    } catch (e) {}
+  }
+
+  function closeTopmostOverlayB142() {
+    // 1) 패치 풀스크린 서브페이지 (최상위 우선)
+    const subpageIds = [
+      'mp132-subpage-consents',
+      'mp132-subpage-billing',
+      'mp132-subpage-profile',
+      'mp132-subpage-settings'
+    ];
+    for (let i = 0; i < subpageIds.length; i++) {
+      const el = document.getElementById(subpageIds[i]);
+      if (el && isVisibleEl(el)) {
+        el.remove();
+        return true;
+      }
+    }
+
+    // 2) 패치 모달류
+    const patchModalIds = [
+      'modal-review-composer-v126',
+      'modal-lawyer-profile-v125',
+      'modal-lawyer-preview-v125',
+      'modal-lawyer-case-v121',
+      'modal-splash-permission-v14'
+    ];
+    for (let i = 0; i < patchModalIds.length; i++) {
+      const el = document.getElementById(patchModalIds[i]);
+      if (el && isVisibleEl(el)) {
+        el.remove();
+        return true;
+      }
+    }
+
+    const consentModal = document.getElementById('modal-lawyer-consent');
+    if (consentModal && consentModal.style.display === 'flex') {
+      consentModal.style.display = 'none';
+      return true;
+    }
+
+    // 3) 원앱 바텀시트·모달 (112, 입점신청, 마이페이지, 패턴분석 등)
+    const openBackdrops = Array.from(document.querySelectorAll('.sheet-backdrop:not([hidden]), [id^="modal-"]:not([hidden])'))
+      .filter((el) => {
+        if (el.id === 'modal-lawyer-consent') return false;
+        return isVisibleEl(el);
+      });
+    if (openBackdrops.length > 0) {
+      const top = openBackdrops[openBackdrops.length - 1];
+      const closeBtn = top.querySelector('button[id*="close"], button[aria-label="닫기"]') ||
+        Array.from(top.querySelectorAll('button')).find((b) => {
+          const t = (b.textContent || '').trim();
+          return t === '✕' || t === '×' || t === '닫기';
+        });
+      if (closeBtn) closeBtn.click();
+      else top.hidden = true;
+      return true;
+    }
+
+    return false;
+  }
+
+  function handleBackNavigationB142(e) {
+    // 스플래시·로그인 화면에서는 기본 동작 유지
+    const splash = document.getElementById('screen-splash');
+    const authScr = document.getElementById('screen-auth');
+    if ((splash && !splash.hidden) || (authScr && !authScr.hidden)) {
+      return;
+    }
+
+    // 1단계: 열려 있는 모달·서브페이지 우선 닫기
+    if (closeTopmostOverlayB142()) {
+      if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      ensureBackGuardHistoryB142();
+      return;
+    }
+
+    // 2단계: 메인 화면이 아닌 서브 화면(상세/전용맵/글쓰기 등) → 메인 화면으로 복귀
+    const mainScr = document.getElementById('screen-main');
+    const isMainVisible = !!(mainScr && !mainScr.hidden && isVisibleEl(mainScr));
+    if (!isMainVisible) {
+      if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      const lmapScr = document.getElementById('screen-lawyer-map');
+      if (lmapScr && !lmapScr.hidden) {
+        const closeLmap = document.getElementById('btn-close-lawyer-map');
+        if (closeLmap) closeLmap.click();
+        else if (typeof window.goScreen === 'function') window.goScreen('screen-main');
+      } else {
+        const activeSub = Array.from(document.querySelectorAll('.screen:not([hidden])'))
+          .find((s) => s.id !== 'screen-main' && s.id !== 'screen-splash' && s.id !== 'screen-auth');
+        const backBtn = activeSub && (
+          activeSub.querySelector('.btn-top-back, [id*="back"], [id*="close"]') ||
+          Array.from(activeSub.querySelectorAll('button')).find((b) => (b.textContent || '').includes('메인'))
+        );
+        if (backBtn) backBtn.click();
+        else if (typeof window.goScreen === 'function') window.goScreen('screen-main');
+      }
+      ensureBackGuardHistoryB142();
+      return;
+    }
+
+    // 3단계: 메인 화면의 서브 탭(소음공감/변호사 등) → 소음지도(첫 탭)로 복귀
+    const st = getAppState();
+    if (st && st.activeTab && st.activeTab !== 'map') {
+      if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      const mapTabBtn = Array.from(document.querySelectorAll('nav button, .bottom-nav button, button')).find((b) => {
+        const t = (b.textContent || '').trim();
+        return t === '소음지도' && isVisibleEl(b);
+      });
+      if (mapTabBtn) mapTabBtn.click();
+      else if (typeof window.switchTab === 'function') window.switchTab('map');
+      else if (typeof window.setActiveTab === 'function') window.setActiveTab('map');
+      ensureBackGuardHistoryB142();
+      return;
+    }
+
+    // 4단계: 소음지도 메인 화면 → 2초 내 2회 탭 시에만 앱 종료
+    const now = Date.now();
+    if (now - lastBackExitAtB142 < 2000) {
+      return;
+    }
+    lastBackExitAtB142 = now;
+    if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    safeToast('한 번 더 누르면 앱이 종료됩니다.');
+    ensureBackGuardHistoryB142();
+  }
+
+  function setupBackButtonGuardB142() {
+    if (backGuardInstalledB142) return;
+    backGuardInstalledB142 = true;
+
+    // 초기 가드 + 소셜 로그인 replaceState 이후에도 가드 유지
+    setTimeout(ensureBackGuardHistoryB142, 350);
+    setTimeout(ensureBackGuardHistoryB142, 1400);
+
+    // 화면 전환이나 모달 오픈 시에도 히스토리 가드가 사라지지 않도록 유지
+    document.addEventListener('click', () => {
+      setTimeout(ensureBackGuardHistoryB142, 120);
+    }, true);
+
+    window.addEventListener('popstate', handleBackNavigationB142, true);
+  }
+
+  function initPatch() {
+    hookInnerHtmlAntiPurpleB153();
+    neutralizeAllPurpleStylesheetsB153();
+    ensureBlueThemeUnifyB147Styles();
+    sanitizeInlinePurplesFastB153(document);
+    overrideOriginalKeywordExtractorB140();
+    wrapLawyerDistrictCasesB141();
+    neutralizeQAMasterFlagsB137();
+    refreshLawyerAuthCache();
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().onAuthStateChanged(() => {
+          myInfoCache = { uid: '', loaded: false, loading: false, profile: null };
+          lawyerAutoOpenedUidB141 = '';
+          overrideOriginalKeywordExtractorB140();
+          wrapLawyerDistrictCasesB141();
+    neutralizeQAMasterFlagsB137();
+          setTimeout(refreshLawyerAuthCache, 250);
+        });
+      }
+    } catch (e) {}
+    setupLogoUnify();
+    setup112Upgrade();
+    setupLocationGuard();
+    setupBackButtonGuardB142();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPatch);
+  } else {
+    initPatch();
+  }
+})();
