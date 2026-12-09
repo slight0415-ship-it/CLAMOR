@@ -6043,8 +6043,9 @@
       return m ? m.length : 0;
     };
 
-    // 각 변호사 카드의 '주 활동지역' 라벨을 기준점으로 단일 카드 컨테이너를 정확히 특정
+// 각 변호사 카드의 '주 활동지역' 라벨을 기준점으로 단일 카드 컨테이너를 정확히 특정
     const regionLeaves = Array.from(tabRoot.querySelectorAll('div, span, p')).filter((el) => {
+      if (el.closest('#lt150-empty-lawyer-slots')) return false;
       if (el.children.length > 0) return false;
       const t = (el.textContent || '').trim();
       return t.startsWith('주 활동지역') && isVisibleEl(el);
