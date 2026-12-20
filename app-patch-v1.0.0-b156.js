@@ -390,71 +390,7 @@ function hideOriginalLocationPromptB158() {
     setTimeout(hideOriginalLocationPromptB158, 900);
   }
 
-    const modal = document.createElement('div');
-    modal.id = 'modal-splash-permission-v14';
-    modal.style.cssText = [
-      'position:fixed', 'inset:0', 'z-index:100000',
-      'display:flex', 'align-items:center', 'justify-content:center',
-      'background:rgba(15, 23, 42, 0.58)', 'padding:22px', 'box-sizing:border-box'
-    ].join(';');
-
-    modal.innerHTML = [
-      '<div style="width:100%; max-width:340px; background:#FFFFFF; border-radius:24px; padding:26px 22px 20px; box-shadow:0 20px 48px rgba(15,23,42,0.28); text-align:center; font-family:inherit; box-sizing:border-box;">',
-      '  <img src="' + NEW_LOGO_SRC + '" alt="53데시벨" style="width:48px; height:48px; border-radius:13px; margin:0 auto 14px auto; display:block; box-shadow:0 4px 12px rgba(11,27,68,0.16);" />',
-      '  <div style="font-size:18px; font-weight:800; color:#0F172A; letter-spacing:-0.03em; margin-bottom:10px;">53데시벨 접근 권한 안내</div>',
-      '  <div style="font-size:14.5px; font-weight:700; color:#DC2626; text-decoration:underline; text-underline-offset:4px; line-height:1.45; margin-bottom:14px; word-break:keep-all;">우리 동네 소음 지도와 알림을 받기 위해<br>권한 허용이 필요합니다.</div>',
-      '  <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:12px 14px; text-align:left; margin-bottom:14px; display:flex; flex-direction:column; gap:10px;">',
-      '    <div style="display:flex; align-items:flex-start; gap:8px;">',
-      '      <span style="font-size:15px; line-height:1.3;">📍</span>',
-      '      <div style="font-size:13px; line-height:1.45; color:#334155;"><b style="color:#0F172A;">위치 권한 (필수)</b><br>내 주변 소음 지도 확인 및 정확한 위치 제보</div>',
-      '    </div>',
-      '    <div style="display:flex; align-items:flex-start; gap:8px;">',
-      '      <span style="font-size:15px; line-height:1.3;">🔔</span>',
-      '      <div style="font-size:13px; line-height:1.45; color:#334155;"><b style="color:#0F172A;">알림 권한 (권장)</b><br>이웃 공감·댓글 및 변호사 매칭 진행 알림</div>',
-      '    </div>',
-      '  </div>',
-      '  <div style="font-size:12px; color:#64748B; line-height:1.45; margin-bottom:18px; word-break:keep-all;">권한은 서비스 이용 중 언제든지 기기 설정에서 변경할 수 있습니다.</div>',
-      '  <button type="button" id="btn-perm-allow-v14" style="width:100%; padding:14px; border:none; border-radius:14px; background:#0F172A; color:#FFFFFF; font-size:15px; font-weight:800; cursor:pointer; margin-bottom:8px;">권한 설정하고 시작하기</button>',
-      '  <button type="button" id="btn-perm-skip-v14" style="width:100%; padding:10px; border:none; background:transparent; color:#64748B; font-size:14px; font-weight:600; cursor:pointer;">나중에</button>',
-      '</div>'
-    ].join('');
-
-    document.body.appendChild(modal);
-
-    const finish = () => {
-      try { localStorage.setItem(PERM_PROMPT_KEY, 'done'); } catch (e) {}
-      modal.remove();
-    };
-
-    modal.querySelector('#btn-perm-skip-v14').onclick = finish;
-
-    modal.querySelector('#btn-perm-allow-v14').onclick = async () => {
-      const btn = modal.querySelector('#btn-perm-allow-v14');
-      btn.disabled = true;
-      btn.textContent = '권한 확인 중...';
-
-      try {
-        if (typeof Notification !== 'undefined' && Notification.permission === 'default' && typeof Notification.requestPermission === 'function') {
-          await Notification.requestPermission();
-        }
-      } catch (e) {}
-
-      try {
-        if (navigator.geolocation) {
-          await new Promise((resolve) => {
-            let done = false;
-            const end = () => { if (!done) { done = true; resolve(); } };
-            setTimeout(end, 3500);
-            navigator.geolocation.getCurrentPosition(end, end, { enableHighAccuracy: false, timeout: 3000, maximumAge: 60000 });
-          });
-        }
-      } catch (e) {}
-
-      finish();
-    };
-  }
-
-  function loadImageWithFallback(imgEl, sources, idx) {
+    function loadImageWithFallback(imgEl, sources, idx) {
     if (!imgEl || !Array.isArray(sources) || idx >= sources.length) return;
     const url = sources[idx];
     imgEl.onload = () => {
