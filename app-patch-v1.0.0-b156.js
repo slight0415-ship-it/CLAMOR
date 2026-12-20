@@ -8214,6 +8214,122 @@ function setupHomeLobbyAndPartnerTermsB157() {
     renderLobby(true);
   }, 400);
 }
+  /* =========================================================================
+   0-12. 로그인 화면 '최근 로그인' 배지 + 버그 없는 계정 전환 가드 (b158)
+   ========================================================================= */
+const LAST_LOGIN_PROV_KEY_B158 = '53db_last_login_provider_v1';
+
+function detectAuthProviderB158(user) {
+  if (!user) return '';
+  const uid = String(user.uid || '');
+  if (uid.startsWith('naver_')) return 'naver';
+  if (uid.startsWith('kakao_')) return 'kakao';
+  const pids = (user.providerData || []).map((p) => p && p.providerId);
+  if (pids.includes('google.com')) return 'google';
+  if (pids.includes('password')) return 'email';
+  return '';
+}
+
+function ensureRecentLoginBadgeB158Styles() {
+  if (document.getElementById('recent-login-b158-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'recent-login-b158-styles';
+  style.textContent = [
+    '.rl58-badge {',
+    '  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);',
+    '  background: #1D4ED8; color: #FFFFFF; font-size: 11px; font-weight: 800;',
+    '  padding: 3px 8px; border-radius: 999px; letter-spacing: -0.02em;',
+    '  pointer-events: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(29,78,216,0.28);',
+    '}',
+    '.rl58-highlight {',
+    '  outline: 2px solid #1D4ED8 !important; outline-offset: 2px !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(style);
+}
+
+function renderRecentLoginBadgeB158(forceProvider) {
+  const authScr = document.getElementById('screen-auth');
+  if (!authScr || authScr.hidden) return;
+  const prov = forceProvider || localStorage.getItem(LAST_LOGIN_PROV_KEY_B158) || '';
+  if (!prov) return;
+
+  const keywords = {
+    kakao: ['카카오'],
+    naver: ['네이버'],
+    google: ['구글', 'google'],
+    email: ['이메일']
+  }[prov];
+  if (!keywords) return;
+
+  authScr.querySelectorAll('.rl58-badge').forEach((b) => b.remove());
+  authScr.querySelectorAll('.rl58-highlight').forEach((b) => b.classList.remove('rl58-highlight'));
+
+  const btns = Array.from(authScr.querySelectorAll('button'));
+  const target = btns.find((b) => {
+    const t = (b.textContent || '').toLowerCase();
+    return keywords.some((k) => t.includes(k));
+  });
+  if (!target) return;
+
+  if (window.getComputedStyle(target).position === 'static') {
+    target.style.position = 'relative';
+  }
+  const badge = document.createElement('span');
+  badge.className = 'rl58-badge';
+  badge.textContent = forceProvider ? '기존 인증 계정' : '최근 로그인';
+  target.appendChild(badge);
+  if (forceProvider) target.classList.add('rl58-highlight');
+}
+
+/* 중복 계정 감지 시 호출: 모든 오버레이 정리 → 안전 로그아웃 → 로그인 화면 즉시 전환 */
+async function switchAccountCleanlyB158(targetProvider) {
+  // 1) 열린 모든 패치 오버레이/모달 즉시 제거 (잔상·겹침 방지)
+  ['home-lobby-b157', 'hl58-bottom-nav', 'modal-area-pattern-b158', 'modal-recent-views-b158']
+    .forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+  document.body.classList.remove('hl60-lobby-open');
+
+  // 2) 로그아웃 완료 대기
+  try {
+    if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+      await firebase.auth().signOut();
+    }
+  } catch (e) {}
+
+  // 3) 로그인 화면으로 단독 전환 후 기존 인증 수단 강조
+  try {
+    if (typeof window.goScreen === 'function') {
+      window.goScreen('screen-auth');
+    }
+  } catch (e) {}
+
+  setTimeout(() => renderRecentLoginBadgeB158(targetProvider || ''), 120);
+}
+window.switchAccountCleanlyB158 = switchAccountCleanlyB158;
+
+function setupRecentLoginBadgeB158() {
+  if (window._recentLoginInitB158) return;
+  window._recentLoginInitB158 = true;
+  ensureRecentLoginBadgeB158Styles();
+
+  try {
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+      firebase.auth().onAuthStateChanged((user) => {
+        if (user) {
+          const p = detectAuthProviderB158(user);
+          if (p) localStorage.setItem(LAST_LOGIN_PROV_KEY_B158, p);
+        } else {
+          setTimeout(() => renderRecentLoginBadgeB158(), 150);
+        }
+      });
+    }
+  } catch (e) {}
+
+  setInterval(() => renderRecentLoginBadgeB158(), 1200);
+}
   function initPatch() {
     hookInnerHtmlAntiPurpleB153();
     neutralizeAllPurpleStylesheetsB153();
@@ -8241,6 +8357,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
     setupBackButtonGuardB142();
     setupEmptyMapBannerB156();
     setupHomeLobbyAndPartnerTermsB157();
+    setupRecentLoginBadgeB158();
   }
 
   if (document.readyState === 'loading') {
