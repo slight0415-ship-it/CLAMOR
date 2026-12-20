@@ -7559,7 +7559,75 @@
 
     window.addEventListener('popstate', handleBackNavigationB142, true);
   }
+/* =========================================================================
+   0-10. 빈 지도 안내 배너 (현재 동네 제보 0건 시 노출)
+   ========================================================================= */
+function setupEmptyMapBannerB156() {
+  if (window._emptyMapBannerTimerB156) return;
 
+  function renderEmptyMapBanner() {
+    const mainScr = document.getElementById('screen-main');
+    const isMainVisible = !!(mainScr && !mainScr.hidden && isVisibleEl(mainScr));
+    const st = (typeof getAppState === 'function') ? getAppState() : null;
+    const isMapTab = !st || !st.activeTab || st.activeTab === 'map';
+
+    let banner = document.getElementById('empty-map-banner-b156');
+
+    if (!isMainVisible || !isMapTab || sessionStorage.getItem('53db_empty_banner_closed') === '1') {
+      if (banner) banner.style.display = 'none';
+      return;
+    }
+
+    const posts = (st && Array.isArray(st.posts)) ? st.posts : [];
+    const curDong = (st && st.viewportDong) ? String(st.viewportDong).trim() : '';
+
+    // 현재 보고 있는 동네(또는 전체)에 등록된 소음 제보가 있는지 확인
+    const hasPostInDong = curDong
+      ? posts.some((p) => p && p.adminDong && String(p.adminDong).includes(curDong))
+      : posts.length > 0;
+
+    if (hasPostInDong) {
+      if (banner) banner.style.display = 'none';
+      return;
+    }
+
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'empty-map-banner-b156';
+      banner.style.cssText = [
+        'position:fixed', 'left:50%', 'transform:translateX(-50%)',
+        'bottom:92px', 'z-index:900', 'width:calc(100% - 32px)', 'max-width:420px',
+        'background:rgba(255, 255, 255, 0.96)', 'border:1.5px solid #BFDBFE',
+        'border-radius:16px', 'padding:14px 16px',
+        'box-shadow:0 8px 24px rgba(15, 23, 42, 0.14)',
+        'box-sizing:border-box', 'font-family:inherit'
+      ].join(';');
+      banner.innerHTML = [
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">',
+        '  <div>',
+        '    <div style="font-size:14px; font-weight:800; color:#1E3A8A; margin-bottom:4px;">📍 아직 이 동네에 등록된 소음 기록이 없습니다</div>',
+        '    <div style="font-size:12.5px; font-weight:600; color:#475569; line-height:1.45; word-break:keep-all;">소음 피해를 겪으실 때마다 첫 기록을 남겨 우리 동네 소음 지도를 시작해 주세요.</div>',
+        '  </div>',
+        '  <button type="button" id="btn-close-empty-banner-b156" style="border:none; background:transparent; color:#94A3B8; font-size:18px; font-weight:700; cursor:pointer; padding:0 4px; line-height:1;">✕</button>',
+        '</div>'
+      ].join('');
+      document.body.appendChild(banner);
+
+      const closeBtn = banner.querySelector('#btn-close-empty-banner-b156');
+      if (closeBtn) {
+        closeBtn.onclick = () => {
+          sessionStorage.setItem('53db_empty_banner_closed', '1');
+          banner.style.display = 'none';
+        };
+      }
+    }
+
+    banner.style.display = 'block';
+  }
+
+  window._emptyMapBannerTimerB156 = setInterval(renderEmptyMapBanner, 1200);
+  setTimeout(renderEmptyMapBanner, 600);
+}
   function initPatch() {
     hookInnerHtmlAntiPurpleB153();
     neutralizeAllPurpleStylesheetsB153();
@@ -7585,6 +7653,7 @@
     setup112Upgrade();
     setupLocationGuard();
     setupBackButtonGuardB142();
+    setupEmptyMapBannerB156();
   }
 
   if (document.readyState === 'loading') {
