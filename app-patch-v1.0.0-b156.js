@@ -7629,7 +7629,7 @@ function setupEmptyMapBannerB156() {
   setTimeout(renderEmptyMapBanner, 600);
 }
 /* =========================================================================
-   0-11. 로톡급 화이트·블루 홈(로비) + 우리동네 소음패턴 + 최근 조회 + 파트너 용어 통일
+   0-11. 로비 전면 리디자인 (컬러 고도화 + 맵/소음카드 + 로톡형 3단 버튼 + 깜빡임 제거)
    ========================================================================= */
 const RECENT_VIEWS_KEY_B157 = '53db_recent_views_v1';
 
@@ -7660,87 +7660,112 @@ function ensureHomeLobbyB157Styles() {
     '#home-lobby-b157 {',
     '  position: fixed; top: 0; left: 50%; transform: translateX(-50%);',
     '  width: 100%; max-width: 480px; bottom: 62px; z-index: 880;',
-    '  background: #FFFFFF; overflow-y: auto; -webkit-overflow-scrolling: touch;',
+    '  background: #F4F6FA; overflow-y: auto; -webkit-overflow-scrolling: touch;',
     '  box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;',
     '  color: #111827; display: none;',
     '}',
-    /* 최상단 헤더 */
-    '.hl58-top {',
-    '  position: sticky; top: 0; z-index: 30; background: #FFFFFF;',
-    '  padding: 14px 18px 8px 18px; display: flex; align-items: center; justify-content: space-between;',
+    /* 상단 화이트 헤더 영역 */
+    '.hl59-header-wrap { background: #FFFFFF; position: sticky; top: 0; z-index: 30; box-shadow: 0 1px 0 #ECEFF4; }',
+    '.hl59-top { padding: 12px 16px 6px 16px; display: flex; align-items: center; justify-content: space-between; }',
+    '.hl59-brand { display: flex; align-items: center; gap: 7px; cursor: pointer; }',
+    '.hl59-brand img { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; }',
+    '.hl59-brand-txt { font-size: 19px; font-weight: 900; color: #1D4ED8; letter-spacing: -0.04em; }',
+    '.hl59-top-actions { display: flex; align-items: center; gap: 8px; }',
+    '.hl59-partner-chip {',
+    '  border: none; background: #EFF6FF; color: #1D4ED8; font-size: 12px; font-weight: 800;',
+    '  padding: 5px 10px; border-radius: 999px; cursor: pointer; letter-spacing: -0.02em;',
     '}',
-    '.hl58-brand { display: flex; align-items: center; gap: 7px; cursor: pointer; }',
-    '.hl58-brand img { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; }',
-    '.hl58-brand-txt { font-size: 20px; font-weight: 900; color: #1D4ED8; letter-spacing: -0.04em; }',
-    '.hl58-top-actions { display: flex; align-items: center; gap: 12px; }',
-    '.hl58-top-link { border: none; background: transparent; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; padding: 4px 2px; letter-spacing: -0.02em; }',
-    '.hl58-top-link.blue { color: #1D4ED8; font-weight: 800; }',
-    /* 상단 가로 탭 */
-    '.hl58-tabs {',
-    '  position: sticky; top: 48px; z-index: 25; background: #FFFFFF;',
-    '  display: flex; align-items: center; gap: 16px; padding: 4px 18px 0 18px;',
-    '  border-bottom: 1px solid #F1F5F9; overflow-x: auto; scrollbar-width: none;',
+    '.hl59-auth-btn { border: none; background: transparent; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; padding: 4px 2px; }',
+    /* 상단 가로 탭 (잘림 방지) */
+    '.hl59-tabs {',
+    '  display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 0 14px;',
+    '  background: #FFFFFF; overflow-x: auto; scrollbar-width: none;',
     '}',
-    '.hl58-tabs::-webkit-scrollbar { display: none; }',
-    '.hl58-tab {',
-    '  flex: 0 0 auto; border: none; background: transparent; padding: 9px 2px 10px 2px;',
-    '  font-size: 15px; font-weight: 700; color: #6B7280; cursor: pointer; position: relative; letter-spacing: -0.02em;',
+    '.hl59-tabs::-webkit-scrollbar { display: none; }',
+    '.hl59-tab {',
+    '  flex: 0 0 auto; border: none; background: transparent; padding: 8px 4px 9px 4px;',
+    '  font-size: 13.5px; font-weight: 700; color: #6B7280; cursor: pointer; position: relative; letter-spacing: -0.03em; white-space: nowrap;',
     '}',
-    '.hl58-tab.active { color: #111827; font-weight: 900; }',
-    '.hl58-tab.active::after {',
-    '  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: #111827; border-radius: 2px;',
+    '.hl59-tab.active { color: #111827; font-weight: 900; }',
+    '.hl59-tab.active::after {',
+    '  content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 2.5px; background: #1D4ED8; border-radius: 2px;',
     '}',
-    /* 본문 영역 */
-    '.hl58-body { padding: 16px 18px 34px 18px; display: flex; flex-direction: column; gap: 22px; }',
+    /* 본문 */
+    '.hl59-body { padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 18px; }',
     /* 검색창 */
-    '.hl58-search-box {',
-    '  display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 16px;',
-    '  border: 1.8px solid #1D4ED8; border-radius: 999px; background: #FFFFFF; box-sizing: border-box;',
+    '.hl59-search-box {',
+    '  display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 15px;',
+    '  border: 1.8px solid #2563EB; border-radius: 999px; background: #FFFFFF;',
+    '  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08); box-sizing: border-box;',
     '}',
-    '.hl58-search-inp {',
-    '  flex: 1; border: none; outline: none; background: transparent; font-size: 14px; font-weight: 600; color: #111827;',
+    '.hl59-search-inp { flex: 1; border: none; outline: none; background: transparent; font-size: 13.5px; font-weight: 600; color: #111827; }',
+    '.hl59-search-inp::placeholder { color: #9CA3AF; font-weight: 500; }',
+    /* 섹션 헤더 */
+    '.hl59-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }',
+    '.hl59-sec-title { font-size: 16px; font-weight: 900; color: #111827; letter-spacing: -0.03em; display: flex; align-items: center; gap: 6px; }',
+    '.hl59-live-badge { font-size: 10px; font-weight: 900; color: #FFFFFF; background: #EF4444; padding: 2px 6px; border-radius: 999px; letter-spacing: 0.02em; }',
+    '.hl59-solve-badge { font-size: 10px; font-weight: 900; color: #FFFFFF; background: #10B981; padding: 2px 6px; border-radius: 999px; }',
+    '.hl59-more { border: none; background: transparent; font-size: 12.5px; font-weight: 700; color: #6B7280; cursor: pointer; }',
+    /* 맵 + 소음카드 통합 카드 */
+    '.hl59-map-card {',
+    '  background: #FFFFFF; border-radius: 16px; overflow: hidden;',
+    '  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); border: 1px solid #E8EDF5; cursor: pointer;',
     '}',
-    '.hl58-search-inp::placeholder { color: #9CA3AF; font-weight: 500; }',
-    /* 섹션 공통 */
-    '.hl58-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }',
-    '.hl58-sec-title { font-size: 17px; font-weight: 900; color: #111827; letter-spacing: -0.03em; display: flex; align-items: center; gap: 7px; }',
-    '.hl58-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #EF4444; display: inline-block; }',
-    '.hl58-more { border: none; background: transparent; font-size: 13px; font-weight: 700; color: #6B7280; cursor: pointer; }',
-    /* 피드 리스트 & 카드 */
-    '.hl58-list { display: flex; flex-direction: column; gap: 10px; }',
-    '.hl58-card {',
-    '  background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px 15px;',
-    '  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); cursor: pointer;',
+    '.hl59-mini-map {',
+    '  position: relative; height: 112px; width: 100%; overflow: hidden;',
+    '  background: linear-gradient(135deg, #E8F1FF 0%, #F1F6FE 55%, #E0F2FE 100%);',
     '}',
-    '.hl58-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }',
-    '.hl58-pill { font-size: 11.5px; font-weight: 800; color: #1D4ED8; background: #EFF6FF; padding: 3px 8px; border-radius: 6px; }',
-    '.hl58-meta { font-size: 12px; font-weight: 600; color: #6B7280; }',
-    '.hl58-card-txt { font-size: 14.5px; font-weight: 800; color: #111827; line-height: 1.45; margin-bottom: 8px; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }',
-    '.hl58-card-foot { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #6B7280; }',
-    '.hl58-clean-empty {',
-    '  background: #F8FAFC; border-radius: 14px; padding: 18px 16px;',
-    '  display: flex; justify-content: space-between; align-items: center; gap: 12px;',
+    '.hl59-mini-map.solve { background: linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 55%, #E0F2FE 100%); }',
+    '.hl59-map-grid {',
+    '  position: absolute; inset: 0; opacity: 0.55;',
+    '  background-image: linear-gradient(to right, #CBD5E1 1px, transparent 1px), linear-gradient(to bottom, #CBD5E1 1px, transparent 1px);',
+    '  background-size: 26px 26px;',
     '}',
-    '.hl58-ce-t { font-size: 14px; font-weight: 800; color: #111827; margin-bottom: 3px; letter-spacing: -0.02em; }',
-    '.hl58-ce-s { font-size: 12.5px; font-weight: 500; color: #6B7280; line-height: 1.4; word-break: keep-all; }',
-    '.hl58-ce-btn {',
-    '  flex-shrink: 0; border: none; background: #1D4ED8; color: #FFFFFF; font-size: 12.5px; font-weight: 800;',
-    '  padding: 9px 13px; border-radius: 10px; cursor: pointer; white-space: nowrap;',
+    '.hl59-map-road1 { position: absolute; left: -10%; top: 38%; width: 120%; height: 10px; background: rgba(255,255,255,0.85); transform: rotate(-6deg); }',
+    '.hl59-map-road2 { position: absolute; left: 56%; top: -10%; width: 10px; height: 130%; background: rgba(255,255,255,0.85); transform: rotate(12deg); }',
+    '.hl59-map-pin-wrap {',
+    '  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -58%);',
+    '  display: flex; flex-direction: column; align-items: center; gap: 4px;',
     '}',
-    /* 3단 핵심 메뉴 카드 */
-    '.hl58-tri-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }',
-    '.hl58-tri-card {',
-    '  background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px;',
-    '  padding: 14px 10px 13px 10px; text-align: left; cursor: pointer;',
-    '  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04); display: flex; flex-direction: column; justify-content: space-between; min-height: 104px;',
+    '.hl59-map-pin {',
+    '  padding: 5px 11px; border-radius: 999px; background: #1D4ED8; color: #FFFFFF;',
+    '  font-size: 12px; font-weight: 800; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35);',
+    '  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;',
     '}',
-    '.hl58-tri-card:active { background: #F8FAFC; border-color: #BFDBFE; }',
-    '.hl58-tri-ico {',
-    '  width: 34px; height: 34px; border-radius: 10px; background: #EFF6FF; color: #1D4ED8;',
-    '  display: flex; align-items: center; justify-content: center; margin-bottom: 10px;',
+    '.hl59-map-pin.solve { background: #059669; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35); }',
+    '.hl59-map-pin.empty { background: #475569; box-shadow: 0 4px 10px rgba(71, 85, 105, 0.25); }',
+    '.hl59-map-tag-tl {',
+    '  position: absolute; left: 10px; top: 10px; background: rgba(255,255,255,0.92);',
+    '  color: #1E3A8A; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px;',
+    '  box-shadow: 0 2px 6px rgba(15,23,42,0.08);',
     '}',
-    '.hl58-tri-t { font-size: 13.5px; font-weight: 900; color: #111827; line-height: 1.32; letter-spacing: -0.03em; word-break: keep-all; }',
-    /* 하단 5탭 고정 바 (로비 전용) */
+    '.hl59-card-body { padding: 13px 15px; }',
+    '.hl59-card-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }',
+    '.hl59-cat-pill { font-size: 11px; font-weight: 800; color: #1D4ED8; background: #EFF6FF; padding: 3px 8px; border-radius: 6px; }',
+    '.hl59-cat-pill.solve { color: #047857; background: #ECFDF5; }',
+    '.hl59-meta { font-size: 11.5px; font-weight: 600; color: #6B7280; }',
+    '.hl59-card-title { font-size: 14px; font-weight: 800; color: #111827; line-height: 1.42; margin-bottom: 8px; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }',
+    '.hl59-card-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #4B5563; border-top: 1px solid #F1F5F9; padding-top: 8px; }',
+    '.hl59-mini-cta { border: none; background: #1D4ED8; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 8px; cursor: pointer; }',
+    '.hl59-mini-cta.dark { background: #0F172A; }',
+    /* 로톡 스타일 하단 3단 컴팩트 버튼 */
+    '.hl59-tri-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 4px; }',
+    '.hl59-tri-card {',
+    '  position: relative; background: #FFFFFF; border-radius: 14px; padding: 12px 10px 10px 11px;',
+    '  border: 1px solid #E8EDF5; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);',
+    '  text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; min-height: 82px;',
+    '}',
+    '.hl59-tri-card:active { transform: scale(0.98); }',
+    '.hl59-tri-badge {',
+    '  display: inline-block; align-self: flex-start; font-size: 10px; font-weight: 800;',
+    '  color: #FFFFFF; padding: 2px 6px; border-radius: 5px; margin-bottom: 5px; letter-spacing: -0.02em;',
+    '}',
+    '.hl59-tri-badge.b1 { background: #14B8A6; }',
+    '.hl59-tri-badge.b2 { background: #6366F1; }',
+    '.hl59-tri-badge.b3 { background: #F97316; }',
+    '.hl59-tri-t { font-size: 13px; font-weight: 900; color: #111827; line-height: 1.25; letter-spacing: -0.03em; word-break: keep-all; }',
+    '.hl59-tri-ico { align-self: flex-end; margin-top: 4px; }',
+    /* 하단 5탭 고정 바 */
     '#hl58-bottom-nav {',
     '  position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;',
     '  width: 100%; max-width: 480px; height: 62px; z-index: 890;',
@@ -7760,17 +7785,11 @@ function ensureHomeLobbyB157Styles() {
     '  width: 100%; max-width: 480px; z-index: 950; background: #FFFFFF;',
     '  display: flex; flex-direction: column; font-family: inherit;',
     '}',
-    '.hl58-sub-head {',
-    '  display: flex; align-items: center; gap: 10px; padding: 14px 16px;',
-    '  border-bottom: 1px solid #F1F5F9; flex-shrink: 0;',
-    '}',
+    '.hl58-sub-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #F1F5F9; flex-shrink: 0; }',
     '.hl58-sub-back { border: none; background: transparent; font-size: 24px; color: #111827; cursor: pointer; padding: 0 6px; line-height: 1; }',
     '.hl58-sub-title { font-size: 17px; font-weight: 900; color: #111827; letter-spacing: -0.02em; }',
     '.hl58-sub-body { flex: 1; overflow-y: auto; padding: 18px 18px 32px 18px; display: flex; flex-direction: column; gap: 18px; }',
-    '.hl58-pat-chart {',
-    '  display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 3px;',
-    '  height: 110px; padding: 12px 8px 6px 8px; background: #F8FAFC; border: 1px solid #E5E7EB; border-radius: 12px;',
-    '}',
+    '.hl58-pat-chart { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 3px; height: 110px; padding: 12px 8px 6px 8px; background: #F8FAFC; border: 1px solid #E5E7EB; border-radius: 12px; }',
     '.hl58-pat-bar { width: 100%; border-radius: 3px 3px 0 0; background: #DBEAFE; min-height: 4px; }',
     '.hl58-pat-bar.has { background: #1D4ED8; }',
     '.hl58-pat-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }',
@@ -7820,10 +7839,7 @@ function openAreaNoisePatternB157(initialQuery) {
     const q = String(queryText || '').trim();
     const posts = (st && Array.isArray(st.posts)) ? st.posts : [];
     const matched = q
-      ? posts.filter((p) => {
-          const hay = `${p.adminDong || ''} ${p.dong || ''} ${p.bldgName || ''} ${p.roadAddr || ''} ${p.content || ''}`;
-          return hay.includes(q);
-        })
+      ? posts.filter((p) => `${p.adminDong || ''} ${p.dong || ''} ${p.bldgName || ''} ${p.roadAddr || ''} ${p.content || ''}`.includes(q))
       : posts;
 
     const hourCounts = new Array(24).fill(0);
@@ -7847,13 +7863,11 @@ function openAreaNoisePatternB157(initialQuery) {
       `  <div class="hl58-pat-stat"><div class="hl58-pat-stat-l">분석 상태</div><div class="hl58-pat-stat-v" style="color:#1D4ED8;">${matched.length > 0 ? '분석 완료' : '수집 대기'}</div></div>`,
       '</div>',
       '<div>',
-      '  <div class="hl58-sec-head"><div class="hl58-sec-title" style="font-size:15px;">24시간 예상 소음 패턴</div><span class="hl58-meta">00시 ~ 24시</span></div>',
+      '  <div class="hl59-sec-head"><div class="hl59-sec-title" style="font-size:15px;">24시간 예상 소음 패턴</div><span class="hl59-meta">00시 ~ 24시</span></div>',
       `  <div class="hl58-pat-chart">${barsHtml}</div>`,
       '  <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#9CA3AF; margin-top:5px;"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span></div>',
       '</div>',
-      matched.length > 0
-        ? `<div class="hl58-clean-empty"><div><div class="hl58-ce-t">'${escapeHtmlV121(q)}' 인근 ${matched.length}건의 기록이 분석되었습니다</div><div class="hl58-ce-s">건물 내·외부 소음 전파 데이터를 기준으로 시간대별 집중 구간을 표시합니다.</div></div></div>`
-        : `<div class="hl58-clean-empty"><div><div class="hl58-ce-t">'${escapeHtmlV121(q || '선택 지역')}' 반경 300m 내 기록이 아직 없습니다</div><div class="hl58-ce-s">이사 예정지나 관심 건물의 소음 기록이 쌓이면 24시간 소음 패턴이 자동 분석됩니다.</div></div></div>`
+      `<div style="background:#F8FAFC; border-radius:12px; padding:14px; font-size:13px; color:#4B5563; line-height:1.5;">${matched.length > 0 ? `<strong>${escapeHtmlV121(q)}</strong> 인근 ${matched.length}건의 기록을 기반으로 시간대별 소음 집중 구간을 분석했습니다.` : `<strong>${escapeHtmlV121(q || '선택 지역')}</strong> 반경 300m 내 기록이 아직 없습니다. 기록이 쌓이면 24시간 소음 패턴이 자동 분석됩니다.`}</div>`
     ].join('');
   }
 
@@ -7861,16 +7875,13 @@ function openAreaNoisePatternB157(initialQuery) {
     '<div class="hl58-sub-head">',
     '  <button type="button" class="hl58-sub-back" id="hl58-pat-back">‹</button>',
     '  <div class="hl58-sub-title">우리동네 소음패턴</div>',
-    '  <span class="hl58-pill" style="margin-left:auto;">베타 무료</span>',
+    '  <span class="hl59-cat-pill" style="margin-left:auto;">BETA</span>',
     '</div>',
     '<div class="hl58-sub-body">',
-    '  <div>',
-    '    <div style="font-size:13px; font-weight:700; color:#4B5563; margin-bottom:8px;">이사 예정지 또는 관심 건물·동네를 입력해 주세요</div>',
-    '    <div class="hl58-search-box">',
-    '      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
-    `      <input type="text" class="hl58-search-inp" id="hl58-pat-inp" value="${escapeHtmlV121(defaultLoc)}" placeholder="예: 인천 만수2동, 오피스텔명" />`,
-    '      <button type="button" id="hl58-pat-go" style="border:none; background:#1D4ED8; color:#FFFFFF; font-size:12px; font-weight:800; padding:6px 11px; border-radius:999px; cursor:pointer;">분석</button>',
-    '    </div>',
+    '  <div class="hl59-search-box">',
+    '    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
+    `    <input type="text" class="hl59-search-inp" id="hl58-pat-inp" value="${escapeHtmlV121(defaultLoc)}" placeholder="예: 인천 만수2동, 오피스텔명" />`,
+    '    <button type="button" id="hl58-pat-go" style="border:none; background:#1D4ED8; color:#FFFFFF; font-size:12px; font-weight:800; padding:6px 11px; border-radius:999px; cursor:pointer;">분석</button>',
     '  </div>',
     '  <div id="hl58-pat-content" style="display:flex; flex-direction:column; gap:16px;"></div>',
     '</div>'
@@ -7899,23 +7910,17 @@ function openRecentViewsB157(onSelectAction) {
   const typeLabel = { pattern: '소음패턴', map: '소음지도', lawyer: '변호사', post: '소음기록' };
   const listHtml = list.length
     ? list.map((item, idx) => [
-        `<div class="hl58-card" data-rv-idx="${idx}">`,
-        '  <div class="hl58-card-top">',
-        `    <span class="hl58-pill">${escapeHtmlV121(typeLabel[item.type] || '조회')}</span>`,
-        '    <span class="hl58-meta">바로 이동 ›</span>',
-        '  </div>',
-        `  <div class="hl58-card-txt" style="margin-bottom:2px;">${escapeHtmlV121(item.title)}</div>`,
-        `  <div class="hl58-meta">${escapeHtmlV121(item.sub || '')}</div>`,
+        `<div class="hl59-map-card" style="padding:13px 15px;" data-rv-idx="${idx}">`,
+        `  <div class="hl59-card-row"><span class="hl59-cat-pill">${escapeHtmlV121(typeLabel[item.type] || '조회')}</span><span class="hl59-meta">바로 이동 ›</span></div>`,
+        `  <div class="hl59-card-title" style="margin-bottom:2px;">${escapeHtmlV121(item.title)}</div>`,
+        `  <div class="hl59-meta">${escapeHtmlV121(item.sub || '')}</div>`,
         '</div>'
       ].join('')).join('')
-    : '<div class="hl58-clean-empty"><div><div class="hl58-ce-t">최근 조회한 기록이 없습니다</div><div class="hl58-ce-s">소음지도, 소음패턴, 변호사 정보를 확인하면 이곳에 자동으로 저장됩니다.</div></div></div>';
+    : '<div style="background:#F8FAFC; border-radius:14px; padding:18px; font-size:13.5px; color:#6B7280;">최근 조회한 기록이 없습니다. 소음지도, 소음패턴, 변호사를 확인하면 자동으로 저장됩니다.</div>';
 
   overlay.innerHTML = [
-    '<div class="hl58-sub-head">',
-    '  <button type="button" class="hl58-sub-back" id="hl58-rv-back">‹</button>',
-    '  <div class="hl58-sub-title">최근 조회</div>',
-    '</div>',
-    `<div class="hl58-sub-body"><div class="hl58-list">${listHtml}</div></div>`
+    '<div class="hl58-sub-head"><button type="button" class="hl58-sub-back" id="hl58-rv-back">‹</button><div class="hl58-sub-title">최근 조회</div></div>',
+    `<div class="hl58-sub-body" style="gap:10px;">${listHtml}</div>`
   ].join('');
 
   document.body.appendChild(overlay);
@@ -7935,6 +7940,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
   ensureHomeLobbyB157Styles();
 
   let lobbyActive = true;
+  let lastRenderSig = '';
 
   function findOrigNav() {
     return Array.from(document.querySelectorAll('nav, .bottom-nav, #bottom-nav')).find((n) => n.id !== 'hl58-bottom-nav');
@@ -7950,7 +7956,8 @@ function setupHomeLobbyAndPartnerTermsB157() {
 
   function openLobby() {
     lobbyActive = true;
-    renderLobby();
+    lastRenderSig = '';
+    renderLobby(true);
   }
 
   function closeLobby() {
@@ -7959,17 +7966,12 @@ function setupHomeLobbyAndPartnerTermsB157() {
     const bnav = document.getElementById('hl58-bottom-nav');
     if (el) el.style.display = 'none';
     if (bnav) bnav.style.display = 'none';
-    const homeBtn = document.getElementById('btn-nav-home-b157');
-    if (homeBtn) homeBtn.classList.remove('is-active');
   }
 
   function openMyPage() {
     const myBtn = document.querySelector('#btn-account, #btn-my-info, button[id*="account"], button[id*="profile"]');
     if (myBtn) myBtn.click();
-    else {
-      closeLobby();
-      clickOrigTab(['내정보', '마이페이지']);
-    }
+    else { closeLobby(); clickOrigTab(['내정보', '마이페이지']); }
   }
 
   function ensureDoms() {
@@ -7996,7 +7998,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
       bnav = document.createElement('div');
       bnav.id = 'hl58-bottom-nav';
       bnav.innerHTML = [
-        '<button type="button" class="hl58-bnav-btn active" data-bnav="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg><span>홈</span></button>',
+        '<button type="button" class="hl58-bnav-btn active" data-bnav="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5L12 3z"></path></svg><span>홈</span></button>',
         '<button type="button" class="hl58-bnav-btn" data-bnav="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>검색</span></button>',
         '<button type="button" class="hl58-bnav-btn" data-bnav="empathy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg><span>소음공감</span></button>',
         '<button type="button" class="hl58-bnav-btn" data-bnav="recent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>최근 조회</span></button>',
@@ -8009,10 +8011,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
         const inp = document.getElementById('hl58-main-search');
         if (inp) inp.focus();
       };
-      bnav.querySelector('[data-bnav="empathy"]').onclick = () => {
-        closeLobby();
-        clickOrigTab(['소음공감', '공감', '커뮤니티']);
-      };
+      bnav.querySelector('[data-bnav="empathy"]').onclick = () => { closeLobby(); clickOrigTab(['소음공감', '공감', '커뮤니티']); };
       bnav.querySelector('[data-bnav="recent"]').onclick = () => {
         openRecentViewsB157((item) => {
           if (item.type === 'pattern') openAreaNoisePatternB157(item.targetDong);
@@ -8025,7 +8024,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
     return { overlay, bnav };
   }
 
-  function renderLobby() {
+  function renderLobby(force) {
     const mainScr = document.getElementById('screen-main');
     const isMainVisible = !!(mainScr && !mainScr.hidden && isVisibleEl(mainScr));
     const { overlay, bnav } = ensureDoms();
@@ -8038,91 +8037,133 @@ function setupHomeLobbyAndPartnerTermsB157() {
 
     const st = (typeof getAppState === 'function') ? getAppState() : null;
     const posts = (st && Array.isArray(st.posts)) ? st.posts.slice().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)) : [];
-    const recentPosts = posts.slice(0, 3);
-    const retainedPosts = posts.filter((p) => p && p.retainedBy).slice(0, 2);
+    const latestPost = posts[0] || null;
+    const solvedPost = posts.find((p) => p && p.retainedBy) || null;
 
     let isLoggedIn = false;
     try { isLoggedIn = !!(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser); } catch (e) {}
 
-    const feedHtml = recentPosts.length
-      ? recentPosts.map((p) => {
-          const dong = p.adminDong || p.dong || '전국';
-          const cat = p.category || '생활소음';
-          const content = String(p.content || p.title || '소음 기록').trim();
-          return [
-            `<div class="hl58-card" data-open-post="${escapeHtmlV121(dong)}">`,
-            '  <div class="hl58-card-top">',
-            `    <span class="hl58-pill">${escapeHtmlV121(dong)}</span>`,
-            `    <span class="hl58-meta">${escapeHtmlV121(cat)}</span>`,
-            '  </div>',
-            `  <div class="hl58-card-txt">${escapeHtmlV121(content)}</div>`,
-            `  <div class="hl58-card-foot"><span>이웃 공감 ${Number(p.empathyCount || 0)}명</span><span style="color:#1D4ED8; font-weight:800;">위치 확인 ›</span></div>`,
-            '</div>'
-          ].join('');
-        }).join('')
-      : '<div class="hl58-clean-empty"><div><div class="hl58-ce-t">등록된 전국 소음 기록을 기다리고 있어요</div><div class="hl58-ce-s">첫 소음 기록을 남기면 전국 사용자에게 실시간으로 공유됩니다.</div></div><button type="button" class="hl58-ce-btn" data-go-write="1">기록하기</button></div>';
+    // 데이터 변화가 없을 때는 DOM을 다시 그리지 않음 (깜빡임·입력 초기화 방지)
+    const sig = `${isLoggedIn}|${posts.length}|${latestPost ? latestPost.id : ''}|${solvedPost ? solvedPost.id : ''}`;
+    overlay.style.display = 'block';
+    bnav.style.display = 'grid';
+    if (!force && sig === lastRenderSig) return;
+    lastRenderSig = sig;
 
-    const caseHtml = retainedPosts.length
-      ? retainedPosts.map((p) =>
-          `<div class="hl58-card" data-go-lawyer="1"><div class="hl58-card-top"><span class="hl58-pill">수임 진행</span><span class="hl58-meta">${escapeHtmlV121(p.adminDong || '')}</span></div><div class="hl58-card-txt">${escapeHtmlV121(p.content || '법적 대응 진행 사건')}</div></div>`
-        ).join('')
-      : '<div class="hl58-clean-empty"><div><div class="hl58-ce-t">임계치 도달 시 파트너 변호사가 직접 수임합니다</div><div class="hl58-ce-s">이웃 공감이 모인 검증 사건이 변호사 전용 맵에 자동 연결됩니다.</div></div><button type="button" class="hl58-ce-btn" style="background:#111827;" data-go-lawyer="1">둘러보기</button></div>';
+    const latestCardHtml = latestPost
+      ? [
+          `<div class="hl59-map-card" data-open-post="${escapeHtmlV121(latestPost.adminDong || latestPost.dong || '전국')}">`,
+          '  <div class="hl59-mini-map">',
+          '    <div class="hl59-map-grid"></div><div class="hl59-map-road1"></div><div class="hl59-map-road2"></div>',
+          `    <div class="hl59-map-tag-tl">실시간 위치 핀</div>`,
+          '    <div class="hl59-map-pin-wrap">',
+          `      <div class="hl59-map-pin"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>${escapeHtmlV121(latestPost.adminDong || latestPost.dong || '위치 기록')}</div>`,
+          '    </div>',
+          '  </div>',
+          '  <div class="hl59-card-body">',
+          `    <div class="hl59-card-row"><span class="hl59-cat-pill">${escapeHtmlV121(latestPost.category || '생활소음')}</span><span class="hl59-meta">방금 등록된 기록</span></div>`,
+          `    <div class="hl59-card-title">${escapeHtmlV121(latestPost.content || latestPost.title || '생활소음 제보')}</div>`,
+          `    <div class="hl59-card-foot"><span>이웃 공감 ${Number(latestPost.empathyCount || 0)}명</span><span style="color:#1D4ED8;">지도에서 상세 보기 ›</span></div>`,
+          '  </div>',
+          '</div>'
+        ].join('')
+      : [
+          '<div class="hl59-map-card" data-go-write="1">',
+          '  <div class="hl59-mini-map">',
+          '    <div class="hl59-map-grid"></div><div class="hl59-map-road1"></div><div class="hl59-map-road2"></div>',
+          '    <div class="hl59-map-tag-tl">전국 소음 지도</div>',
+          '    <div class="hl59-map-pin-wrap"><div class="hl59-map-pin empty">첫 소음 위치 핀 대기 중</div></div>',
+          '  </div>',
+          '  <div class="hl59-card-body">',
+          '    <div class="hl59-card-title" style="margin-bottom:4px;">우리 동네 첫 소음 기록을 남겨주세요</div>',
+          '    <div class="hl59-card-foot" style="border-top:none; padding-top:2px;"><span class="hl59-meta">기록 즉시 지도와 소음카드가 노출됩니다</span><button type="button" class="hl59-mini-cta">기록하기</button></div>',
+          '  </div>',
+          '</div>'
+        ].join('');
+
+    const solvedCardHtml = solvedPost
+      ? [
+          '<div class="hl59-map-card" data-go-lawyer="1">',
+          '  <div class="hl59-mini-map solve">',
+          '    <div class="hl59-map-grid"></div><div class="hl59-map-road1"></div><div class="hl59-map-road2"></div>',
+          '    <div class="hl59-map-tag-tl" style="color:#047857;">변호사 수임 완료</div>',
+          '    <div class="hl59-map-pin-wrap">',
+          `      <div class="hl59-map-pin solve">${escapeHtmlV121(solvedPost.adminDong || '수임 지역')} · 대응 중</div>`,
+          '    </div>',
+          '  </div>',
+          '  <div class="hl59-card-body">',
+          `    <div class="hl59-card-row"><span class="hl59-cat-pill solve">법적 대응 진행</span><span class="hl59-meta">${escapeHtmlV121(solvedPost.category || '생활소음')}</span></div>`,
+          `    <div class="hl59-card-title">${escapeHtmlV121(solvedPost.content || '변호사 수임 사건')}</div>`,
+          '    <div class="hl59-card-foot"><span>파트너 변호사 전담</span><span style="color:#059669;">수임 사례 보기 ›</span></div>',
+          '  </div>',
+          '</div>'
+        ].join('')
+      : [
+          '<div class="hl59-map-card" data-go-lawyer="1">',
+          '  <div class="hl59-mini-map solve">',
+          '    <div class="hl59-map-grid"></div><div class="hl59-map-road1"></div><div class="hl59-map-road2"></div>',
+          '    <div class="hl59-map-tag-tl" style="color:#047857;">변호사 전용 맵</div>',
+          '    <div class="hl59-map-pin-wrap"><div class="hl59-map-pin solve">임계치 도달 시 수임 시작</div></div>',
+          '  </div>',
+          '  <div class="hl59-card-body">',
+          '    <div class="hl59-card-title" style="margin-bottom:4px;">검증된 소음 사건을 파트너 변호사가 수임합니다</div>',
+          '    <div class="hl59-card-foot" style="border-top:none; padding-top:2px;"><span class="hl59-meta">수임 완료 시 지도와 해결 카드가 게시됩니다</span><button type="button" class="hl59-mini-cta dark">둘러보기</button></div>',
+          '  </div>',
+          '</div>'
+        ].join('');
 
     overlay.innerHTML = [
-      '<div class="hl58-top">',
-      '  <div class="hl58-brand"><img src="' + NEW_LOGO_SRC + '" alt="53데시벨" /><span class="hl58-brand-txt">53데시벨</span></div>',
-      '  <div class="hl58-top-actions">',
-      '    <button type="button" class="hl58-top-link blue" data-go-lawyer="1">파트너 신청</button>',
-      `    <button type="button" class="hl58-top-link" id="hl58-btn-auth">${isLoggedIn ? '내 정보' : '로그인/가입'}</button>`,
+      '<div class="hl59-header-wrap">',
+      '  <div class="hl59-top">',
+      '    <div class="hl59-brand"><img src="' + NEW_LOGO_SRC + '" alt="53데시벨" /><span class="hl59-brand-txt">53데시벨</span></div>',
+      '    <div class="hl59-top-actions">',
+      '      <button type="button" class="hl59-partner-chip" data-go-lawyer="1">파트너 신청</button>',
+      `      <button type="button" class="hl59-auth-btn" id="hl58-btn-auth">${isLoggedIn ? '내 정보' : '로그인/가입'}</button>`,
+      '    </div>',
+      '  </div>',
+      '  <div class="hl59-tabs">',
+      '    <button type="button" class="hl59-tab active">홈</button>',
+      '    <button type="button" class="hl59-tab" data-go-map="1">소음지도</button>',
+      '    <button type="button" class="hl59-tab" data-go-comm="1">소음커뮤니티</button>',
+      '    <button type="button" class="hl59-tab" data-go-lawyer="1">변호사</button>',
+      '    <button type="button" class="hl59-tab" data-go-lawyer="1">소음해결사례</button>',
       '  </div>',
       '</div>',
-      '<div class="hl58-tabs">',
-      '  <button type="button" class="hl58-tab active">홈</button>',
-      '  <button type="button" class="hl58-tab" data-go-map="1">소음지도</button>',
-      '  <button type="button" class="hl58-tab" data-go-comm="1">소음커뮤니티</button>',
-      '  <button type="button" class="hl58-tab" data-go-lawyer="1">변호사</button>',
-      '  <button type="button" class="hl58-tab" data-go-lawyer="1">소음해결사례</button>',
-      '</div>',
-      '<div class="hl58-body">',
-      '  <div class="hl58-search-box">',
-      '    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
-      '    <input type="text" class="hl58-search-inp" id="hl58-main-search" placeholder="궁금한 지역이나 소음 종류를 입력해보세요" />',
+      '<div class="hl59-body">',
+      '  <div class="hl59-search-box">',
+      '    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.4"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
+      '    <input type="text" class="hl59-search-inp" id="hl58-main-search" placeholder="궁금한 지역이나 소음 종류를 입력해보세요" />',
       '  </div>',
       '  <div>',
-      '    <div class="hl58-sec-head"><div class="hl58-sec-title"><span class="hl58-live-dot"></span>전국 실시간 소음 기록</div><button type="button" class="hl58-more" data-go-map="1">전체보기 ›</button></div>',
-      `    <div class="hl58-list">${feedHtml}</div>`,
+      '    <div class="hl59-sec-head"><div class="hl59-sec-title"><span class="hl59-live-badge">LIVE</span>실시간 최신 소음기록</div><button type="button" class="hl59-more" data-go-map="1">전체보기 ›</button></div>',
+      latestCardHtml,
       '  </div>',
       '  <div>',
-      '    <div class="hl58-sec-head"><div class="hl58-sec-title">변호사 수임 대응 사례</div><button type="button" class="hl58-more" data-go-lawyer="1">전체보기 ›</button></div>',
-      `    <div class="hl58-list">${caseHtml}</div>`,
+      '    <div class="hl59-sec-head"><div class="hl59-sec-title"><span class="hl59-solve-badge">수임</span>소음해결(변호사 수임) 사례</div><button type="button" class="hl59-more" data-go-lawyer="1">전체보기 ›</button></div>',
+      solvedCardHtml,
       '  </div>',
-      '  <div class="hl58-tri-grid">',
-      '    <button type="button" class="hl58-tri-card" data-go-map="1">',
-      '      <div class="hl58-tri-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>',
-      '      <div class="hl58-tri-t">우리동네<br>소음지도</div>',
+      '  <div class="hl59-tri-grid">',
+      '    <button type="button" class="hl59-tri-card" data-go-map="1">',
+      '      <div><span class="hl59-tri-badge b1">실시간</span><div class="hl59-tri-t">우리동네<br>소음지도</div></div>',
+      '      <div class="hl59-tri-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3" fill="#1D4ED8"></circle></svg></div>',
       '    </button>',
-      '    <button type="button" class="hl58-tri-card" data-go-pattern="1">',
-      '      <div class="hl58-tri-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 20h18"></path><rect x="5" y="11" width="3" height="6" rx="1"></rect><rect x="10.5" y="7" width="3" height="10" rx="1"></rect><rect x="16" y="4" width="3" height="13" rx="1"></rect></svg></div>',
-      '      <div class="hl58-tri-t">우리동네<br>소음패턴</div>',
+      '    <button type="button" class="hl59-tri-card" data-go-pattern="1">',
+      '      <div><span class="hl59-tri-badge b2">24H분석</span><div class="hl59-tri-t">우리동네<br>소음패턴</div></div>',
+      '      <div class="hl59-tri-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4" height="8" rx="1.5" fill="#A5B4FC"/><rect x="10" y="7" width="4" height="13" rx="1.5" fill="#6366F1"/><rect x="17" y="3" width="4" height="17" rx="1.5" fill="#4338CA"/></svg></div>',
       '    </button>',
-      '    <button type="button" class="hl58-tri-card" data-go-write="1">',
-      '      <div class="hl58-tri-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>',
-      '      <div class="hl58-tri-t">1분 초간단<br>소음기록하기</div>',
+      '    <button type="button" class="hl59-tri-card" data-go-write="1">',
+      '      <div><span class="hl59-tri-badge b3">1분완료</span><div class="hl59-tri-t">초간단<br>소음기록</div></div>',
+      '      <div class="hl59-tri-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>',
       '    </button>',
       '  </div>',
       '</div>'
     ].join('');
 
-    overlay.style.display = 'block';
-    bnav.style.display = 'grid';
-
     overlay.querySelector('#hl58-btn-auth').onclick = () => openMyPage();
     const searchInp = overlay.querySelector('#hl58-main-search');
     if (searchInp) {
       searchInp.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && searchInp.value.trim()) {
-          openAreaNoisePatternB157(searchInp.value.trim());
-        }
+        if (e.key === 'Enter' && searchInp.value.trim()) openAreaNoisePatternB157(searchInp.value.trim());
       });
     }
     overlay.querySelectorAll('[data-go-map="1"]').forEach((b) => {
@@ -8147,7 +8188,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
     });
     overlay.querySelectorAll('[data-open-post]').forEach((b) => {
       b.onclick = () => {
-        saveRecentViewB157({ type: 'post', title: `${b.dataset.openPost} 소음 기록`, sub: '전국 실시간 소음 기록' });
+        saveRecentViewB157({ type: 'post', title: `${b.dataset.openPost} 소음 기록`, sub: '실시간 최신 소음기록' });
         closeLobby();
         clickOrigTab(['지도', '소음지도']);
       };
@@ -8166,12 +8207,12 @@ function setupHomeLobbyAndPartnerTermsB157() {
 
   setInterval(() => {
     replacePartnerTermsB157();
-    if (lobbyActive) renderLobby();
-  }, 1800);
+    if (lobbyActive) renderLobby(false);
+  }, 1500);
   setTimeout(() => {
     replacePartnerTermsB157();
-    renderLobby();
-  }, 450);
+    renderLobby(true);
+  }, 400);
 }
   function initPatch() {
     hookInnerHtmlAntiPurpleB153();
