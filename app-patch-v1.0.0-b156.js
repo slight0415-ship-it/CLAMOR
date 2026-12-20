@@ -6,7 +6,7 @@
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
 const DISPLAY_APP_VERSION = 'v1.1.0';
-const PATCH_BUILD_ID = 'b157';
+const PATCH_BUILD_ID = 'b158';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION + '+' + PATCH_BUILD_ID;
   const NEW_LOGO_SRC = './icon-192.png?v=1.0.0-b156';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -359,11 +359,36 @@ const PATCH_BUILD_ID = 'b157';
     document.head.appendChild(style);
   }
 
-  function showSplashPermissionModal() {
-    if (document.getElementById('modal-splash-permission-v14')) return;
+function hideOriginalLocationPromptB158() {
     try {
-      if (localStorage.getItem(PERM_PROMPT_KEY) === 'done') return;
+      document.querySelectorAll('div, section').forEach((el) => {
+        if (el.children.length > 0) return;
+        const t = (el.textContent || '').trim();
+        if (t !== '우리 동네를 확인해 주세요') return;
+        let box = el.parentElement;
+        for (let i = 0; i < 6 && box && box !== document.body; i++) {
+          const closeBtn = Array.from(box.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === '나중에');
+          if (closeBtn) {
+            closeBtn.click();
+            return;
+          }
+          if (box.classList && (box.classList.contains('sheet-backdrop') || box.classList.contains('modal'))) {
+            box.hidden = true;
+            box.style.display = 'none';
+            return;
+          }
+          box = box.parentElement;
+        }
+      });
     } catch (e) {}
+  }
+
+  function showSplashPermissionModal() {
+    try { localStorage.setItem(PERM_PROMPT_KEY, 'done'); } catch (e) {}
+    hideOriginalLocationPromptB158();
+    setTimeout(hideOriginalLocationPromptB158, 300);
+    setTimeout(hideOriginalLocationPromptB158, 900);
+  }
 
     const modal = document.createElement('div');
     modal.id = 'modal-splash-permission-v14';
@@ -7689,39 +7714,55 @@ function ensureHomeLobbyB157Styles() {
     '.hl60-tab { flex: 0 0 auto; border: none; background: transparent; padding: 9px 4px 10px 4px; font-size: 13.5px; font-weight: 700; color: #6B7280; cursor: pointer; position: relative; white-space: nowrap; }',
     '.hl60-tab.active { color: #111827; font-weight: 900; }',
     '.hl60-tab.active::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 2.5px; background: #1D4ED8; border-radius: 2px; }',
-    '.hl60-body { padding: 14px 16px 26px 16px; display: flex; flex-direction: column; gap: 18px; }',
-    '.hl60-search { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 15px; border: 1.6px solid #2563EB; border-radius: 999px; background: #FFFFFF; box-sizing: border-box; }',
-    '.hl60-search input { flex: 1; border: none; outline: none; background: transparent; font-size: 13.5px; font-weight: 600; color: #111827; }',
-    '.hl60-search input::placeholder { color: #9CA3AF; font-weight: 500; }',
-    '.hl60-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }',
+   '#home-lobby-b157 {',
+    '  position: fixed; top: 0; left: 50%; transform: translateX(-50%);',
+    '  width: 100%; max-width: 480px; bottom: 62px; z-index: 880;',
+    '  background: #F4F6FA; overflow-y: auto; -webkit-overflow-scrolling: touch;',
+    '  box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;',
+    '  color: #111827; display: none; flex-direction: column;',
+    '}',
+    '.hl60-body { flex: 1 0 auto; padding: 14px 16px 18px 16px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; }',
+    '.hl60-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }',
+    '.hl60-sec-title-wrap { display: flex; align-items: center; gap: 6px; }',
     '.hl60-sec-title { font-size: 16px; font-weight: 900; color: #111827; letter-spacing: -0.03em; }',
+    '.hl60-live-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: #DC2626; background: #FEF2F2; border: 1px solid #FECACA; padding: 2px 7px; border-radius: 999px; }',
+    '.hl60-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #DC2626; }',
+    '.hl60-solve-badge { font-size: 10.5px; font-weight: 800; color: #1D4ED8; background: #EFF6FF; border: 1px solid #BFDBFE; padding: 2px 7px; border-radius: 999px; }',
     '.hl60-more { border: none; background: transparent; font-size: 12.5px; font-weight: 700; color: #6B7280; cursor: pointer; }',
-    /* 깔끔한 빈 공간 카드 & 실데이터 카드 */
+    /* 맵이 들어갈 넉넉한 공간 확보 (약 185px) */
     '.hl60-empty-space {',
-    '  background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px;',
-    '  min-height: 118px; padding: 20px 16px; display: flex; flex-direction: column;',
+    '  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%); border: 1px solid #E2E8F0; border-radius: 16px;',
+    '  min-height: 185px; padding: 24px 16px; display: flex; flex-direction: column;',
     '  align-items: center; justify-content: center; text-align: center; box-sizing: border-box;',
+    '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);',
     '}',
-    '.hl60-empty-t { font-size: 14px; font-weight: 800; color: #374151; margin-bottom: 4px; }',
-    '.hl60-empty-s { font-size: 12.5px; font-weight: 500; color: #9CA3AF; line-height: 1.45; }',
+    '.hl60-empty-ico { width: 40px; height: 40px; border-radius: 12px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 10px; }',
+    '.hl60-empty-t { font-size: 14.5px; font-weight: 800; color: #1E293B; margin-bottom: 5px; }',
+    '.hl60-empty-s { font-size: 12.5px; font-weight: 500; color: #64748B; line-height: 1.48; word-break: keep-all; }',
+    /* 실데이터 등록 시 실제 카카오맵이 표시되는 카드 */
     '.hl60-post-card {',
-    '  background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 15px;',
-    '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); cursor: pointer;',
+    '  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden;',
+    '  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05); cursor: pointer;',
     '}',
-    '.hl60-post-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }',
+    '.hl60-card-map { width: 100%; height: 142px; background: #E2E8F0; position: relative; }',
+    '.hl60-card-info { padding: 12px 14px; }',
+    '.hl60-post-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }',
     '.hl60-dong-tag { font-size: 12px; font-weight: 800; color: #1D4ED8; }',
-    '.hl60-meta { font-size: 12px; font-weight: 600; color: #6B7280; }',
-    '.hl60-post-txt { font-size: 14.5px; font-weight: 800; color: #111827; line-height: 1.45; margin-bottom: 8px; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }',
-    '.hl60-post-foot { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #6B7280; border-top: 1px solid #F1F5F9; padding-top: 8px; }',
-    /* 로톡형 하단 3단 컴팩트 버튼 */
-    '.hl60-tri-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }',
+    '.hl60-meta { font-size: 11.5px; font-weight: 600; color: #64748B; }',
+    '.hl60-post-txt { font-size: 14px; font-weight: 800; color: #111827; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    /* 하단 3버튼: 화면 하단바 바로 위에 밀착 배치 + 은은한 컬러 포인트 */
+    '.hl60-tri-grid { margin-top: auto; padding-top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }',
     '.hl60-tri-btn {',
-    '  background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 13px;',
-    '  padding: 12px 11px 10px 11px; text-align: left; cursor: pointer;',
-    '  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); display: flex; flex-direction: column; justify-content: space-between; min-height: 76px;',
+    '  border-radius: 14px; padding: 13px 11px 11px 11px; text-align: left; cursor: pointer;',
+    '  display: flex; flex-direction: column; justify-content: space-between; min-height: 82px;',
+    '  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: transform 0.12s ease;',
     '}',
-    '.hl60-tri-t { font-size: 13px; font-weight: 900; color: #111827; line-height: 1.28; letter-spacing: -0.03em; word-break: keep-all; }',
-    '.hl60-tri-ico { align-self: flex-end; margin-top: 6px; }',
+    '.hl60-tri-btn:active { transform: scale(0.97); }',
+    '.hl60-tri-btn.t-map { background: #EFF6FF; border: 1px solid #BFDBFE; }',
+    '.hl60-tri-btn.t-pat { background: #EEF2FF; border: 1px solid #C7D2FE; }',
+    '.hl60-tri-btn.t-rec { background: #FFF7ED; border: 1px solid #FED7AA; }',
+    '.hl60-tri-t { font-size: 13px; font-weight: 900; color: #0F172A; line-height: 1.28; letter-spacing: -0.03em; word-break: keep-all; }',
+    '.hl60-tri-ico { align-self: flex-end; margin-top: 6px; width: 28px; height: 28px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(15,23,42,0.06); }',
     /* 하단 5탭 고정 바 (로비 전용) */
     '#hl58-bottom-nav {',
     '  position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;',
@@ -8092,7 +8133,7 @@ function setupHomeLobbyAndPartnerTermsB157() {
     try { isLoggedIn = !!(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser); } catch (e) {}
 
     const sig = `${isLoggedIn}|${posts.length}|${latestPost ? latestPost.id : ''}|${solvedPost ? solvedPost.id : ''}`;
-    overlay.style.display = 'block';
+    overlay.style.display = 'flex';
     bnav.style.display = 'grid';
     if (!force && sig === lastRenderSig) return;
     lastRenderSig = sig;
