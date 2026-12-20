@@ -7628,6 +7628,357 @@ function setupEmptyMapBannerB156() {
   window._emptyMapBannerTimerB156 = setInterval(renderEmptyMapBanner, 1200);
   setTimeout(renderEmptyMapBanner, 600);
 }
+  /* =========================================================================
+   0-11. 홈(로비) 메인 탭 신설 + '입점' → '파트너' 용어 일괄 전환 (b157)
+   ========================================================================= */
+function ensureHomeLobbyB157Styles() {
+  if (document.getElementById('home-lobby-b157-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'home-lobby-b157-styles';
+  style.textContent = [
+    '#home-lobby-b157 {',
+    '  position: fixed; top: 0; left: 50%; transform: translateX(-50%);',
+    '  width: 100%; max-width: 480px; bottom: 64px; z-index: 880;',
+    '  background: #F3F6FB; overflow-y: auto; -webkit-overflow-scrolling: touch;',
+    '  box-sizing: border-box; font-family: inherit; display: none;',
+    '}',
+    '.hl57-header {',
+    '  position: sticky; top: 0; z-index: 20; background: rgba(243, 246, 251, 0.94);',
+    '  backdrop-filter: blur(10px); padding: 14px 18px 12px 18px;',
+    '  display: flex; align-items: center; justify-content: space-between;',
+    '  border-bottom: 1px solid #E2E8F0;',
+    '}',
+    '.hl57-brand { display: flex; align-items: center; gap: 8px; }',
+    '.hl57-logo-badge {',
+    '  width: 30px; height: 30px; border-radius: 9px;',
+    '  background: linear-gradient(135deg, #2563EB, #1E3A8A);',
+    '  color: #FFFFFF; font-size: 12px; font-weight: 900;',
+    '  display: flex; align-items: center; justify-content: center;',
+    '}',
+    '.hl57-brand-txt { font-size: 18px; font-weight: 900; color: #0F172A; letter-spacing: -0.03em; }',
+    '.hl57-partner-pill {',
+    '  border: 1.5px solid #BFDBFE; background: #FFFFFF; color: #1D4ED8;',
+    '  font-size: 12.5px; font-weight: 800; padding: 6px 11px; border-radius: 999px;',
+    '  cursor: pointer; letter-spacing: -0.02em;',
+    '}',
+    '.hl57-body { padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 16px; }',
+    '.hl57-hero {',
+    '  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #1D4ED8 100%);',
+    '  border-radius: 18px; padding: 18px 18px 16px 18px; color: #FFFFFF;',
+    '  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);',
+    '}',
+    '.hl57-hero-tag {',
+    '  display: inline-block; font-size: 11px; font-weight: 800; color: #BFDBFE;',
+    '  background: rgba(255,255,255,0.12); padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;',
+    '}',
+    '.hl57-hero-title { font-size: 19px; font-weight: 900; line-height: 1.35; letter-spacing: -0.03em; margin-bottom: 6px; word-break: keep-all; }',
+    '.hl57-hero-sub { font-size: 12.5px; color: #CBD5E1; font-weight: 500; line-height: 1.45; word-break: keep-all; }',
+    '.hl57-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }',
+    '.hl57-quick-card {',
+    '  background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px;',
+    '  padding: 15px 14px; text-align: left; cursor: pointer;',
+    '  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); transition: transform 0.12s ease;',
+    '}',
+    '.hl57-quick-card:active { transform: scale(0.98); border-color: #93C5FD; }',
+    '.hl57-quick-ico { font-size: 22px; margin-bottom: 8px; }',
+    '.hl57-quick-t { font-size: 15px; font-weight: 900; color: #0F172A; letter-spacing: -0.02em; margin-bottom: 3px; }',
+    '.hl57-quick-s { font-size: 12px; font-weight: 600; color: #64748B; line-height: 1.35; word-break: keep-all; }',
+    '.hl57-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }',
+    '.hl57-sec-title { font-size: 16px; font-weight: 900; color: #0F172A; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }',
+    '.hl57-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #EF4444; display: inline-block; }',
+    '.hl57-more-btn { border: none; background: transparent; color: #2563EB; font-size: 12.5px; font-weight: 800; cursor: pointer; }',
+    '.hl57-chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }',
+    '.hl57-chip-row::-webkit-scrollbar { display: none; }',
+    '.hl57-region-chip {',
+    '  flex: 0 0 auto; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 999px;',
+    '  padding: 7px 13px; font-size: 13px; font-weight: 800; color: #0F172A; cursor: pointer;',
+    '  display: inline-flex; align-items: center; gap: 6px;',
+    '}',
+    '.hl57-region-rank { color: #1D4ED8; font-weight: 900; }',
+    '.hl57-region-cnt { font-size: 11.5px; color: #1D4ED8; background: #EFF6FF; padding: 1px 7px; border-radius: 999px; }',
+    '.hl57-feed-list { display: flex; flex-direction: column; gap: 10px; }',
+    '.hl57-post-card {',
+    '  background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 15px;',
+    '  padding: 14px 15px; cursor: pointer; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);',
+    '}',
+    '.hl57-post-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }',
+    '.hl57-post-dong { font-size: 12px; font-weight: 800; color: #1D4ED8; background: #EFF6FF; padding: 3px 9px; border-radius: 999px; }',
+    '.hl57-post-meta { font-size: 11.5px; font-weight: 700; color: #64748B; }',
+    '.hl57-post-title { font-size: 14.5px; font-weight: 800; color: #0F172A; line-height: 1.45; margin-bottom: 8px; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }',
+    '.hl57-post-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #475569; border-top: 1px solid #F1F5F9; padding-top: 8px; }',
+    '.hl57-empty-card {',
+    '  background: #FFFFFF; border: 1.5px dashed #CBD5E1; border-radius: 15px;',
+    '  padding: 18px 16px; text-align: center;',
+    '}',
+    '.hl57-empty-t { font-size: 14px; font-weight: 800; color: #0F172A; margin-bottom: 4px; }',
+    '.hl57-empty-s { font-size: 12.5px; color: #64748B; line-height: 1.45; margin-bottom: 12px; word-break: keep-all; }',
+    '.hl57-cta-btn {',
+    '  border: none; background: #1D4ED8; color: #FFFFFF; font-size: 13px; font-weight: 800;',
+    '  padding: 9px 16px; border-radius: 10px; cursor: pointer;',
+    '}',
+    '.hl57-nav-home-btn {',
+    '  display: flex; flex-direction: column; align-items: center; justify-content: center;',
+    '  gap: 3px; background: transparent; border: none; color: #64748B;',
+    '  font-size: 11px; font-weight: 700; cursor: pointer; flex: 1; padding: 6px 0;',
+    '}',
+    '.hl57-nav-home-btn.is-active { color: #1D4ED8; font-weight: 900; }'
+  ].join('\n');
+  document.head.appendChild(style);
+}
+
+function replacePartnerTermsB157() {
+  const mapPairs = [
+    ['+ 입점 신청', '+ 파트너 신청'],
+    ['+ 입점', '+ 파트너 신청'],
+    ['입점 계정', '파트너 변호사'],
+    ['신규 변호사 입점 대기 중', '지역 파트너 변호사 등록 대기 중'],
+    ['입점 승인 후 프로필이 표시됩니다.', '파트너 승인 후 프로필이 표시됩니다.'],
+    ['입점 신청', '파트너 신청']
+  ];
+  document.querySelectorAll('button, span, div').forEach((el) => {
+    if (el.children.length > 0) return;
+    if (el.closest('#home-lobby-b157')) return;
+    const txt = (el.textContent || '').trim();
+    if (!txt || !txt.includes('입점')) return;
+    for (let i = 0; i < mapPairs.length; i++) {
+      if (txt.includes(mapPairs[i][0])) {
+        el.textContent = txt.replace(mapPairs[i][0], mapPairs[i][1]);
+        break;
+      }
+    }
+  });
+}
+
+function setupHomeLobbyAndPartnerTermsB157() {
+  if (window._homeLobbyInitB157) return;
+  window._homeLobbyInitB157 = true;
+  ensureHomeLobbyB157Styles();
+
+  let lobbyActive = true;
+
+  function findNavBar() {
+    return document.querySelector('nav, .bottom-nav, #bottom-nav');
+  }
+
+  function clickTabByKeywords(keywords) {
+    const nav = findNavBar();
+    if (!nav) return;
+    const btns = Array.from(nav.querySelectorAll('button, a')).filter((b) => b.id !== 'btn-nav-home-b157');
+    const target = btns.find((b) => keywords.some((k) => (b.textContent || '').includes(k)));
+    if (target) target.click();
+  }
+
+  function openLobby() {
+    lobbyActive = true;
+    renderLobbyContent();
+    const el = document.getElementById('home-lobby-b157');
+    if (el) el.style.display = 'block';
+    const homeBtn = document.getElementById('btn-nav-home-b157');
+    if (homeBtn) homeBtn.classList.add('is-active');
+  }
+
+  function closeLobby() {
+    lobbyActive = false;
+    const el = document.getElementById('home-lobby-b157');
+    if (el) el.style.display = 'none';
+    const homeBtn = document.getElementById('btn-nav-home-b157');
+    if (homeBtn) homeBtn.classList.remove('is-active');
+  }
+
+  function ensureLobbyDom() {
+    const nav = findNavBar();
+    if (nav && !document.getElementById('btn-nav-home-b157')) {
+      const homeBtn = document.createElement('button');
+      homeBtn.type = 'button';
+      homeBtn.id = 'btn-nav-home-b157';
+      homeBtn.className = 'hl57-nav-home-btn' + (lobbyActive ? ' is-active' : '');
+      homeBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg><span>홈</span>';
+      homeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openLobby();
+      });
+      nav.insertBefore(homeBtn, nav.firstChild);
+
+      Array.from(nav.querySelectorAll('button, a')).forEach((b) => {
+        if (b.id === 'btn-nav-home-b157' || b.dataset.hl57Bound === '1') return;
+        b.dataset.hl57Bound = '1';
+        b.addEventListener('click', () => { closeLobby(); }, true);
+      });
+    }
+
+    let overlay = document.getElementById('home-lobby-b157');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'home-lobby-b157';
+      document.body.appendChild(overlay);
+    }
+    if (nav && nav.offsetHeight > 40) {
+      overlay.style.bottom = nav.offsetHeight + 'px';
+    }
+    return overlay;
+  }
+
+  function renderLobbyContent() {
+    const mainScr = document.getElementById('screen-main');
+    const isMainVisible = !!(mainScr && !mainScr.hidden && isVisibleEl(mainScr));
+    const overlay = ensureLobbyDom();
+
+    if (!isMainVisible || !lobbyActive) {
+      overlay.style.display = 'none';
+      return;
+    }
+
+    const st = (typeof getAppState === 'function') ? getAppState() : null;
+    const posts = (st && Array.isArray(st.posts)) ? st.posts.slice() : [];
+    const lawyers = (st && Array.isArray(st.lawyers)) ? st.lawyers.filter((l) => l && l.approvalStatus !== 'rejected') : [];
+
+    // 최신순 정렬
+    posts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+    // 최다 참여 지역 집계
+    const dongMap = {};
+    posts.forEach((p) => {
+      const d = String(p.adminDong || p.dong || '전국').trim();
+      if (!d) return;
+      dongMap[d] = (dongMap[d] || 0) + 1;
+    });
+    const topDongs = Object.keys(dongMap)
+      .map((d) => ({ dong: d, count: dongMap[d] }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    const recentPosts = posts.slice(0, 5);
+    const retainedPosts = posts.filter((p) => p && p.retainedBy).slice(0, 3);
+
+    const regionHtml = topDongs.length
+      ? topDongs.map((r, idx) =>
+          `<button type="button" class="hl57-region-chip" data-go-map="1"><span class="hl57-region-rank">${idx + 1}위</span><span>${escapeHtmlV121(r.dong)}</span><span class="hl57-region-cnt">${r.count}건</span></button>`
+        ).join('')
+      : '<div style="font-size:12.5px; color:#64748B; font-weight:600; padding:4px 2px;">첫 소음 기록을 남기면 우리 동네가 1위로 등록됩니다.</div>';
+
+    const feedHtml = recentPosts.length
+      ? recentPosts.map((p) => {
+          const dong = p.adminDong || p.dong || '지역 미지정';
+          const cat = p.category || '생활소음';
+          const emp = Number(p.empathyCount || 0);
+          const content = String(p.content || p.title || '소음 기록').trim();
+          return [
+            '<div class="hl57-post-card" data-go-map="1">',
+            '  <div class="hl57-post-top">',
+            `    <span class="hl57-post-dong">📍 ${escapeHtmlV121(dong)}</span>`,
+            `    <span class="hl57-post-meta">${escapeHtmlV121(cat)}</span>`,
+            '  </div>',
+            `  <div class="hl57-post-title">${escapeHtmlV121(content)}</div>`,
+            '  <div class="hl57-post-foot">',
+            `    <span>이웃 공감 ${emp}명</span>`,
+            '    <span style="color:#1D4ED8;">지도에서 위치 확인 ›</span>',
+            '  </div>',
+            '</div>'
+          ].join('');
+        }).join('')
+      : [
+          '<div class="hl57-empty-card">',
+          '  <div class="hl57-empty-t">아직 등록된 전국 소음 기록이 없습니다</div>',
+          '  <div class="hl57-empty-s">우리 동네 첫 소음 기록을 남기면 전국 사용자와 파트너 변호사에게 실시간으로 공유됩니다.</div>',
+          '  <button type="button" class="hl57-cta-btn" data-go-write="1">첫 소음 기록 남기기</button>',
+          '</div>'
+        ].join('');
+
+    const lawyerCaseHtml = retainedPosts.length
+      ? retainedPosts.map((p) =>
+          `<div class="hl57-post-card" data-go-lawyer="1"><div class="hl57-post-top"><span class="hl57-post-dong">⚖️ 수임 진행</span><span class="hl57-post-meta">${escapeHtmlV121(p.adminDong || '')}</span></div><div class="hl57-post-title">${escapeHtmlV121(p.content || '법적 대응 진행 사건')}</div></div>`
+        ).join('')
+      : [
+          '<div class="hl57-empty-card">',
+          '  <div class="hl57-empty-t">임계치 도달 시 파트너 변호사가 직접 수임합니다</div>',
+          '  <div class="hl57-empty-s">이웃 공감이 모여 신뢰지수(NRI) 기준을 넘으면 변호사 전용 맵에 자동 노출됩니다.</div>',
+          '  <button type="button" class="hl57-cta-btn" style="background:#0F172A;" data-go-lawyer="1">파트너 변호사 탭 보기</button>',
+          '</div>'
+        ].join('');
+
+    overlay.innerHTML = [
+      '<div class="hl57-header">',
+      '  <div class="hl57-brand">',
+      '    <div class="hl57-logo-badge">53dB</div>',
+      '    <div class="hl57-brand-txt">53데시벨</div>',
+      '  </div>',
+      '  <button type="button" class="hl57-partner-pill" data-go-lawyer="1">+ 파트너 신청</button>',
+      '</div>',
+      '<div class="hl57-body">',
+      '  <div class="hl57-hero">',
+      '    <div class="hl57-hero-tag">우리동네 생활소음 지도</div>',
+      '    <div class="hl57-hero-title">혼자 참지 마세요.<br>기록이 모이면 해결이 시작됩니다.</div>',
+      '    <div class="hl57-hero-sub">실시간 소음 기록 · 이웃 공감 · 24시간 패턴 분석 · 파트너 변호사 전용 맵</div>',
+      '  </div>',
+      '  <div class="hl57-quick-grid">',
+      '    <button type="button" class="hl57-quick-card" data-go-map="1">',
+      '      <div class="hl57-quick-ico">🗺️</div>',
+      '      <div class="hl57-quick-t">우리동네 소음지도</div>',
+      '      <div class="hl57-quick-s">내 주변 생활소음 위치와 상태를 한눈에 확인</div>',
+      '    </button>',
+      '    <button type="button" class="hl57-quick-card" data-go-write="1">',
+      '      <div class="hl57-quick-ico">📝</div>',
+      '      <div class="hl57-quick-t">1분 소음 기록하기</div>',
+      '      <div class="hl57-quick-s">지금 겪고 있는 소음을 지도에 바로 기록</div>',
+      '    </button>',
+      '  </div>',
+      '  <div>',
+      '    <div class="hl57-sec-head"><div class="hl57-sec-title">🏆 최다 소음기록 참여 지역</div></div>',
+      `    <div class="hl57-chip-row">${regionHtml}</div>`,
+      '  </div>',
+      '  <div>',
+      '    <div class="hl57-sec-head">',
+      '      <div class="hl57-sec-title"><span class="hl57-live-dot"></span>전국 실시간 소음 기록</div>',
+      '      <button type="button" class="hl57-more-btn" data-go-map="1">지도 보기 ›</button>',
+      '    </div>',
+      `    <div class="hl57-feed-list">${feedHtml}</div>`,
+      '  </div>',
+      '  <div>',
+      '    <div class="hl57-sec-head">',
+      '      <div class="hl57-sec-title">⚖️ 파트너 변호사 수임 · 대응 사례</div>',
+      '      <button type="button" class="hl57-more-btn" data-go-lawyer="1">전체 보기 ›</button>',
+      '    </div>',
+      `    <div class="hl57-feed-list">${lawyerCaseHtml}</div>`,
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    overlay.style.display = 'block';
+
+    overlay.querySelectorAll('[data-go-map="1"]').forEach((btn) => {
+      btn.onclick = () => {
+        closeLobby();
+        clickTabByKeywords(['지도', '소음지도']);
+      };
+    });
+    overlay.querySelectorAll('[data-go-lawyer="1"]').forEach((btn) => {
+      btn.onclick = () => {
+        closeLobby();
+        clickTabByKeywords(['변호사']);
+      };
+    });
+    overlay.querySelectorAll('[data-go-write="1"]').forEach((btn) => {
+      btn.onclick = () => {
+        closeLobby();
+        clickTabByKeywords(['지도', '소음지도']);
+        setTimeout(() => {
+          const writeBtn = document.querySelector('#btn-open-report, #fab-report, button[id*="report"], button[id*="write"]');
+          if (writeBtn) writeBtn.click();
+        }, 250);
+      };
+    });
+  }
+
+  setInterval(() => {
+    replacePartnerTermsB157();
+    renderLobbyContent();
+  }, 1500);
+  setTimeout(() => {
+    replacePartnerTermsB157();
+    renderLobbyContent();
+  }, 500);
+}
   function initPatch() {
     hookInnerHtmlAntiPurpleB153();
     neutralizeAllPurpleStylesheetsB153();
@@ -7654,6 +8005,7 @@ function setupEmptyMapBannerB156() {
     setupLocationGuard();
     setupBackButtonGuardB142();
     setupEmptyMapBannerB156();
+    setupHomeLobbyAndPartnerTermsB157();
   }
 
   if (document.readyState === 'loading') {
