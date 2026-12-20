@@ -50,7 +50,7 @@
       id: 'lawyer',
       type: 'image',
       sub: '우리가 만든 소음 기록',
-      titleHtml: '찾아오는 변호사, 무료 법률 대응',
+      titleHtml: '변호사 전용 맵, 직접 수임 연결',
       sources: ['./splash-4.png?v=1.0.0-b156', './splash-4.jpg?v=1.0.0-b156'],
       pos: 'top center'
     }
