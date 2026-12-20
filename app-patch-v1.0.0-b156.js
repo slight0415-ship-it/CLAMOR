@@ -361,20 +361,22 @@ const PATCH_BUILD_ID = 'b158';
 
 function hideOriginalLocationPromptB158() {
     try {
-      document.querySelectorAll('div, section').forEach((el) => {
+      document.querySelectorAll('h1, h2, h3, h4, p, span, div, strong').forEach((el) => {
         if (el.children.length > 0) return;
         const t = (el.textContent || '').trim();
-        if (t !== '우리 동네를 확인해 주세요') return;
+        if (!t.includes('우리 동네를 확인해 주세요')) return;
+
         let box = el.parentElement;
-        for (let i = 0; i < 6 && box && box !== document.body; i++) {
+        for (let i = 0; i < 8 && box && box !== document.body; i++) {
           const closeBtn = Array.from(box.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === '나중에');
           if (closeBtn) {
             closeBtn.click();
-            return;
           }
-          if (box.classList && (box.classList.contains('sheet-backdrop') || box.classList.contains('modal'))) {
+          const st = window.getComputedStyle(box);
+          const cls = typeof box.className === 'string' ? box.className : '';
+          if (st.position === 'fixed' || cls.includes('backdrop') || cls.includes('modal') || cls.includes('sheet')) {
             box.hidden = true;
-            box.style.display = 'none';
+            box.style.setProperty('display', 'none', 'important');
             return;
           }
           box = box.parentElement;
@@ -386,8 +388,9 @@ function hideOriginalLocationPromptB158() {
   function showSplashPermissionModal() {
     try { localStorage.setItem(PERM_PROMPT_KEY, 'done'); } catch (e) {}
     hideOriginalLocationPromptB158();
-    setTimeout(hideOriginalLocationPromptB158, 300);
-    setTimeout(hideOriginalLocationPromptB158, 900);
+    setTimeout(hideOriginalLocationPromptB158, 200);
+    setTimeout(hideOriginalLocationPromptB158, 600);
+    setTimeout(hideOriginalLocationPromptB158, 1200);
   }
 
     function loadImageWithFallback(imgEl, sources, idx) {
