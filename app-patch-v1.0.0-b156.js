@@ -5,8 +5,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.0.0';
-  const PATCH_BUILD_ID = 'b156';
+const DISPLAY_APP_VERSION = 'v1.1.0';
+const PATCH_BUILD_ID = 'b157';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION + '+' + PATCH_BUILD_ID;
   const NEW_LOGO_SRC = './icon-192.png?v=1.0.0-b156';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
