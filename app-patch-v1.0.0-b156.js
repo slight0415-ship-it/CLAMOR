@@ -11350,3 +11350,900 @@ function setupRecentLoginBadgeB158() {
     initB173();
   }
 })();
+
+/* =========================================================================
+   0-14. b174 통합 고도화 모듈 (실전 배포 완성팩)
+         1) 스플래시 중복 웹폰트 차단 (조각 노출·깜빡임 방지)
+         2) 소음지도 UI 전면 통일 (+ 소음 기록, 준비중 2칸 제거 → 마이페이지 5탭, 텍스트·컬러 통일)
+         3) 우리동네 소음패턴 고도화 (지도 원 강도별 컬러 일치 + AI 본문·댓글 주기/요일/복수시간대 추출)
+         4) 전국 소음 제보·로비 최신카드·상세 1줄 행정구역(시·도·시·군·구·동 주민N) 완전 보정
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B174_STYLE_ID = 'b174-unified-styles';
+  const B174_PATTERN_ID = 'modal-area-pattern-b174';
+
+  const SIDO_RULES_B174 = [
+    [/서울(?:특별시)?/, '서울'],
+    [/부산(?:광역시)?/, '부산'],
+    [/대구(?:광역시)?/, '대구'],
+    [/인천(?:광역시)?/, '인천'],
+    [/광주(?:광역시)?/, '광주'],
+    [/대전(?:광역시)?/, '대전'],
+    [/울산(?:광역시)?/, '울산'],
+    [/세종(?:특별자치시)?/, '세종'],
+    [/경기(?:도)?/, '경기'],
+    [/강원(?:특별자치도|도)?/, '강원'],
+    [/충청북도|충북/, '충북'],
+    [/충청남도|충남/, '충남'],
+    [/전북(?:특별자치도)?|전라북도/, '전북'],
+    [/전라남도|전남/, '전남'],
+    [/경상북도|경북/, '경북'],
+    [/경상남도|경남/, '경남'],
+    [/제주(?:특별자치도|도)?/, '제주']
+  ];
+
+  function escB174(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function getSortedPostsB174() {
+    try {
+      if (typeof state !== 'undefined' && Array.isArray(state.posts)) {
+        return state.posts.slice().sort((a, b) => {
+          const ta = Number((a && (a.timestamp || a.createdAt)) || 0);
+          const tb = Number((b && (b.timestamp || b.createdAt)) || 0);
+          return tb - ta;
+        });
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function getDbBadgeInfoB174(p) {
+    const lv = Number(p && p.whoLevel) || 2;
+    if (lv >= 3) return { lv: 3, db: '102dB', label: '심각', stroke: '#DC2626', fill: '#EF4444', bg: '#FEF2F2', fg: '#DC2626' };
+    if (lv === 1) return { lv: 1, db: '58dB', label: '약함', stroke: '#2563EB', fill: '#3B82F6', bg: '#EFF6FF', fg: '#1D4ED8' };
+    return { lv: 2, db: '82dB', label: '주의', stroke: '#D97706', fill: '#F59E0B', bg: '#FFFBEB', fg: '#D97706' };
+  }
+
+  function removeDuplicateFontB174() {
+    const dup = document.getElementById('pretendard-font-b159');
+    if (dup) dup.remove();
+  }
+
+  function parseRegionAndAuthorB174(post) {
+    if (!post) return { sido: '', sigungu: '', dong: '', who: '이웃 주민', html: '<span class="b174-reg-who">이웃 주민</span>' };
+
+    const addrPool = [post.sido || '', post.roadAddr || '', post.jibunAddr || '', post.address || ''].join(' ').trim();
+
+    let sido = '';
+    for (let i = 0; i < SIDO_RULES_B174.length; i++) {
+      if (SIDO_RULES_B174[i][0].test(addrPool)) {
+        sido = SIDO_RULES_B174[i][1];
+        break;
+      }
+    }
+
+    let sigungu = String(post.sigungu || '').trim();
+    if (!sigungu) {
+      const mGu = addrPool.match(/(?:^|\s)([가-힣]{2,6}(?:시|군|구))(?=\s|$)/g);
+      if (mGu) {
+        for (let i = 0; i < mGu.length; i++) {
+          const tok = mGu[i].trim();
+          if (/특별시|광역시|특별자치시|특별자치도/.test(tok)) continue;
+          sigungu = tok;
+          break;
+        }
+      }
+    }
+
+    let dong = String(post.adminDong || post.dong || '').trim();
+    if (!dong || dong === '현위치' || dong === '내 동네' || dong === '우리동네') {
+      const authStr = String(post.author || post.authorName || post.nickname || '');
+      const mAuthDong = authStr.match(/([가-힣0-9]+(?:동|읍|면|가))\b/);
+      if (mAuthDong) dong = mAuthDong[1];
+    }
+    if (!dong) {
+      const mAddrDong = addrPool.match(/(?:^|\s)([가-힣0-9]+(?:동|읍|면|가))(?=\s|$)/);
+      if (mAddrDong) dong = mAddrDong[1];
+    }
+
+    const rawAuthor = String(post.author || post.authorName || post.nickname || '').trim();
+    const mWho = rawAuthor.match(/주민\s*\d+/);
+    const who = mWho ? mWho[0].replace(/\s+/g, '') : (rawAuthor.includes('관리자') ? '관리자' : '이웃 주민');
+
+    const parts = [];
+    if (sido) parts.push('<span class="b174-reg-sido">' + escB174(sido) + '</span>');
+    if (sigungu && sigungu !== sido) parts.push('<span class="b174-reg-gu">' + escB174(sigungu) + '</span>');
+    if (dong && dong !== sigungu) parts.push('<span class="b174-reg-dong">' + escB174(dong) + '</span>');
+
+    const regionHtml = parts.join('<span class="b174-reg-dot">·</span>');
+    const html = (regionHtml ? regionHtml + ' ' : '') + '<span class="b174-reg-who">' + escB174(who) + '</span>';
+
+    return {
+      sido,
+      sigungu,
+      dong,
+      who,
+      regionText: [sido, sigungu, dong].filter(Boolean).join('·'),
+      regionHtml,
+      html
+    };
+  }
+
+  function injectStylesB174() {
+    if (document.getElementById(B174_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B174_STYLE_ID;
+    style.textContent = [
+      '.b174-reg-line { display: inline-flex; align-items: baseline; flex-wrap: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.02em; }',
+      '.b174-reg-sido { color: #8B95A1 !important; font-weight: 500 !important; font-size: 12.5px !important; }',
+      '.b174-reg-gu { color: #4E5968 !important; font-weight: 600 !important; font-size: 13px !important; }',
+      '.b174-reg-dong { color: #191F28 !important; font-weight: 700 !important; font-size: 13.5px !important; }',
+      '.b174-reg-dot { color: #CBD5E1 !important; font-weight: 600 !important; margin: 0 2px !important; font-size: 12px !important; }',
+      '.b174-reg-who { color: #6B7684 !important; font-weight: 500 !important; font-size: 12.5px !important; margin-left: 5px !important; }',
+      '.b174-db-chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 5px; vertical-align: middle; }',
+
+      '.bottom-tab-bar .tab-placeholder { display: none !important; }',
+      '.bottom-tab-bar {',
+      '  height: calc(62px + var(--safe-bottom)) !important;',
+      '  background: #FFFFFF !important; border-top: 1px solid #F2F4F6 !important;',
+      '  display: flex !important; align-items: center !important;',
+      '}',
+      '.bottom-tab-bar > button {',
+      '  flex: 1 1 0 !important; min-width: 0 !important; gap: 4px !important;',
+      '  font-size: 11px !important; font-weight: 500 !important; color: #8B95A1 !important;',
+      '}',
+      '.bottom-tab-bar > button.active { color: #1D4ED8 !important; font-weight: 700 !important; }',
+
+      '#tab-view-map .flat-topbar {',
+      '  height: calc(56px + var(--safe-top)) !important; padding: var(--safe-top) 14px 0 !important;',
+      '  background: #FFFFFF !important; border-bottom: 1px solid #F2F4F6 !important; gap: 8px !important;',
+      '}',
+      '#tab-view-map #btn-open-dong {',
+      '  font-size: 17px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important; padding: 6px 2px !important;',
+      '}',
+      '#tab-view-map #btn-toggle-search {',
+      '  height: 38px !important; border-radius: 999px !important; background: #F2F4F6 !important;',
+      '  padding: 0 13px !important; font-size: 13.5px !important; font-weight: 400 !important;',
+      '  color: #8B95A1 !important; gap: 6px !important;',
+      '}',
+      '#tab-view-map #btn-open-qa { display: none !important; }',
+      '#tab-view-map #btn-global-112 {',
+      '  height: 34px !important; padding: 0 11px !important; border-radius: 999px !important;',
+      '  background: #FEF2F2 !important; color: #DC2626 !important; border: none !important;',
+      '  font-size: 12.5px !important; font-weight: 700 !important; gap: 4px !important;',
+      '}',
+
+      '#tab-view-map .map-filter-strip { top: 12px !important; left: 12px !important; right: 12px !important; gap: 6px !important; }',
+      '#tab-view-map .btn-map-chip {',
+      '  height: 32px !important; padding: 0 12px !important; border-radius: 999px !important;',
+      '  background: rgba(255, 255, 255, 0.96) !important; border: 1px solid rgba(226, 232, 240, 0.9) !important;',
+      '  color: #4E5968 !important; font-size: 13px !important; font-weight: 600 !important;',
+      '  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important; letter-spacing: -0.02em !important;',
+      '}',
+      '#tab-view-map .btn-map-chip.active {',
+      '  background: #1D4ED8 !important; border-color: #1D4ED8 !important; color: #FFFFFF !important;',
+      '  font-weight: 700 !important; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.25) !important;',
+      '}',
+      '#tab-view-map .map-status-legend {',
+      '  background: rgba(255, 255, 255, 0.95) !important; border: none !important;',
+      '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.10) !important;',
+      '  padding: 5px 11px !important; font-size: 11.5px !important; font-weight: 600 !important;',
+      '}',
+      '#tab-view-map .map-zoom-col, #tab-view-map .btn-floating-gps {',
+      '  border: 1px solid rgba(226, 232, 240, 0.9) !important;',
+      '  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10) !important;',
+      '}',
+
+      '#tab-view-map .map-bottom-sheet {',
+      '  background: #F2F4F6 !important; border-top: none !important;',
+      '  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06) !important;',
+      '}',
+      '#tab-view-map .sheet-header-row {',
+      '  background: #FFFFFF !important; padding: 12px 16px 10px !important;',
+      '  border-bottom: 1px solid #F2F4F6 !important;',
+      '}',
+      '#tab-view-map .sheet-title-wrap h2 {',
+      '  font-size: 16px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important;',
+      '}',
+      '#tab-view-map .spot-count-pill {',
+      '  background: #EFF6FF !important; color: #1D4ED8 !important;',
+      '  font-size: 11.5px !important; font-weight: 700 !important; padding: 2px 8px !important;',
+      '}',
+      '#tab-view-map .ver-mini-tag { display: none !important; }',
+      '#tab-view-map #btn-open-write, #tab-view-community #btn-comm-write {',
+      '  height: 34px !important; padding: 0 14px !important; border-radius: 999px !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important; font-size: 13px !important; font-weight: 700 !important;',
+      '  letter-spacing: -0.02em !important; box-shadow: 0 3px 10px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+
+      '#tab-view-map .spot-carousel-wrap { background: #F2F4F6 !important; padding: 10px 0 12px !important; }',
+      '#tab-view-map .spot-slide { padding: 0 14px !important; }',
+      '#tab-view-map .spot-card {',
+      '  background: #FFFFFF !important; border: none !important; border-radius: 16px !important;',
+      '  padding: 14px 15px !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;',
+      '  gap: 7px !important;',
+      '}',
+      '#tab-view-map .sc-cat-txt { font-size: 16px !important; font-weight: 700 !important; color: #191F28 !important; letter-spacing: -0.03em !important; }',
+      '#tab-view-map .sc-db-badge {',
+      '  font-size: 11.5px !important; font-weight: 700 !important; padding: 2px 8px !important;',
+      '  border-radius: 999px !important;',
+      '}',
+      '#tab-view-map .sc-db-badge.lv-1 { background: #EFF6FF !important; color: #1D4ED8 !important; }',
+      '#tab-view-map .sc-db-badge.lv-2 { background: #FFF7ED !important; color: #C2410C !important; }',
+      '#tab-view-map .sc-db-badge.lv-3 { background: #FEF2F2 !important; color: #DC2626 !important; }',
+      '#tab-view-map .sc-loc-main { font-size: 13.5px !important; font-weight: 500 !important; color: #4E5968 !important; letter-spacing: -0.02em !important; }',
+      '#tab-view-map .sc-desc { font-size: 14px !important; font-weight: 400 !important; color: #333D4B !important; line-height: 1.48 !important; }',
+      '#tab-view-map .sc-author-meta { font-size: 12.5px !important; font-weight: 500 !important; color: #8B95A1 !important; }',
+      '#tab-view-map .btn-card-act {',
+      '  height: 28px !important; padding: 0 10px !important; border-radius: 999px !important;',
+      '  background: #F2F4F6 !important; color: #4E5968 !important; font-size: 12px !important; font-weight: 600 !important;',
+      '}',
+      '#tab-view-map .btn-card-act.active { background: #EFF6FF !important; color: #1D4ED8 !important; font-weight: 700 !important; }',
+
+      '.b174-ai-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }',
+      '.b174-ai-tag { font-size: 11px; font-weight: 600; color: #1D4ED8; background: #EFF6FF; padding: 3px 8px; border-radius: 999px; }',
+      '.b174-pat-go-detail {',
+      '  margin-top: 10px; border: none; background: #FFFFFF; color: #1D4ED8;',
+      '  font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 999px;',
+      '  cursor: pointer; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function patchNoiseMapScreenB174() {
+    const writeBtn = document.getElementById('btn-open-write');
+    if (writeBtn && writeBtn.textContent.trim() !== '+ 소음 기록') {
+      writeBtn.textContent = '+ 소음 기록';
+    }
+    const commWriteBtn = document.getElementById('btn-comm-write');
+    if (commWriteBtn && commWriteBtn.textContent.trim() !== '+ 소음 기록') {
+      commWriteBtn.textContent = '+ 소음 기록';
+    }
+
+    const searchBtn = document.getElementById('btn-toggle-search');
+    if (searchBtn && searchBtn.dataset.b174Styled !== '1') {
+      searchBtn.dataset.b174Styled = '1';
+      searchBtn.innerHTML =
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
+        '<span>동네·아파트 검색</span>';
+    }
+
+    const btn112 = document.getElementById('btn-global-112');
+    if (btn112 && btn112.dataset.b174Styled !== '1') {
+      btn112.dataset.b174Styled = '1';
+      btn112.innerHTML =
+        '<span style="width:6px;height:6px;border-radius:50%;background:#DC2626;display:inline-block;"></span><span>112</span>';
+    }
+
+    const nav = document.querySelector('#screen-main .bottom-tab-bar');
+    if (nav && !nav.querySelector('#btn-nav-mypage-b174')) {
+      const myBtn = document.createElement('button');
+      myBtn.type = 'button';
+      myBtn.id = 'btn-nav-mypage-b174';
+      myBtn.className = 'btn-nav-tab';
+      myBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' +
+        '<span>마이페이지</span>';
+      myBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const qaBtn = document.getElementById('btn-open-qa');
+        if (qaBtn) qaBtn.click();
+      };
+      nav.appendChild(myBtn);
+    }
+
+    const slides = document.querySelectorAll('#feed-list .spot-slide[data-id]');
+    if (slides.length) {
+      const posts = getSortedPostsB174();
+      const postMap = new Map(posts.map((p) => [String(p.id), p]));
+      slides.forEach((sl) => {
+        const p = postMap.get(String(sl.dataset.id));
+        if (!p) return;
+        const meta = sl.querySelector('.sc-author-meta');
+        if (meta && meta.dataset.b174Sig !== String(p.id)) {
+          meta.dataset.b174Sig = String(p.id);
+          const reg = parseRegionAndAuthorB174(p);
+          const ts = Number(p.timestamp || p.createdAt || 0);
+          const tStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
+          meta.innerHTML = '<span class="b174-reg-line">' + reg.html + (tStr ? ' · ' + escB174(tStr) : '') + '</span>';
+        }
+      });
+    }
+  }
+
+  function findPostForFeedCardB174(card, posts) {
+    const pid = card.dataset.postId || card.dataset.id || card.getAttribute('data-post-id') || card.getAttribute('data-open-post');
+    if (pid) {
+      const hit = posts.find((p) => String(p.id) === String(pid));
+      if (hit) return hit;
+    }
+    const cardTxt = (card.textContent || '').replace(/\s+/g, ' ').trim();
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      const snippet = String(p.content || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (snippet.length >= 6 && cardTxt.includes(snippet)) return p;
+    }
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      if (p.category && cardTxt.includes(p.category)) return p;
+    }
+    return null;
+  }
+
+  function patchNationalFeedAndDetailB174() {
+    const posts = getSortedPostsB174();
+    if (!posts.length) return;
+
+    const feed = document.getElementById('b166-cat-feed');
+    if (feed) {
+      const candidates = Array.from(feed.querySelectorAll('[data-post-id], [data-id], .b166-card, .hl60-post-card, article, div')).filter((el) => {
+        if (el.id === 'b166-cat-feed') return false;
+        const t = (el.textContent || '');
+        if (!t.includes('현장 보기') || !t.includes('공감')) return false;
+        if (el.querySelectorAll('*').length > 45) return false;
+        return !Array.from(el.children).some((ch) => (ch.textContent || '').includes('현장 보기') && (ch.textContent || '').includes('공감'));
+      });
+
+      candidates.forEach((card) => {
+        const post = findPostForFeedCardB174(card, posts);
+        if (!post) return;
+        const reg = parseRegionAndAuthorB174(post);
+        const dbInfo = getDbBadgeInfoB174(post);
+        const sig = String(post.id) + '|' + reg.regionText + '|' + reg.who;
+        if (card.dataset.b174FixedSig === sig) return;
+        card.dataset.b174FixedSig = sig;
+
+        const subEls = Array.from(card.querySelectorAll('div, span, p'));
+        let replacedReg = false;
+        for (let i = 0; i < subEls.length; i++) {
+          const el = subEls[i];
+          if (el.closest('.b174-reg-line')) continue;
+          const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (t.length < 2 || t.length > 36) continue;
+          if (t.includes('현장 보기') || t.includes('공감') || t.includes('발생 중') || t.includes('해결됨') || t.includes('실내') || t.includes('실외')) continue;
+          const isRegionAuthor = (t.includes('이웃 주민') || /주민\d+/.test(t)) && !t.includes('전');
+          if (isRegionAuthor) {
+            const hasMoreSpecific = Array.from(el.children).some((ch) => {
+              const ct = (ch.textContent || '').trim();
+              return (ct.includes('이웃 주민') || /주민\d+/.test(ct)) && ct.length < t.length;
+            });
+            if (!hasMoreSpecific) {
+              el.innerHTML = '<span class="b174-reg-line">' + reg.html + '</span>';
+              replacedReg = true;
+              break;
+            }
+          }
+        }
+        if (!replacedReg) {
+          const whoEl = subEls.find((el) => el.children.length === 0 && ((el.textContent || '').trim() === '이웃 주민' || /^주민\d+$/.test((el.textContent || '').trim())));
+          if (whoEl && whoEl.parentElement) {
+            const prev = whoEl.previousElementSibling;
+            if (prev && prev.children.length === 0 && !/실내|실외|발생|해결/.test(prev.textContent || '')) {
+              prev.remove();
+            }
+            whoEl.outerHTML = '<span class="b174-reg-line">' + reg.html + '</span>';
+          }
+        }
+
+        if (!(card.textContent || '').includes('dB')) {
+          const catEl = subEls.find((el) => el.children.length === 0 && post.category && (el.textContent || '').trim() === post.category);
+          if (catEl) {
+            const chip = document.createElement('span');
+            chip.className = 'b174-db-chip';
+            chip.style.background = dbInfo.bg;
+            chip.style.color = dbInfo.fg;
+            chip.textContent = dbInfo.db;
+            catEl.insertAdjacentElement('afterend', chip);
+          }
+        }
+      });
+    }
+
+    const detailScr = document.getElementById('screen-detail');
+    if (detailScr && !detailScr.hidden && typeof state !== 'undefined' && state.selectedPostId) {
+      const activePost = posts.find((p) => String(p.id) === String(state.selectedPostId));
+      if (activePost) {
+        const originCard = document.getElementById('v2-origin-card');
+        const pill = originCard && originCard.querySelector('.v2-author-pill');
+        if (pill) {
+          const reg = parseRegionAndAuthorB174(activePost);
+          const sig = String(activePost.id) + '|' + reg.regionText + '|' + reg.who;
+          if (pill.dataset.b174Sig !== sig) {
+            pill.dataset.b174Sig = sig;
+            const nameNode = pill.querySelector('.v2-author-name') || Array.from(pill.children).find((ch) => !ch.classList.contains('v2-first-tag'));
+            if (nameNode) {
+              nameNode.innerHTML = '<span class="b174-reg-line">' + reg.html + '</span>';
+            }
+          }
+        }
+      }
+    }
+
+    const lobby = document.getElementById('home-lobby-b157');
+    const latestCard = lobby && lobby.querySelector('[data-open-post]');
+    if (latestCard && posts[0]) {
+      const dongTag = latestCard.querySelector('.hl60-dong-tag');
+      const reg = parseRegionAndAuthorB174(posts[0]);
+      if (dongTag && reg.regionText && dongTag.textContent !== reg.regionText) {
+        dongTag.textContent = reg.regionText;
+      }
+    }
+  }
+
+  function analyzePostPatternAI_B174(post) {
+    const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+    const textChunks = [String(post.content || ''), String(post.title || '')];
+    if (Array.isArray(post.comments)) {
+      post.comments.forEach((c) => {
+        if (!c || c.isOppose || c.isOpposite) return;
+        if (c.text || c.content) textChunks.push(String(c.text || c.content));
+        if (Array.isArray(c.replies)) {
+          c.replies.forEach((r) => {
+            if (r && !r.isOppose && !r.isOpposite && (r.text || r.content)) {
+              textChunks.push(String(r.text || r.content));
+            }
+          });
+        }
+      });
+    }
+    const fullText = textChunks.join(' ').replace(/\s+/g, ' ').trim();
+
+    const hoursSet = new Set();
+    const baseHour = (typeof post.hour === 'number' && post.hour >= 0 && post.hour < 24) ? post.hour : null;
+    if (baseHour !== null) hoursSet.add(baseHour);
+
+    const normHr = (raw, period) => {
+      let hr = parseInt(raw, 10);
+      if (isNaN(hr) || hr < 0 || hr > 24) return null;
+      if (hr === 24) hr = 0;
+      if ((period === '오후' || period === '저녁' || period === '밤' || period === '야밤') && hr >= 1 && hr <= 11) hr += 12;
+      else if ((period === '새벽' || period === '심야' || period === '자정') && hr === 12) hr = 0;
+      return ((hr % 24) + 24) % 24;
+    };
+
+    const aiNotes = [];
+    let stripped = fullText;
+
+    const rangeRe = /(새벽|심야|아침|오전|낮|대낮|오후|저녁|밤|야밤)?\s*(\d{1,2})\s*시?\s*(?:~|-|에서|부터)\s*(새벽|심야|아침|오전|낮|대낮|오후|저녁|밤|야밤)?\s*(\d{1,2})\s*시/g;
+    let rm;
+    while ((rm = rangeRe.exec(fullText)) !== null) {
+      const h1 = normHr(rm[2], rm[1] || '');
+      const h2 = normHr(rm[4], rm[3] || rm[1] || '');
+      if (h1 !== null && h2 !== null) {
+        let cur = h1;
+        for (let step = 0; step < 8; step++) {
+          hoursSet.add(cur);
+          if (cur === h2) break;
+          cur = (cur + 1) % 24;
+        }
+        aiNotes.push(String(h1).padStart(2, '0') + '~' + String(h2).padStart(2, '0') + '시 구간');
+      }
+      stripped = stripped.replace(rm[0], ' ');
+    }
+
+    const singleRe = /(새벽|심야|아침|오전|낮|대낮|오후|저녁|밤|야밤)?\s*(\d{1,2})\s*시/g;
+    let sm;
+    while ((sm = singleRe.exec(stripped)) !== null) {
+      const h = normHr(sm[2], sm[1] || '');
+      if (h !== null) {
+        if (h !== baseHour) aiNotes.push(String(h).padStart(2, '0') + '시 감지');
+        hoursSet.add(h);
+      }
+      stripped = stripped.replace(sm[0], ' ');
+    }
+
+    const timeKeywords = [
+      { re: /자정|한밤중|심야/, h: 0, tag: '심야(00시)' },
+      { re: /새벽/, h: (baseHour !== null && baseHour <= 5) ? baseHour : 2, tag: '새벽(02시)' },
+      { re: /이른\s*아침|아침|출근|등교/, h: 8, tag: '아침(08시)' },
+      { re: /오전/, h: 10, tag: '오전(10시)' },
+      { re: /점심|정오/, h: 12, tag: '점심(12시)' },
+      { re: /대낮|한낮|낮에|낮에도|낮\s*시간|낮동안/, h: 14, tag: '낮(14시)' },
+      { re: /오후/, h: 15, tag: '오후(15시)' },
+      { re: /퇴근|저녁|초저녁/, h: 19, tag: '저녁(19시)' },
+      { re: /야간|야밤|밤마다|밤에|밤에도|밤\s*시간|취침|잘\s*때|잠들/, h: 22, tag: '밤(22시)' }
+    ];
+    timeKeywords.forEach((tk) => {
+      if (tk.re.test(stripped)) {
+        if (!hoursSet.has(tk.h)) aiNotes.push(tk.tag);
+        hoursSet.add(tk.h);
+      }
+    });
+
+    if (/하루\s*종일|온종일|낮밤\s*없이|낮밤\s*가리지|시도때도/.test(fullText)) {
+      [9, 14, 19, 22].forEach((h) => hoursSet.add(h));
+      aiNotes.push('전시간대 발생');
+    } else if (/장시간|몇\s*시간|오랫동안|계속\s*들|끊이지|멈추지/.test(fullText)) {
+      const anchor = baseHour !== null ? baseHour : (hoursSet.size ? Array.from(hoursSet)[0] : 22);
+      hoursSet.add((anchor + 1) % 24);
+      hoursSet.add((anchor + 2) % 24);
+      aiNotes.push('장시간 지속');
+    } else if (/외에도|뿐만\s*아니라|때도|수시로/.test(fullText) && hoursSet.size === 1) {
+      const anchor = Array.from(hoursSet)[0];
+      hoursSet.add((anchor + 1) % 24);
+      aiNotes.push('추가 시간대 감지');
+    }
+
+    if (hoursSet.size === 0) hoursSet.add(22);
+
+    const daysSet = new Set();
+    const combinedDayStr = String(post.day || '') + ' ' + fullText;
+
+    if (/매일|맨날|날마다|하루도\s*빠짐|연일|매일같이/.test(combinedDayStr)) {
+      [0, 1, 2, 3, 4, 5, 6].forEach((d) => daysSet.add(d));
+      aiNotes.push('매일 반복');
+    } else {
+      if (/평일|주중|월~금/.test(combinedDayStr)) {
+        [0, 1, 2, 3, 4].forEach((d) => daysSet.add(d));
+        aiNotes.push('평일 반복');
+      }
+      if (/주말|토일|휴일|공휴일/.test(combinedDayStr)) {
+        [5, 6].forEach((d) => daysSet.add(d));
+        aiNotes.push('주말 반복');
+      }
+      DAYS.forEach((dName, idx) => {
+        const reDay = new RegExp(dName + '(?:요일|욜)');
+        if (reDay.test(combinedDayStr)) {
+          daysSet.add(idx);
+          aiNotes.push(dName + '요일 감지');
+        }
+      });
+    }
+
+    const baseTs = Number(post.timestamp || post.createdAt) || Date.now();
+    let offsetDays = 0;
+    if (/어제/.test(String(post.day || ''))) offsetDays = -1;
+    else if (/3~4일/.test(String(post.day || ''))) offsetDays = -3;
+    const dt = new Date(baseTs + offsetDays * 86400000);
+    const baseDayIdx = dt.getDay() === 0 ? 6 : dt.getDay() - 1;
+
+    if (daysSet.size === 0) {
+      if (/주\s*2~3회|주기적|반복적|수시로|자주|매번|격일|이틀에\s*한/.test(combinedDayStr)) {
+        [baseDayIdx, (baseDayIdx + 2) % 7, (baseDayIdx + 4) % 7].forEach((d) => daysSet.add(d));
+        aiNotes.push('주기적 반복');
+      } else if (/며칠에\s*한\s*번/.test(combinedDayStr)) {
+        [baseDayIdx, (baseDayIdx + 3) % 7].forEach((d) => daysSet.add(d));
+        aiNotes.push('간헐적 반복');
+      } else {
+        daysSet.add(baseDayIdx);
+      }
+    }
+
+    const dbInfo = getDbBadgeInfoB174(post);
+    const uniqueNotes = Array.from(new Set(aiNotes)).slice(0, 4);
+
+    return {
+      hours: Array.from(hoursSet).sort((a, b) => a - b),
+      days: Array.from(daysSet).sort((a, b) => a - b),
+      lv: dbInfo.lv,
+      dbInfo,
+      aiNotes: uniqueNotes
+    };
+  }
+
+  function matchRegionQueryB174(post, queryText) {
+    const q = String(queryText || '').trim();
+    if (!q) return true;
+    const reg = parseRegionAndAuthorB174(post);
+    const hay = [
+      reg.sido, reg.sigungu, reg.dong,
+      post.adminDong || '', post.dong || '', post.sigungu || '',
+      post.bldgName || '', post.roadAddr || '', post.jibunAddr || '',
+      post.category || '', post.content || ''
+    ].join(' ');
+    if (hay.includes(q)) return true;
+
+    const tokens = q.split(/\s+/).filter((t) => t.length >= 2);
+    if (!tokens.length) return true;
+    return tokens.every((tok) => {
+      if (hay.includes(tok)) return true;
+      if (tok.endsWith('동') && tok.length >= 3) {
+        const stem = tok.slice(0, -1);
+        if (new RegExp(stem + '[0-9]*동').test(hay)) return true;
+      }
+      return false;
+    });
+  }
+
+  function openAreaNoisePatternB174(initialQuery) {
+    ['modal-area-pattern-b158', 'modal-area-pattern-b169', B174_PATTERN_ID].forEach((id) => {
+      const old = document.getElementById(id);
+      if (old) old.remove();
+    });
+
+    const st = (typeof state !== 'undefined') ? state : null;
+    const rawDong = (st && st.viewportDong && st.viewportDong !== '현위치' && st.viewportDong !== '내 동네') ? st.viewportDong : '';
+    const defaultAddr = String(initialQuery || rawDong || '만수2동').trim();
+
+    const overlay = document.createElement('div');
+    overlay.id = B174_PATTERN_ID;
+    overlay.className = 'hl60-sub-overlay';
+    overlay.style.zIndex = '9989';
+    overlay.innerHTML =
+      '<div class="hl60-sub-head">' +
+      '  <button type="button" class="hl60-sub-back" id="b174-pat-back">‹</button>' +
+      '  <div class="hl60-sub-title">우리동네 소음패턴</div>' +
+      '</div>' +
+      '<div class="hl60-sub-body">' +
+      '  <div class="hl60-addr-bar">' +
+      '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
+      '    <input type="text" class="hl60-addr-inp" id="b174-pat-inp" value="' + escB174(defaultAddr) + '" placeholder="동네명, 도로명 주소 또는 건물명 입력" />' +
+      '    <button type="button" class="hl60-addr-go" id="b174-pat-go">조회</button>' +
+      '  </div>' +
+      '  <div id="b174-pat-map" class="hl60-pat-map"></div>' +
+      '  <div class="hl60-hm-wrap">' +
+      '    <div class="hl60-sec-head" style="margin-bottom:8px;"><div class="hl60-sec-title" style="font-size:14.5px;">주간(7일) · 24시간 소음 패턴 <span style="font-size:11px;font-weight:700;color:#1D4ED8;background:#EFF6FF;padding:2px 6px;border-radius:999px;margin-left:4px;">AI 분석</span></div><span class="hl60-meta">칸 터치 시 상세</span></div>' +
+      '    <div id="b174-hm-grid"></div>' +
+      '    <div class="hl60-hm-axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>' +
+      '    <div class="hl60-hm-legend">' +
+      '      <span><span class="hl60-hm-dot" style="background:#3B82F6;"></span>약함(58dB)</span>' +
+      '      <span><span class="hl60-hm-dot" style="background:#F59E0B;"></span>주의(82dB)</span>' +
+      '      <span><span class="hl60-hm-dot" style="background:#DC2626;"></span>심각(102dB)</span>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div id="b174-hm-detail" class="hl60-hm-detail">표시된 요일·시간 칸을 터치하면 해당 시간대의 소음 정보를 확인할 수 있습니다.</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    overlay.querySelector('#b174-pat-back').onclick = () => overlay.remove();
+
+    const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+
+    function renderPattern(queryText, isInitial) {
+      const q = String(queryText || '').trim();
+      const posts = getSortedPostsB174();
+      const matched = posts.filter((p) => matchRegionQueryB174(p, q));
+      const analyzed = matched.map((p) => ({ post: p, ai: analyzePostPatternAI_B174(p) }));
+
+      const mapBox = overlay.querySelector('#b174-pat-map');
+      if (mapBox && window.kakao && kakao.maps) {
+        mapBox.innerHTML = '';
+        let defLat = (st && (st.myLat || st.centerLat)) || 37.4563;
+        let defLng = (st && (st.myLng || st.centerLng)) || 126.7318;
+        if (matched.length && typeof matched[0].lat === 'number' && typeof matched[0].lng === 'number') {
+          defLat = matched[0].lat;
+          defLng = matched[0].lng;
+        }
+        const center = new kakao.maps.LatLng(defLat, defLng);
+        const map = new kakao.maps.Map(mapBox, { center, level: 4 });
+
+        const drawCircles = (cPos) => {
+          map.setCenter(cPos);
+          new kakao.maps.Marker({ map, position: cPos, title: q || '지정 위치' });
+          analyzed
+            .slice()
+            .sort((a, b) => a.ai.lv - b.ai.lv)
+            .forEach(({ post: p, ai }) => {
+              if (typeof p.lat === 'number' && typeof p.lng === 'number') {
+                new kakao.maps.Circle({
+                  map,
+                  center: new kakao.maps.LatLng(p.lat, p.lng),
+                  radius: 36,
+                  strokeWeight: 2,
+                  strokeColor: ai.dbInfo.stroke,
+                  strokeOpacity: 0.9,
+                  fillColor: ai.dbInfo.fill,
+                  fillOpacity: 0.34,
+                  zIndex: ai.lv
+                });
+              }
+            });
+        };
+
+        if (!isInitial && q && kakao.maps.services && kakao.maps.services.Geocoder) {
+          new kakao.maps.services.Geocoder().addressSearch(q, (res, status) => {
+            if (status === kakao.maps.services.Status.OK && res && res[0]) {
+              drawCircles(new kakao.maps.LatLng(Number(res[0].y), Number(res[0].x)));
+            } else if (kakao.maps.services.Places) {
+              new kakao.maps.services.Places().keywordSearch(q, (data, st2) => {
+                if (st2 === kakao.maps.services.Status.OK && data && data[0]) {
+                  drawCircles(new kakao.maps.LatLng(Number(data[0].y), Number(data[0].x)));
+                } else drawCircles(center);
+              });
+            } else drawCircles(center);
+          });
+        } else {
+          drawCircles(center);
+        }
+      }
+
+      const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ maxLv: 0, entries: [] })));
+      const allNotes = new Set();
+
+      analyzed.forEach((entry) => {
+        entry.ai.aiNotes.forEach((n) => allNotes.add(n));
+        entry.ai.days.forEach((dIdx) => {
+          entry.ai.hours.forEach((h) => {
+            const cell = grid[dIdx][h];
+            if (entry.ai.lv > cell.maxLv) cell.maxLv = entry.ai.lv;
+            if (!cell.entries.some((e) => e.post.id === entry.post.id)) {
+              cell.entries.push(entry);
+            }
+          });
+        });
+      });
+
+      const gridEl = overlay.querySelector('#b174-hm-grid');
+      const detailEl = overlay.querySelector('#b174-hm-detail');
+      gridEl.innerHTML = DAYS.map((dName, dIdx) => {
+        const cells = grid[dIdx].map((c, h) =>
+          '<div class="hl60-hm-cell ' + (c.maxLv > 0 ? 'lv' + c.maxLv : '') + '" data-d="' + dIdx + '" data-h="' + h + '"></div>'
+        ).join('');
+        return '<div class="hl60-hm-row"><div class="hl60-hm-day">' + dName + '</div>' + cells + '</div>';
+      }).join('');
+
+      if (matched.length === 0) {
+        detailEl.innerHTML = '<strong>' + escB174(q || '선택 지역') + '</strong> 인근에 아직 등록된 소음 기록이 없습니다. 기록이 등록되면 요일·시간대별 패턴이 표시됩니다.';
+      } else {
+        const notesHtml = allNotes.size
+          ? '<div class="b174-ai-tags">' + Array.from(allNotes).slice(0, 5).map((n) => '<span class="b174-ai-tag">AI · ' + escB174(n) + '</span>').join('') + '</div>'
+          : '';
+        detailEl.innerHTML =
+          '<div><strong>' + escB174(q) + '</strong> 인근 총 <strong>' + matched.length + '건</strong>의 제보 내용과 댓글을 AI가 분석해 반영했습니다. 칸을 터치해 상세를 확인하세요.</div>' +
+          notesHtml;
+      }
+
+      gridEl.querySelectorAll('.hl60-hm-cell.lv1, .hl60-hm-cell.lv2, .hl60-hm-cell.lv3').forEach((cellEl) => {
+        cellEl.onclick = () => {
+          gridEl.querySelectorAll('.hl60-hm-cell.selected').forEach((x) => x.classList.remove('selected'));
+          cellEl.classList.add('selected');
+          const dIdx = Number(cellEl.dataset.d);
+          const h = Number(cellEl.dataset.h);
+          const info = grid[dIdx][h];
+          const topEntry = info.entries.slice().sort((a, b) => b.ai.lv - a.ai.lv)[0];
+          const p = topEntry.post;
+          const db = topEntry.ai.dbInfo;
+          const reg = parseRegionAndAuthorB174(p);
+          const tagsHtml = topEntry.ai.aiNotes.length
+            ? '<div class="b174-ai-tags">' + topEntry.ai.aiNotes.map((n) => '<span class="b174-ai-tag">AI · ' + escB174(n) + '</span>').join('') + '</div>'
+            : '';
+
+          detailEl.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">' +
+            '  <strong style="color:#191F28;font-size:13.5px;">' + DAYS[dIdx] + '요일 ' + String(h).padStart(2, '0') + '시 (' + info.entries.length + '건)</strong>' +
+            '  <span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:' + db.bg + ';color:' + db.fg + ';">' + db.label + ' · ' + db.db + '</span>' +
+            '</div>' +
+            '<div style="margin-bottom:4px;"><span class="b174-reg-line">' + reg.html + '</span></div>' +
+            '<div style="color:#333D4B;font-size:13px;line-height:1.48;">' + escB174(p.content || p.category || '소음 제보 기록') + '</div>' +
+            tagsHtml +
+            '<button type="button" class="b174-pat-go-detail" id="b174-pat-open-post">이 소음 현장 보기 ›</button>';
+
+          const goPostBtn = detailEl.querySelector('#b174-pat-open-post');
+          if (goPostBtn) {
+            goPostBtn.onclick = () => {
+              overlay.remove();
+              if (typeof openDetailV2 === 'function') openDetailV2(p.id);
+            };
+          }
+        };
+      });
+    }
+
+    const inp = overlay.querySelector('#b174-pat-inp');
+    overlay.querySelector('#b174-pat-go').onclick = () => renderPattern((inp.value || '').trim(), false);
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') renderPattern((inp.value || '').trim(), false);
+    });
+    renderPattern(defaultAddr, true);
+  }
+
+  function hookPatternTriggersB174() {
+    const lobby = document.getElementById('home-lobby-b157');
+    if (lobby) {
+      lobby.querySelectorAll('.hl60-qbtn').forEach((btn) => {
+        const txt = (btn.textContent || '').replace(/\s+/g, '');
+        if (/소음패턴|패턴/.test(txt) && btn.dataset.b174PatBound !== '1') {
+          btn.dataset.b174PatBound = '1';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            openAreaNoisePatternB174();
+          }, true);
+        }
+      });
+
+      const searchInp = lobby.querySelector('#hl58-main-search');
+      if (searchInp && searchInp.dataset.b174SearchBound !== '1') {
+        searchInp.dataset.b174SearchBound = '1';
+        searchInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const val = (searchInp.value || '').trim();
+            if (val) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              openAreaNoisePatternB174(val);
+            }
+          }
+        }, true);
+      }
+    }
+
+    const drawerPat = document.querySelector('#modal-b168-drawer [data-b168-act="pattern"]');
+    if (drawerPat && drawerPat.dataset.b174PatBound !== '1') {
+      drawerPat.dataset.b174PatBound = '1';
+      drawerPat.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const dr = document.getElementById('modal-b168-drawer');
+        if (dr) dr.hidden = true;
+        openAreaNoisePatternB174();
+      }, true);
+    }
+
+    const old169 = document.getElementById('modal-area-pattern-b169');
+    if (old169) {
+      const inp = old169.querySelector('#b169-pat-inp');
+      const q = inp ? inp.value : '';
+      old169.remove();
+      openAreaNoisePatternB174(q);
+    }
+  }
+
+  function setupBackCloseB174() {
+    window.addEventListener('popstate', (e) => {
+      const pat = document.getElementById(B174_PATTERN_ID);
+      if (pat) {
+        pat.remove();
+        if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        try { history.pushState({ _b174Closed: true }, '', window.location.href); } catch (err) {}
+      }
+    }, true);
+  }
+
+  let busyB174 = false;
+  let debB174 = null;
+
+  function applyAllB174() {
+    if (busyB174) return;
+    busyB174 = true;
+    try {
+      removeDuplicateFontB174();
+      injectStylesB174();
+      patchNoiseMapScreenB174();
+      patchNationalFeedAndDetailB174();
+      hookPatternTriggersB174();
+    } catch (err) {
+      console.warn('[53dB b174] warning:', err);
+    } finally {
+      busyB174 = false;
+    }
+  }
+
+  function scheduleB174() {
+    if (debB174) return;
+    debB174 = setTimeout(() => {
+      debB174 = null;
+      applyAllB174();
+    }, 100);
+  }
+
+  function initB174() {
+    removeDuplicateFontB174();
+    injectStylesB174();
+    setupBackCloseB174();
+    applyAllB174();
+
+    const obs = new MutationObserver(() => {
+      if (!busyB174) scheduleB174();
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    setInterval(applyAllB174, 1800);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB174);
+  } else {
+    initB174();
+  }
+})();
