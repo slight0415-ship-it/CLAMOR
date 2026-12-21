@@ -8067,7 +8067,6 @@ function setupHomeLobbyAndPartnerTermsB157() {
     }
 
     document.body.classList.add('hl60-lobby-open');
-    // 로비 첫 진입 시 OS 표준 위치 권한 팝업 요청
     if (!geoAsked && navigator.geolocation) {
       geoAsked = true;
       try { navigator.geolocation.getCurrentPosition(() => {}, () => {}, { timeout: 5000 }); } catch (e) {}
@@ -8076,12 +8075,12 @@ function setupHomeLobbyAndPartnerTermsB157() {
     const st = (typeof getAppState === 'function') ? getAppState() : null;
     const posts = (st && Array.isArray(st.posts)) ? st.posts.slice().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)) : [];
     const latestPost = posts[0] || null;
-    const solvedPost = posts.find((p) => p && p.retainedBy) || null;
+    const solvedPost = posts.find((p) => p && (p.retainedBy || p.claimedBy)) || null;
 
     let isLoggedIn = false;
     try { isLoggedIn = !!(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser); } catch (e) {}
 
-    const sig = `${isLoggedIn}|${posts.length}|${latestPost ? latestPost.id : ''}|${solvedPost ? solvedPost.id : ''}`;
+    const sig = `v159|${isLoggedIn}|${posts.length}|${latestPost ? latestPost.id : ''}|${solvedPost ? solvedPost.id : ''}`;
     overlay.style.display = 'flex';
     bnav.style.display = 'grid';
     if (!force && sig === lastRenderSig) return;
@@ -8089,110 +8088,149 @@ function setupHomeLobbyAndPartnerTermsB157() {
 
     const latestHtml = latestPost
       ? [
-          `<div class="hl60-post-card" data-open-post="${escapeHtmlV121(latestPost.adminDong || latestPost.dong || '전국')}">`,
-          `  <div class="hl60-post-top"><span class="hl60-dong-tag">${escapeHtmlV121(latestPost.adminDong || latestPost.dong || '위치 기록')}</span><span class="hl60-meta">${escapeHtmlV121(latestPost.category || '생활소음')}</span></div>`,
-          `  <div class="hl60-post-txt">${escapeHtmlV121(latestPost.content || latestPost.title || '생활소음 제보')}</div>`,
-          `  <div class="hl60-post-foot"><span>이웃 공감 ${Number(latestPost.empathyCount || 0)}명</span><span style="color:#1D4ED8;">지도에서 보기 ›</span></div>`,
+          `<div class="hl60-post-card" data-open-post="1">`,
+          '  <div id="hl60-latest-map" class="hl60-card-map"></div>',
+          '  <div class="hl60-card-info">',
+          `    <div class="hl60-post-top"><span class="hl60-dong-tag">📍 ${escapeHtmlV121(latestPost.adminDong || latestPost.dong || '위치 기록')}</span><span class="hl60-meta">${escapeHtmlV121(latestPost.category || '생활소음')} · 공감 ${Number(latestPost.empathyCount || 0)}명</span></div>`,
+          `    <div class="hl60-post-txt">${escapeHtmlV121(latestPost.content || latestPost.title || '생활소음 제보')}</div>`,
+          '  </div>',
           '</div>'
         ].join('')
-      : '<div class="hl60-empty-space"><div class="hl60-empty-t">등록된 최신 소음 기록이 없습니다</div><div class="hl60-empty-s">첫 소음 기록이 등록되면 이곳에 바로 표시됩니다.</div></div>';
+      : '<div class="hl60-empty-space"><div class="hl60-empty-ico">📍</div><div><div class="hl60-empty-t">아직 등록된 최신 소음 기록이 없습니다</div><div class="hl60-empty-s">첫 기록이 등록되면 지도와 함께 이곳에 바로 표시됩니다.</div></div></div>';
 
     const solvedHtml = solvedPost
       ? [
           '<div class="hl60-post-card" data-go-lawyer="1">',
-          `  <div class="hl60-post-top"><span class="hl60-dong-tag" style="color:#047857;">수임 진행 · ${escapeHtmlV121(solvedPost.adminDong || '')}</span><span class="hl60-meta">${escapeHtmlV121(solvedPost.category || '생활소음')}</span></div>`,
-          `  <div class="hl60-post-txt">${escapeHtmlV121(solvedPost.content || '변호사 수임 사건')}</div>`,
-          '  <div class="hl60-post-foot"><span>파트너 변호사 전담</span><span style="color:#047857;">사례 보기 ›</span></div>',
+          '  <div id="hl60-solved-map" class="hl60-card-map"></div>',
+          '  <div class="hl60-card-info">',
+          `    <div class="hl60-post-top"><span class="hl60-dong-tag" style="color:#047857;">⚖️ 수임 진행 · ${escapeHtmlV121(solvedPost.adminDong || solvedPost.dong || '')}</span><span class="hl60-meta">자세히 ›</span></div>`,
+          `    <div class="hl60-post-txt">${escapeHtmlV121(solvedPost.content || solvedPost.title || '소음 해결 진행 사례')}</div>`,
+          '  </div>',
           '</div>'
         ].join('')
-      : '<div class="hl60-empty-space"><div class="hl60-empty-t">진행 중인 수임 사례가 없습니다</div><div class="hl60-empty-s">임계치에 도달해 파트너 변호사가 수임한 사례가 이곳에 게시됩니다.</div></div>';
+      : '<div class="hl60-empty-space"><div class="hl60-empty-ico">⚖️</div><div><div class="hl60-empty-t">진행 중인 수임 사례가 없습니다</div><div class="hl60-empty-s">임계치에 도달해 변호사가 수임한 사례가 게시됩니다.</div></div></div>';
 
     overlay.innerHTML = [
       '<div class="hl60-header">',
       '  <div class="hl60-top">',
-      '    <div class="hl60-brand"><img src="' + NEW_LOGO_SRC + '" alt="53데시벨" /><span class="hl60-brand-txt">53데시벨</span></div>',
+      '    <div class="hl60-brand"><img src="./icon-192.png" alt="53데시벨" /><span class="hl60-brand-txt">53데시벨</span></div>',
       '    <div class="hl60-top-actions">',
-      '      <button type="button" class="hl60-top-btn blue" data-go-lawyer="1">파트너 신청</button>',
-      `      <button type="button" class="hl60-top-btn" id="hl58-btn-auth">${isLoggedIn ? '내 정보' : '로그인/가입'}</button>`,
+      '      <button type="button" class="hl60-top-btn blue" id="hl60-partner-btn">파트너 신청</button>',
+      `      <button type="button" class="hl60-top-btn" id="hl60-auth-btn">${isLoggedIn ? '내 정보' : '로그인'}</button>`,
       '    </div>',
       '  </div>',
       '  <div class="hl60-tabs">',
-      '    <button type="button" class="hl60-tab active">홈</button>',
-      '    <button type="button" class="hl60-tab" data-go-map="1">소음지도</button>',
-      '    <button type="button" class="hl60-tab" data-go-comm="1">소음커뮤니티</button>',
-      '    <button type="button" class="hl60-tab" data-go-lawyer="1">변호사</button>',
-      '    <button type="button" class="hl60-tab" data-go-lawyer="1">소음해결사례</button>',
+      '    <button type="button" class="hl60-tab active" data-htab="home">홈</button>',
+      '    <button type="button" class="hl60-tab" data-htab="map">소음지도</button>',
+      '    <button type="button" class="hl60-tab" data-htab="comm">소음커뮤니티</button>',
+      '    <button type="button" class="hl60-tab" data-htab="lawyer">변호사</button>',
+      '    <button type="button" class="hl60-tab" data-htab="case">소음해결사례</button>',
       '  </div>',
       '</div>',
       '<div class="hl60-body">',
       '  <div class="hl60-search">',
-      '    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.4"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
-      '    <input type="text" id="hl58-main-search" placeholder="궁금한 지역이나 소음 종류를 입력해보세요" />',
+      '    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.4"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
+      '    <input type="text" id="hl58-main-search" placeholder="궁금한 동네나 소음 종류를 검색해보세요" />',
       '  </div>',
+      '  <div class="hl60-hero-grid">',
+      '    <button type="button" class="hl60-hero-card primary" id="hl60-act-map">',
+      '      <div class="hl60-hero-top"><div class="hl60-hero-t">우리동네<br>소음지도</div><div class="hl60-hero-ico" style="background:#DBEAFE;">🗺️</div></div>',
+      '      <div class="hl60-hero-sub">내 주변 소음 위치 확인</div>',
+      '    </button>',
+      '    <button type="button" class="hl60-hero-card" id="hl60-act-rec" style="background:linear-gradient(135deg,#FFF7ED 0%,#FFFFFF 100%); border-color:#FED7AA;">',
+      '      <div class="hl60-hero-top"><div class="hl60-hero-t">1분 초간단<br>소음기록</div><div class="hl60-hero-ico" style="background:#FFEDD5;">✏️</div></div>',
+      '      <div class="hl60-hero-sub">지금 들리는 소음 제보</div>',
+      '    </button>',
+      '  </div>',
+      '  <div class="hl60-quick-box">',
+      '    <div class="hl60-quick-grid">',
+      '      <button type="button" class="hl60-qbtn" data-qact="cat:층간소음"><div class="hl60-qico" style="background:#EFF6FF;">👣</div><span class="hl60-qlbl">층간·발망치</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="cat:반려견"><div class="hl60-qico" style="background:#FEF3C7;">🐶</div><span class="hl60-qlbl">반려견 짖음</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="cat:공사"><div class="hl60-qico" style="background:#FEE2E2;">🚧</div><span class="hl60-qlbl">공사·진동</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="cat:바이크"><div class="hl60-qico" style="background:#F3E8FF;">🏍️</div><span class="hl60-qlbl">바이크·차량</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="pattern"><span class="hl60-qbadge" style="background:#2563EB;">AI</span><div class="hl60-qico" style="background:#E0E7FF;">📊</div><span class="hl60-qlbl">소음패턴</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="112"><span class="hl60-qbadge" style="background:#DC2626;">긴급</span><div class="hl60-qico" style="background:#FFE4E6;">🚨</div><span class="hl60-qlbl">112 문자신고</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="lawyer"><div class="hl60-qico" style="background:#DCFCE7;">⚖️</div><span class="hl60-qlbl">변호사 찾기</span></button>',
+      '      <button type="button" class="hl60-qbtn" data-qact="case"><div class="hl60-qico" style="background:#F1F5F9;">📚</div><span class="hl60-qlbl">쉬운 판례</span></button>',
+      '    </div>',
+      '  </div>',
+      '  <button type="button" class="hl60-banner" id="hl60-preview-banner">',
+      '    <div>',
+      '      <span class="hl60-banner-tag">변호사 전용맵 안내</span>',
+      '      <div class="hl60-banner-t">53dB 이상 반복 소음, 기록이 모이면<br>담당 변호사가 직접 수임합니다</div>',
+      '    </div>',
+      '    <span class="hl60-banner-arrow">›</span>',
+      '  </button>',
       '  <div>',
-      '    <div class="hl60-sec-head"><div class="hl60-sec-title">실시간 최신 소음기록</div><button type="button" class="hl60-more" data-go-map="1">전체보기 ›</button></div>',
+      '    <div class="hl60-sec-head"><div class="hl60-sec-title-wrap"><span class="hl60-sec-title">실시간 최신 소음기록</span><span class="hl60-live-badge"><span class="hl60-live-dot"></span>LIVE</span></div><button type="button" class="hl60-more" id="hl60-more-latest">전체보기 ›</button></div>',
       latestHtml,
       '  </div>',
       '  <div>',
-      '    <div class="hl60-sec-head"><div class="hl60-sec-title">소음해결(변호사 수임) 사례</div><button type="button" class="hl60-more" data-go-lawyer="1">전체보기 ›</button></div>',
+      '    <div class="hl60-sec-head"><div class="hl60-sec-title-wrap"><span class="hl60-sec-title">소음해결(변호사 수임) 사례</span><span class="hl60-solve-badge">인증</span></div><button type="button" class="hl60-more" id="hl60-more-solved">전체보기 ›</button></div>',
       solvedHtml,
-      '  </div>',
-      '  <div class="hl60-tri-grid">',
-      '    <button type="button" class="hl60-tri-btn" data-go-map="1">',
-      '      <div class="hl60-tri-t">우리동네<br>소음지도</div>',
-      '      <div class="hl60-tri-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3" fill="#1D4ED8"></circle></svg></div>',
-      '    </button>',
-      '    <button type="button" class="hl60-tri-btn" data-go-pattern="1">',
-      '      <div class="hl60-tri-t">우리동네<br>소음패턴</div>',
-      '      <div class="hl60-tri-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4" height="8" rx="1.5" fill="#93C5FD"/><rect x="10" y="7" width="4" height="13" rx="1.5" fill="#3B82F6"/><rect x="17" y="3" width="4" height="17" rx="1.5" fill="#1D4ED8"/></svg></div>',
-      '    </button>',
-      '    <button type="button" class="hl60-tri-btn" data-go-write="1">',
-      '      <div class="hl60-tri-t">1분 초간단<br>소음기록</div>',
-      '      <div class="hl60-tri-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>',
-      '    </button>',
       '  </div>',
       '</div>'
     ].join('');
 
-    overlay.querySelector('#hl58-btn-auth').onclick = () => openMyPage();
+    // 이벤트 연결
+    overlay.querySelector('#hl60-partner-btn').onclick = () => goTabCleanly(['변호사']);
+    overlay.querySelector('#hl60-auth-btn').onclick = () => openMyPage();
+    overlay.querySelector('#hl60-act-map').onclick = () => goTabCleanly(['지도', '소음지도']);
+    overlay.querySelector('#hl60-act-rec').onclick = () => {
+      goTabCleanly(['지도', '소음지도'], () => {
+        const writeBtn = document.querySelector('#btn-write, #btn-add-post, button[id*="write"], button[id*="report"]');
+        if (writeBtn) writeBtn.click();
+      });
+    };
+    overlay.querySelector('#hl60-preview-banner').onclick = () => {
+      if (typeof openLawyerMapPreviewModalV125 === 'function') openLawyerMapPreviewModalV125();
+      else goTabCleanly(['변호사']);
+    };
+    overlay.querySelector('#hl60-more-latest').onclick = () => goTabCleanly(['지도', '소음지도']);
+    overlay.querySelector('#hl60-more-solved').onclick = () => goTabCleanly(['변호사']);
+
     const searchInp = overlay.querySelector('#hl58-main-search');
     if (searchInp) {
       searchInp.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && searchInp.value.trim()) openAreaNoisePatternB157(searchInp.value.trim());
+        if (e.key === 'Enter') {
+          const val = (searchInp.value || '').trim();
+          if (val) openAreaNoisePatternB157(val);
+        }
       });
     }
-    overlay.querySelectorAll('[data-go-map="1"]').forEach((b) => {
-      b.onclick = () => {
-        saveRecentViewB157({ type: 'map', title: '우리동네 소음지도', sub: '실시간 생활소음 지도' });
-        goTabCleanly(['지도', '소음지도']);
+
+    overlay.querySelectorAll('[data-htab]').forEach((btn) => {
+      btn.onclick = () => {
+        const t = btn.dataset.htab;
+        if (t === 'home') return;
+        if (t === 'map') goTabCleanly(['지도', '소음지도']);
+        else if (t === 'comm') goTabCleanly(['소음공감', '공감', '커뮤니티']);
+        else goTabCleanly(['변호사']);
       };
     });
-    overlay.querySelectorAll('[data-go-comm="1"]').forEach((b) => {
-      b.onclick = () => goTabCleanly(['소음공감', '공감', '커뮤니티']);
-    });
-    overlay.querySelectorAll('[data-go-lawyer="1"]').forEach((b) => {
-      b.onclick = () => {
-        saveRecentViewB157({ type: 'lawyer', title: '파트너 변호사', sub: '소음 해결 변호사 · 수임 사례' });
-        goTabCleanly(['변호사']);
+
+    overlay.querySelectorAll('[data-qact]').forEach((btn) => {
+      btn.onclick = () => {
+        const act = btn.dataset.qact || '';
+        if (act === 'pattern') openAreaNoisePatternB157();
+        else if (act === '112') {
+          const m112 = document.getElementById('modal-112');
+          if (m112) m112.hidden = false;
+          else goTabCleanly(['지도', '소음지도']);
+        } else if (act === 'lawyer' || act === 'case') {
+          goTabCleanly(['변호사']);
+        } else if (act.startsWith('cat:')) {
+          const kw = act.slice(4);
+          saveRecentViewB157({ type: 'map', title: `${kw} 소음 지도`, sub: '카테고리 바로가기' });
+          goTabCleanly(['지도', '소음지도']);
+        }
       };
     });
-    overlay.querySelectorAll('[data-go-pattern="1"]').forEach((b) => {
-      b.onclick = () => openAreaNoisePatternB157();
-    });
-    overlay.querySelectorAll('[data-open-post]').forEach((b) => {
-      b.onclick = () => {
-        saveRecentViewB157({ type: 'post', title: `${b.dataset.openPost} 소음 기록`, sub: '실시간 최신 소음기록' });
-        goTabCleanly(['지도', '소음지도']);
-      };
-    });
-    overlay.querySelectorAll('[data-go-write="1"]').forEach((b) => {
-      b.onclick = () => {
-        goTabCleanly(['지도', '소음지도'], () => {
-          const writeBtn = document.querySelector('#btn-open-report, #fab-report, button[id*="report"], button[id*="write"]');
-          if (writeBtn) writeBtn.click();
-        });
-      };
-    });
+
+    const openPostCard = overlay.querySelector('[data-open-post]');
+    if (openPostCard) openPostCard.onclick = () => goTabCleanly(['지도', '소음지도']);
+    const goLawyerCard = overlay.querySelector('[data-go-lawyer]');
+    if (goLawyerCard) goLawyerCard.onclick = () => goTabCleanly(['변호사']);
   }
 
   setInterval(() => {
