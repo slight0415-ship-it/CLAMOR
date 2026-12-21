@@ -8265,11 +8265,12 @@ function setupHomeLobbyAndPartnerTermsB157() {
       };
     });
 
-    overlay.querySelectorAll('[data-qact]').forEach((btn) => {
+overlay.querySelectorAll('[data-qact]').forEach((btn) => {
       btn.onclick = () => {
         const act = btn.dataset.qact || '';
-        if (act === 'pattern') openAreaNoisePatternB157();
-} else if (act === '112') {
+        if (act === 'pattern') {
+          openAreaNoisePatternB157();
+        } else if (act === '112') {
           const orig112Btn = Array.from(document.querySelectorAll('button')).find((b) => (b.textContent || '').includes('112') && !b.closest('#home-lobby-b157'));
           const m112 = document.getElementById('modal-112');
           if (orig112Btn) orig112Btn.click();
