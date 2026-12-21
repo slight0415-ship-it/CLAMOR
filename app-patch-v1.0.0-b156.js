@@ -365,7 +365,7 @@ function hideOriginalLocationPromptB158() {
       document.querySelectorAll('h1, h2, h3, h4, p, span, div, strong').forEach((el) => {
         if (el.children.length > 0) return;
         const t = (el.textContent || '').trim();
-        if (!t.includes('우리 동네를 확인해 주세요')) return;
+if (!t.includes('우리 동네를 확인해 주세요') && !t.includes('실거주 동네를 한 번 지정해 두면')) return;
         let box = el.parentElement;
         for (let i = 0; i < 8 && box && box !== document.body; i++) {
           const st = window.getComputedStyle(box);
