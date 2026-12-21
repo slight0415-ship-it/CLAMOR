@@ -5317,17 +5317,17 @@ function hideOriginalLocationPromptB158() {
 
     const slides = [
       {
-        sources: ['./lawyer-preview-1.jpg?v=1.0.0-b156', './lawyer-preview-1.png?v=1.0.0-b156'],
+sources: ['./lawyer-preview-1.png?v=1.0.0-b156'],
         title: '관심 지역 소음 지도, 핵심 사건 카드',
         desc: '신뢰지수(NRI) 70점 이상 검증 사건만 표시'
       },
       {
-        sources: ['./lawyer-preview-2.jpg?v=1.0.0-b156', './lawyer-preview-2.png?v=1.0.0-b156'],
+sources: ['./lawyer-preview-2.png?v=1.0.0-b156'],
         title: '임계치 도달 사건 원클릭 수임',
         desc: 'NRI 90점 이상 사건에 수임하기 버튼 노출'
       },
       {
-        sources: ['./lawyer-preview-3.jpg?v=1.0.0-b156', './lawyer-preview-3.png?v=1.0.0-b156'],
+sources: ['./lawyer-preview-3.png?v=1.0.0-b156'],
         title: '임계치 사건 상세 정보',
         desc: 'NRI 점수, 24시간 소음패턴, 참여 임계치 정보'
       }
