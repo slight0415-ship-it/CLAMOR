@@ -8007,7 +8007,20 @@ function setupHomeLobbyAndPartnerTermsB157() {
   let lobbyActive = true;
   let lastRenderSig = '';
   let geoAsked = false;
+let lobbyActive = true;
+  let lastRenderSig = '';
+  let geoAsked = false;
 
+  // screen-main 활성화 0ms 감지 → 구 지도 화면 깜빡임 원천 차단
+  const mainElForLobby = document.getElementById('screen-main');
+  if (mainElForLobby && !mainElForLobby.dataset.lobbyObsB163) {
+    mainElForLobby.dataset.lobbyObsB163 = '1';
+    new MutationObserver(() => {
+      if (!mainElForLobby.hidden && lobbyActive) {
+        renderLobby(false);
+      }
+    }).observe(mainElForLobby, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+  }
   function findOrigNav() {
     return Array.from(document.querySelectorAll('nav, .bottom-nav, #bottom-nav')).find((n) => n.id !== 'hl58-bottom-nav');
   }
