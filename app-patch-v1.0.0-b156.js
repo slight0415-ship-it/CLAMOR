@@ -8057,10 +8057,31 @@ function setupHomeLobbyAndPartnerTermsB157() {
     });
   }
 
-  function openMyPage() {
-    const myBtn = document.querySelector('#btn-account, #btn-my-info, button[id*="account"], button[id*="profile"]');
-    if (myBtn) myBtn.click();
-    else goTabCleanly(['내정보', '마이페이지']);
+function openMyPage() {
+    // 1) 원본 앱의 내 정보(사람 아이콘) 버튼 정확히 탐색
+    let myBtn = document.querySelector(
+      '#btn-account, #btn-account-header, #btn-header-account, #btn-my, #btn-my-info, #btn-user, button[id*="account"], button[id*="profile"], button[id*="user"], button[aria-label*="정보"], button[aria-label*="계정"], button[aria-label*="마이"]'
+    );
+
+    // 2) ID로 못 찾으면 구 메인화면 상단 '112' 버튼 바로 왼쪽의 사람 아이콘 버튼 탐색
+    if (!myBtn) {
+      const btn112 = Array.from(document.querySelectorAll('#screen-main button')).find((b) => (b.textContent || '').includes('112'));
+      if (btn112 && btn112.previousElementSibling && btn112.previousElementSibling.tagName === 'BUTTON') {
+        myBtn = btn112.previousElementSibling;
+      }
+    }
+
+    if (myBtn) {
+      myBtn.click();
+      // 3) 열린 마이페이지 모달이 로비(z-index: 880)보다 위에 뜨도록 최상단 배치
+      setTimeout(() => {
+        document.querySelectorAll('.sheet-backdrop:not([hidden]), [id*="modal"]:not([hidden]), [id*="account"]:not([hidden])').forEach((el) => {
+          if (el.id !== 'home-lobby-b157' && el.id !== 'hl58-bottom-nav') {
+            el.style.setProperty('z-index', '9990', 'important');
+          }
+        });
+      }, 30);
+    }
   }
 
   function ensureDoms() {
