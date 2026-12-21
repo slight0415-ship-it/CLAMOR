@@ -10334,3 +10334,511 @@ function setupRecentLoginBadgeB158() {
     initB169();
   }
 })();
+
+/* =========================================================================
+   0-13. b170 독립 모듈: 첫 로그인 '우리 동네 설정' 안전 바텀시트 복구
+         - 구버전 팝업(#modal-home-dong)의 배경막 터치 먹통 버그를 피하기 위해 신규 DOM 사용
+         - Firestore users/{uid} 기준 미설정 일반 회원에게 1회만 노출 (관리자 계정 제외)
+         - GPS(오차 가드 포함) + 동네명·아파트 검색(후보 선택) + 나중에(즉시 DOM 제거)
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B170_ADMIN_EMAILS = ['53decibel.official@gmail.com'];
+  const B170_STYLE_ID = 'b170-home-dong-styles';
+  const B170_MODAL_ID = 'modal-b170-home-dong';
+  const B170_DONE_PREFIX = '53db_home_dong_done_v2_';
+  const B170_PROFILE_KEY = '53db_myinfo_profile_v1';
+  const B170_MANUAL_LOC_KEY = '53db_manual_loc_v1';
+  const B170_PLACEHOLDERS = ['내 동네', '현위치', '미설정', '우리동네'];
+  const B170_IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+  let checkedUidB170 = '';
+  let checkingB170 = false;
+  let shownUidB170 = '';
+
+  function escB170(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toastB170(msg) {
+    if (typeof showToast === 'function') showToast(msg);
+    else alert(msg);
+  }
+
+  function isValidDongB170(val) {
+    const s = String(val || '').trim();
+    if (!s) return false;
+    return !B170_PLACEHOLDERS.includes(s);
+  }
+
+  function getAuthB170() {
+    let uid = '', email = '', loggedIn = false;
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        uid = String(u.uid || '');
+        email = String(u.email || '').toLowerCase().trim();
+        loggedIn = true;
+      }
+    } catch (e) {}
+    try {
+      if (!loggedIn && typeof state !== 'undefined' && state.user && state.user.loggedIn) {
+        uid = String(state.user.uid || '');
+        email = String(state.user.email || '').toLowerCase().trim();
+        loggedIn = !!(uid && !uid.startsWith('anon_'));
+      }
+    } catch (e) {}
+    const isAdmin = !!(email && B170_ADMIN_EMAILS.includes(email));
+    return { uid, email, loggedIn, isAdmin };
+  }
+
+  function isMainLobbyReadyB170() {
+    const sp = document.getElementById('screen-splash');
+    const auth = document.getElementById('screen-auth');
+    const main = document.getElementById('screen-main');
+    if (sp && !sp.hidden && sp.style.display !== 'none') return false;
+    if (auth && !auth.hidden && auth.style.display !== 'none') return false;
+    if (!main || main.hidden) return false;
+    return true;
+  }
+
+  function markDoneLocalB170(uid) {
+    if (!uid) return;
+    try { localStorage.setItem(B170_DONE_PREFIX + uid, '1'); } catch (e) {}
+  }
+
+  function isDoneLocalB170(uid) {
+    if (!uid) return true;
+    try { return localStorage.getItem(B170_DONE_PREFIX + uid) === '1'; } catch (e) { return false; }
+  }
+
+  function injectStylesB170() {
+    if (document.getElementById(B170_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B170_STYLE_ID;
+    style.textContent = [
+      '#modal-b170-home-dong {',
+      '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
+      '  width: 100%; max-width: 480px; z-index: 9975;',
+      '  background: rgba(15, 23, 42, 0.48);',
+      '  display: flex; align-items: flex-end; justify-content: center;',
+      '  box-sizing: border-box;',
+      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '}',
+      '.b170-hd-sheet {',
+      '  width: 100%; background: #FFFFFF; border-radius: 22px 22px 0 0;',
+      '  padding: 20px 18px max(22px, env(safe-area-inset-bottom)) 18px;',
+      '  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18);',
+      '  display: flex; flex-direction: column; gap: 12px;',
+      '  max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain;',
+      '  box-sizing: border-box;',
+      '}',
+      '.b170-hd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }',
+      '.b170-hd-title { font-size: 18px; font-weight: 800; color: #191F28; letter-spacing: -0.03em; }',
+      '.b170-hd-skip {',
+      '  border: 1px solid #E2E8F0; background: #FFFFFF; color: #4E5968;',
+      '  font-size: 13px; font-weight: 700; border-radius: 9px; padding: 6px 12px;',
+      '  cursor: pointer; touch-action: manipulation; white-space: nowrap;',
+      '}',
+      '.b170-hd-skip:active { background: #F2F4F6; }',
+      '.b170-hd-desc { font-size: 13.5px; color: #4E5968; line-height: 1.5; word-break: keep-all; margin: 0; }',
+      '.b170-hd-gps {',
+      '  width: 100%; height: 48px; border: none; border-radius: 12px;',
+      '  background: #1E3A8A; color: #FFFFFF; font-size: 15px; font-weight: 700;',
+      '  cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; justify-content: center; gap: 6px;',
+      '}',
+      '.b170-hd-gps:disabled { opacity: 0.65; cursor: wait; }',
+      '.b170-hd-gps:active { background: #172554; }',
+      '.b170-hd-search-row { display: flex; gap: 7px; align-items: center; }',
+      '.b170-hd-inp {',
+      '  flex: 1; min-width: 0; height: 44px; border: 1.5px solid #CBD5E1; border-radius: 11px;',
+      '  padding: 0 12px; font-size: 14.5px; font-weight: 500; color: #191F28;',
+      '  background: #F8FAFC; outline: none; box-sizing: border-box;',
+      '}',
+      '.b170-hd-inp:focus { border-color: #1D4ED8; background: #FFFFFF; }',
+      '.b170-hd-go {',
+      '  height: 44px; padding: 0 15px; border: 1px solid #1D4ED8; border-radius: 11px;',
+      '  background: #EFF6FF; color: #1D4ED8; font-size: 14px; font-weight: 700;',
+      '  cursor: pointer; white-space: nowrap; flex-shrink: 0; touch-action: manipulation;',
+      '}',
+      '.b170-hd-results { display: flex; flex-direction: column; gap: 7px; }',
+      '.b170-hd-res-item {',
+      '  width: 100%; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;',
+      '  padding: 11px 13px; text-align: left; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box;',
+      '}',
+      '.b170-hd-res-item:active { background: #EFF6FF; border-color: #93C5FD; }',
+      '.b170-hd-res-main { font-size: 14px; font-weight: 700; color: #191F28; }',
+      '.b170-hd-res-sub { font-size: 12px; color: #6B7684; margin-top: 2px; }',
+      '.b170-hd-res-pick { font-size: 12px; font-weight: 700; color: #1D4ED8; flex-shrink: 0; }',
+      '.b170-hd-note { font-size: 12px; color: #6B7684; line-height: 1.45; background: #F8FAFC; border-radius: 10px; padding: 9px 11px; margin: 0; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function closeModalB170(uid, showSkipToast) {
+    const el = document.getElementById(B170_MODAL_ID);
+    if (el) el.remove();
+    if (uid) markDoneLocalB170(uid);
+    if (showSkipToast) {
+      toastB170('마이페이지 > 내 정보 수정에서 언제든 동네를 설정할 수 있습니다.');
+    }
+  }
+
+  function applyAndSaveHomeDongB170(uid, info) {
+    const dong = String(info.dong || '').trim();
+    if (!isValidDongB170(dong)) {
+      toastB170('행정동 정보를 확인하지 못했습니다. 다른 동네명으로 검색해 주세요.');
+      return;
+    }
+    const sido = String(info.sido || '').trim();
+    const sigungu = String(info.sigungu || '').trim();
+    const lat = Number(info.lat) || null;
+    const lng = Number(info.lng) || null;
+
+    markDoneLocalB170(uid);
+    try {
+      const allProf = JSON.parse(localStorage.getItem(B170_PROFILE_KEY) || '{}');
+      allProf[uid] = Object.assign({}, allProf[uid] || {}, {
+        dong, adminDong: dong, homeDong: dong, sido, sigungu,
+        updatedAt: new Date().toISOString()
+      });
+      localStorage.setItem(B170_PROFILE_KEY, JSON.stringify(allProf));
+    } catch (e) {}
+
+    if (lat && lng) {
+      try {
+        localStorage.setItem(B170_MANUAL_LOC_KEY, JSON.stringify({ lat, lng, ts: Date.now() }));
+      } catch (e) {}
+    }
+
+    try {
+      if (typeof state !== 'undefined' && state) {
+        if (state.user) {
+          state.user.homeDong = dong;
+          state.user.dong = dong;
+          state.user.adminDong = dong;
+        }
+        state.viewportDong = dong;
+        const lbl = document.getElementById('current-dong-label');
+        if (lbl) lbl.textContent = dong;
+        if (lat && lng) {
+          state.centerLat = lat;
+          state.centerLng = lng;
+          if (state.map && typeof kakao !== 'undefined' && kakao.maps) {
+            state.map.setCenter(new kakao.maps.LatLng(lat, lng));
+          }
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore && uid) {
+        const payload = {
+          homeDong: dong,
+          dong,
+          adminDong: dong,
+          sigungu,
+          sido,
+          homeDongConfirmed: true,
+          updatedAt: new Date().toISOString()
+        };
+        if (lat && lng) {
+          payload.lat = lat;
+          payload.lng = lng;
+        }
+        firebase.firestore().collection('users').doc(uid).set(payload, { merge: true }).catch(() => {});
+      }
+    } catch (e) {}
+
+    closeModalB170(uid, false);
+    const fullLabel = [sigungu, dong].filter(Boolean).join(' ') || dong;
+    toastB170('내 동네가 [' + fullLabel + ']으로 설정되었습니다.');
+  }
+
+  function coordToDongB170(lat, lng, cb) {
+    if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services || !kakao.maps.services.Geocoder) {
+      cb(null);
+      return;
+    }
+    new kakao.maps.services.Geocoder().coord2RegionCode(lng, lat, (res, status) => {
+      if (status === kakao.maps.services.Status.OK && Array.isArray(res) && res.length) {
+        const h = res.find((r) => r.region_type === 'H') || res[0];
+        cb({
+          sido: h.region_1depth_name || '',
+          sigungu: h.region_2depth_name || '',
+          dong: h.region_3depth_name || '',
+          lat,
+          lng
+        });
+      } else {
+        cb(null);
+      }
+    });
+  }
+
+  function openHomeDongSheetB170(uid) {
+    if (document.getElementById(B170_MODAL_ID)) return;
+    injectStylesB170();
+
+    const overlay = document.createElement('div');
+    overlay.id = B170_MODAL_ID;
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML =
+      '<div class="b170-hd-sheet">' +
+      '  <div class="b170-hd-head">' +
+      '    <div class="b170-hd-title">우리 동네를 설정해 주세요</div>' +
+      '    <button type="button" class="b170-hd-skip" id="b170-hd-skip">나중에</button>' +
+      '  </div>' +
+      '  <p class="b170-hd-desc">내 동네를 한 번 지정해 두면 앱을 열 때마다 해당 지역 소음지도와 패턴으로 바로 이동합니다.</p>' +
+      '  <button type="button" class="b170-hd-gps" id="b170-hd-gps">◎ 현재 내 위치(GPS)로 자동 설정</button>' +
+      '  <div class="b170-hd-search-row">' +
+      '    <input type="text" class="b170-hd-inp" id="b170-hd-inp" placeholder="동네명·아파트 직접 검색 (예: 만수2동, 잠실동)" />' +
+      '    <button type="button" class="b170-hd-go" id="b170-hd-go">검색</button>' +
+      '  </div>' +
+      '  <div class="b170-hd-results" id="b170-hd-results"></div>' +
+      '  <p class="b170-hd-note" id="b170-hd-note" hidden></p>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    const resultsBox = overlay.querySelector('#b170-hd-results');
+    const noteBox = overlay.querySelector('#b170-hd-note');
+    const gpsBtn = overlay.querySelector('#b170-hd-gps');
+    const inp = overlay.querySelector('#b170-hd-inp');
+    const goBtn = overlay.querySelector('#b170-hd-go');
+
+    const showNote = (txt) => {
+      if (!noteBox) return;
+      noteBox.textContent = txt;
+      noteBox.hidden = !txt;
+    };
+
+    const renderCandidates = (items) => {
+      if (!items || !items.length) {
+        resultsBox.innerHTML = '';
+        showNote('검색 결과를 찾지 못했습니다. 행정동명(예: 만수2동)이나 건물명으로 다시 입력해 주세요.');
+        return;
+      }
+      resultsBox.innerHTML = items.map((it, idx) =>
+        '<button type="button" class="b170-hd-res-item" data-b170-idx="' + idx + '">' +
+        '  <div style="min-width:0; flex:1;">' +
+        '    <div class="b170-hd-res-main">' + escB170(it.title) + '</div>' +
+        (it.sub ? '    <div class="b170-hd-res-sub">' + escB170(it.sub) + '</div>' : '') +
+        '  </div>' +
+        '  <span class="b170-hd-res-pick">선택</span>' +
+        '</button>'
+      ).join('');
+      resultsBox.querySelectorAll('[data-b170-idx]').forEach((btn) => {
+        btn.onclick = () => {
+          const picked = items[Number(btn.dataset.b170Idx)];
+          if (!picked) return;
+          if (picked.dong) {
+            applyAndSaveHomeDongB170(uid, picked);
+          } else {
+            coordToDongB170(picked.lat, picked.lng, (region) => {
+              if (region && region.dong) applyAndSaveHomeDongB170(uid, region);
+              else showNote('행정동 변환에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            });
+          }
+        };
+      });
+    };
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModalB170(uid, true);
+    });
+    overlay.querySelector('#b170-hd-skip').onclick = () => closeModalB170(uid, true);
+
+    gpsBtn.onclick = () => {
+      if (!navigator.geolocation) {
+        showNote('위치 서비스를 지원하지 않는 브라우저입니다. 아래 검색창을 이용해 주세요.');
+        return;
+      }
+      gpsBtn.disabled = true;
+      gpsBtn.textContent = '현재 위치 확인 중...';
+      showNote('');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 0;
+
+          coordToDongB170(lat, lng, (region) => {
+            gpsBtn.disabled = false;
+            gpsBtn.textContent = '◎ 현재 내 위치(GPS)로 자동 설정';
+            if (!region || !isValidDongB170(region.dong)) {
+              showNote('지도 정보를 불러오는 중입니다. 잠시 후 다시 누르거나 아래 검색창을 이용해 주세요.');
+              return;
+            }
+            const label = [region.sido, region.sigungu, region.dong].filter(Boolean).join(' ');
+            if (B170_IS_DESKTOP && acc > 500) {
+              inp.value = region.dong;
+              showNote('PC 환경은 위치 오차가 있을 수 있습니다. 아래 확인된 동네가 맞다면 [선택]을 눌러 주세요.');
+              renderCandidates([{
+                title: region.dong,
+                sub: label + ' (현재 측정 위치)',
+                sido: region.sido,
+                sigungu: region.sigungu,
+                dong: region.dong,
+                lat,
+                lng
+              }]);
+              return;
+            }
+            applyAndSaveHomeDongB170(uid, region);
+          });
+        },
+        () => {
+          gpsBtn.disabled = false;
+          gpsBtn.textContent = '◎ 현재 내 위치(GPS)로 자동 설정';
+          showNote('위치 권한이 꺼져 있거나 확인되지 않았습니다. 아래 검색창으로 동네를 직접 지정해 주세요.');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    };
+
+    const runSearch = () => {
+      const q = (inp.value || '').trim();
+      if (!q) {
+        showNote('동네명이나 아파트명을 입력해 주세요.');
+        inp.focus();
+        return;
+      }
+      if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services) {
+        showNote('지도 검색 서비스를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      showNote('');
+      resultsBox.innerHTML = '';
+
+      const doKeywordFallback = () => {
+        if (!kakao.maps.services.Places) {
+          renderCandidates([]);
+          return;
+        }
+        new kakao.maps.services.Places().keywordSearch(q, (data, status) => {
+          if (status === kakao.maps.services.Status.OK && Array.isArray(data) && data.length) {
+            const list = data.slice(0, 5).map((d) => ({
+              title: d.place_name || q,
+              sub: d.road_address_name || d.address_name || '',
+              lat: Number(d.y),
+              lng: Number(d.x),
+              dong: ''
+            }));
+            renderCandidates(list);
+          } else {
+            renderCandidates([]);
+          }
+        });
+      };
+
+      if (kakao.maps.services.Geocoder) {
+        new kakao.maps.services.Geocoder().addressSearch(q, (res, status) => {
+          if (status === kakao.maps.services.Status.OK && Array.isArray(res) && res.length) {
+            const list = res.slice(0, 5).map((r) => {
+              const addr = r.address || {};
+              const dong = addr.region_3depth_h_name || addr.region_3depth_name || '';
+              return {
+                title: dong || r.address_name || q,
+                sub: r.address_name || '',
+                sido: addr.region_1depth_name || '',
+                sigungu: addr.region_2depth_name || '',
+                dong,
+                lat: Number(r.y),
+                lng: Number(r.x)
+              };
+            });
+            renderCandidates(list);
+          } else {
+            doKeywordFallback();
+          }
+        });
+      } else {
+        doKeywordFallback();
+      }
+    };
+
+    goBtn.onclick = runSearch;
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearch();
+      }
+    });
+  }
+
+  function checkAndPromptHomeDongB170() {
+    if (!isMainLobbyReadyB170()) return;
+    const auth = getAuthB170();
+    if (!auth.loggedIn || !auth.uid || auth.isAdmin) return;
+    if (isDoneLocalB170(auth.uid)) return;
+    if (shownUidB170 === auth.uid || checkedUidB170 === auth.uid || checkingB170) return;
+
+    if (typeof firebase === 'undefined' || !firebase.firestore) return;
+    checkingB170 = true;
+
+    firebase.firestore().collection('users').doc(auth.uid).get()
+      .then((snap) => {
+        checkingB170 = false;
+        checkedUidB170 = auth.uid;
+        if (isDoneLocalB170(auth.uid)) return;
+
+        const data = (snap && snap.exists && snap.data()) ? snap.data() : {};
+        if (data.homeDongConfirmed === true || isValidDongB170(data.homeDong)) {
+          markDoneLocalB170(auth.uid);
+          return;
+        }
+
+        if (!isMainLobbyReadyB170()) {
+          checkedUidB170 = '';
+          return;
+        }
+        shownUidB170 = auth.uid;
+        openHomeDongSheetB170(auth.uid);
+      })
+      .catch(() => {
+        checkingB170 = false;
+      });
+  }
+
+  function setupBackCloseB170() {
+    window.addEventListener('popstate', (e) => {
+      const el = document.getElementById(B170_MODAL_ID);
+      if (el) {
+        const auth = getAuthB170();
+        closeModalB170(auth.uid, true);
+        if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        try { history.pushState({ _b170Closed: true }, '', window.location.href); } catch (err) {}
+      }
+    }, true);
+  }
+
+  function initB170() {
+    setupBackCloseB170();
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().onAuthStateChanged((u) => {
+          if (!u) {
+            checkedUidB170 = '';
+            shownUidB170 = '';
+          } else {
+            setTimeout(checkAndPromptHomeDongB170, 750);
+          }
+        });
+      }
+    } catch (e) {}
+    setTimeout(checkAndPromptHomeDongB170, 900);
+    setInterval(checkAndPromptHomeDongB170, 2200);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB170);
+  } else {
+    initB170();
+  }
+})();
