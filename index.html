@@ -17,7 +17,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>53데시벨 (v1.0.0)</title>
-<link rel="preload" href="./app-patch-v1.0.0-b156.js?v=1.1.0-b169" as="script">
+<link rel="preload" href="./app-patch-v1.0.0-b156.js?v=1.1.0-b170" as="script">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
@@ -3844,16 +3844,9 @@ QA_ADMIN_EMAILS: ['53decibel.official@gmail.com'] // 공식 마스터 관리자 
     }
 
 async function ensureUserResidentSeq(fbUser) {
-  if (!fbUser || !fbUser.uid) return 1;
-  if (isQaAdminAccount(fbUser.uid, fbUser.email)) return 0;
+      if (!fbUser || !fbUser.uid) return 1;
+      if (isQaAdminAccount(fbUser.uid, fbUser.email)) return 0;
       const localKey = '53db_res_seq_' + fbUser.uid;
-      try {
-        const cached = parseInt(localStorage.getItem(localKey) || '0', 10);
-        if (cached > 0) {
-          state.user.residentSeq = cached;
-          return cached;
-        }
-      } catch (e) {}
 
       if (fbDb) {
         try {
@@ -3880,6 +3873,14 @@ async function ensureUserResidentSeq(fbUser) {
           console.warn('residentSeq transaction fallback:', e);
         }
       }
+
+      try {
+        const cached = parseInt(localStorage.getItem(localKey) || '0', 10);
+        if (cached > 0) {
+          state.user.residentSeq = cached;
+          return cached;
+        }
+      } catch (e) {}
 
       const fallbackSeq = Math.max(1, parseInt(localStorage.getItem('53db_local_res_seq') || '1', 10));
       try {
@@ -7091,6 +7092,6 @@ async function ensureUserResidentSeq(fbUser) {
     goScreen('screen-splash', true);
   </script>
   <script src="./social-auth.js"></script>
-<script src="./app-patch-v1.0.0-b156.js?v=1.1.0-b169"></script>
+<script src="./app-patch-v1.0.0-b156.js?v=1.1.0-b170"></script>
 </body>
 </html>
