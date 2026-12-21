@@ -365,13 +365,8 @@ function hideOriginalLocationPromptB158() {
         if (el.children.length > 0) return;
         const t = (el.textContent || '').trim();
         if (!t.includes('우리 동네를 확인해 주세요')) return;
-
         let box = el.parentElement;
         for (let i = 0; i < 8 && box && box !== document.body; i++) {
-          const closeBtn = Array.from(box.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === '나중에');
-          if (closeBtn) {
-            closeBtn.click();
-          }
           const st = window.getComputedStyle(box);
           const cls = typeof box.className === 'string' ? box.className : '';
           if (st.position === 'fixed' || cls.includes('backdrop') || cls.includes('modal') || cls.includes('sheet')) {
@@ -387,10 +382,8 @@ function hideOriginalLocationPromptB158() {
 
   function showSplashPermissionModal() {
     try { localStorage.setItem(PERM_PROMPT_KEY, 'done'); } catch (e) {}
+    // 0ms 즉시 차단 (클릭 없이 숨김 처리하여 화면 흔들림 제거)
     hideOriginalLocationPromptB158();
-    setTimeout(hideOriginalLocationPromptB158, 200);
-    setTimeout(hideOriginalLocationPromptB158, 600);
-    setTimeout(hideOriginalLocationPromptB158, 1200);
   }
 
     function loadImageWithFallback(imgEl, sources, idx) {
