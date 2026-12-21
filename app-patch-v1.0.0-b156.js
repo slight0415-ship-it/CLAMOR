@@ -111,7 +111,8 @@ const PATCH_BUILD_ID = 'b158';
         patchOnboardingUI();
         return;
       }
-      replaceOldLogos(document);
+replaceOldLogos(document);
+      hideOriginalLocationPromptB158();
       patchDisableQAMasterB137();
       patchWithdrawAndLoginUXB138();
       overrideOriginalKeywordExtractorB140();
