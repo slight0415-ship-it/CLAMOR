@@ -366,17 +366,29 @@ function hideOriginalLocationPromptB158() {
       document.querySelectorAll('h1, h2, h3, h4, p, span, div, strong').forEach((el) => {
         if (el.children.length > 0) return;
         const t = (el.textContent || '').trim();
-if (!t.includes('우리 동네를 확인해 주세요') && !t.includes('실거주 동네를 한 번 지정해 두면')) return;
-        let box = el.parentElement;
-        for (let i = 0; i < 8 && box && box !== document.body; i++) {
-          const st = window.getComputedStyle(box);
-          const cls = typeof box.className === 'string' ? box.className : '';
-          if (st.position === 'fixed' || cls.includes('backdrop') || cls.includes('modal') || cls.includes('sheet')) {
-            box.hidden = true;
-            box.style.setProperty('display', 'none', 'important');
-            return;
+        if (!t.includes('우리 동네를 확인해 주세요') && !t.includes('실거주 동네를 한 번 지정해 두면')) return;
+
+        // 1) 안쪽 카드가 아니라 가장 바깥쪽 배경막(backdrop/overlay)까지 끝까지 탐색
+        let cur = el.parentElement;
+        let outerBackdrop = null;
+        for (let i = 0; i < 10 && cur && cur !== document.body; i++) {
+          const closeBtn = Array.from(cur.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === '나중에');
+          if (closeBtn && !closeBtn.dataset.b162Closed) {
+            closeBtn.dataset.b162Closed = '1';
+            try { closeBtn.click(); } catch (e) {}
           }
-          box = box.parentElement;
+          const st = window.getComputedStyle(cur);
+          const cls = typeof cur.className === 'string' ? cur.className : '';
+          if (cls.includes('backdrop') || cls.includes('overlay') || st.position === 'fixed') {
+            outerBackdrop = cur;
+          }
+          cur = cur.parentElement;
+        }
+        // 2) 가장 바깥쪽 배경막 자체를 완전히 숨기고 터치 차단 해제
+        if (outerBackdrop) {
+          outerBackdrop.hidden = true;
+          outerBackdrop.style.setProperty('display', 'none', 'important');
+          outerBackdrop.style.setProperty('pointer-events', 'none', 'important');
         }
       });
     } catch (e) {}
