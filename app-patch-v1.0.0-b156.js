@@ -8007,9 +8007,6 @@ function setupHomeLobbyAndPartnerTermsB157() {
   let lobbyActive = true;
   let lastRenderSig = '';
   let geoAsked = false;
-let lobbyActive = true;
-  let lastRenderSig = '';
-  let geoAsked = false;
 
   // screen-main 활성화 0ms 감지 → 구 지도 화면 깜빡임 원천 차단
   const mainElForLobby = document.getElementById('screen-main');
