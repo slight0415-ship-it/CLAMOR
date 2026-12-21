@@ -7849,12 +7849,19 @@ function openAreaNoisePatternB157(initialQuery) {
       ? posts.filter((p) => `${p.adminDong || ''} ${p.dong || ''} ${p.bldgName || ''} ${p.roadAddr || ''} ${p.jibunAddr || ''} ${p.content || ''}`.includes(q))
       : posts;
 
-    // 1) 실제 카카오맵 렌더링 (사용자 위치 중앙 + 주변 소음 핀)
+// 1) 실제 카카오맵 렌더링 (첫 진입은 현재 지도/GPS 좌표 그대로, 검색 시 주소→키워드 순 조회)
     const mapBox = overlay.querySelector('#hl60-pat-map');
     if (mapBox && window.kakao && kakao.maps) {
       mapBox.innerHTML = '';
-      const defLat = (st && st.userLat) || 37.4563;
-      const defLng = (st && st.userLng) || 126.7318;
+      let defLat = (st && (st.myLat || st.centerLat)) || 37.4563;
+      let defLng = (st && (st.myLng || st.centerLng)) || 126.7318;
+      try {
+        if (st && st.map && typeof st.map.getCenter === 'function') {
+          const mc = st.map.getCenter();
+          if (mc && mc.getLat()) { defLat = mc.getLat(); defLng = mc.getLng(); }
+        }
+      } catch (e) {}
+
       const center = new kakao.maps.LatLng(defLat, defLng);
       const map = new kakao.maps.Map(mapBox, { center, level: 4 });
 
@@ -7872,15 +7879,29 @@ function openAreaNoisePatternB157(initialQuery) {
         });
       };
 
-      if (q && kakao.maps.services && kakao.maps.services.Places) {
-        const ps = new kakao.maps.services.Places();
-        ps.keywordSearch(q, (data, status) => {
-          if (status === kakao.maps.services.Status.OK && data && data[0]) {
-            placeMarkers(new kakao.maps.LatLng(Number(data[0].y), Number(data[0].x)));
-          } else {
-            placeMarkers(center);
-          }
-        });
+      // 사용자가 직접 다른 주소를 입력해 조회한 경우에만 지오코더/키워드 검색 실행
+      const isInitialDong = (q === defaultAddr);
+      if (!isInitialDong && q && kakao.maps.services) {
+        const geocoder = kakao.maps.services.Geocoder ? new kakao.maps.services.Geocoder() : null;
+        if (geocoder) {
+          geocoder.addressSearch(q, (res, status) => {
+            if (status === kakao.maps.services.Status.OK && res && res[0]) {
+              placeMarkers(new kakao.maps.LatLng(Number(res[0].y), Number(res[0].x)));
+            } else if (kakao.maps.services.Places) {
+              new kakao.maps.services.Places().keywordSearch(q, (data, st2) => {
+                if (st2 === kakao.maps.services.Status.OK && data && data[0]) {
+                  placeMarkers(new kakao.maps.LatLng(Number(data[0].y), Number(data[0].x)));
+                } else {
+                  placeMarkers(center);
+                }
+              });
+            } else {
+              placeMarkers(center);
+            }
+          });
+        } else {
+          placeMarkers(center);
+        }
       } else {
         placeMarkers(center);
       }
