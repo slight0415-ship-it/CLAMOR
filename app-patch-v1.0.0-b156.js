@@ -404,6 +404,12 @@ function hideOriginalLocationPromptB158() {
   }
 
   function finishOriginalSplash(splashRoot) {
+// 사용자 터치(건너뛰기/시작하기) 시점에 OS 기본 위치 권한 팝업 즉시 요청
+    try {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, timeout: 6000 });
+      }
+    } catch (e) {}
     if (!splashRoot || splashRoot.dataset.sp15Finishing === '1') return;
     splashRoot.dataset.sp15Finishing = '1';
 
