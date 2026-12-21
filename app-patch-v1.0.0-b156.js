@@ -246,6 +246,7 @@ const PATCH_BUILD_ID = 'b158';
     style.textContent = [
       '#screen-splash { background: #F8FAFC !important; overflow: hidden !important; position: fixed !important; inset: 0 !important; padding: 0 !important; }',
       '#screen-splash[hidden] { display: none !important; }',
+      '#screen-splash:not([hidden]) ~ .sheet-backdrop, #screen-splash:not([hidden]) ~ [id*="loc"] { display: none !important; }',
       '#splash-v115-root {',
       '  position: relative; width: 100%; height: 100%; max-width: 480px; margin: 0 auto;',
       '  display: flex; flex-direction: column; background: #F8FAFC; overflow: hidden;',
