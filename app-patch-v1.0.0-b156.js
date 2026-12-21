@@ -9201,3 +9201,614 @@ function setupRecentLoginBadgeB158() {
   setTimeout(scheduleRunB166, 200);
   setTimeout(scheduleRunB166, 800);
 })();
+
+
+/* =========================================================================
+   0-12. b168 독립 모듈: 로비 우측 상단(알림 + 전체메뉴 ☰) + 숨고형 8종 SVG 아이콘
+         - 기존 b166/b167 피드·상세·배지 로직 무변경 (원본 버튼은 숨김 후 클릭 대행)
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B168_STYLE_ID = 'b168-lobby-ux-styles';
+  const B168_NOTIF_ID = 'modal-b168-notif';
+  const B168_DRAWER_ID = 'modal-b168-drawer';
+  const B168_SEEN_KEY = '53db_notif_seen_ts_b168';
+
+  const ICONS_B168 = {
+    floor:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_fl" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/></linearGradient></defs>' +
+      '<ellipse cx="24" cy="40.5" rx="15" ry="3.2" fill="none" stroke="#93C5FD" stroke-width="2" opacity="0.85"/>' +
+      '<g transform="rotate(-10 15 21)">' +
+      '<path d="M11.2 21.5C10.5 16.5 12.2 12.5 15.8 12.5C19.2 12.5 20.5 16.2 19.8 20.8C19.4 23.2 18.2 24.5 18.1 26.8C18 29.3 16.8 31 14.8 31C12.7 31 11.4 29.2 11.5 26.7C11.5 24.7 11.4 23.2 11.2 21.5Z" fill="url(#b168g_fl)"/>' +
+      '<circle cx="11.2" cy="10.2" r="2.0" fill="#60A5FA"/><circle cx="14.5" cy="8.2" r="2.1" fill="#3B82F6"/>' +
+      '<circle cx="18.0" cy="8.5" r="2.2" fill="#2563EB"/><circle cx="20.7" cy="10.8" r="1.7" fill="#60A5FA"/></g>' +
+      '<g transform="rotate(10 33 25)">' +
+      '<path d="M28.2 25.5C27.5 20.5 29.2 16.5 32.8 16.5C36.2 16.5 37.5 20.2 36.8 24.8C36.4 27.2 35.2 28.5 35.1 30.8C35 33.3 33.8 35 31.8 35C29.7 35 28.4 33.2 28.5 30.7C28.5 28.7 28.4 27.2 28.2 25.5Z" fill="url(#b168g_fl)"/>' +
+      '<circle cx="27.3" cy="14.8" r="1.7" fill="#60A5FA"/><circle cx="30.0" cy="12.5" r="2.2" fill="#2563EB"/>' +
+      '<circle cx="33.5" cy="12.2" r="2.1" fill="#3B82F6"/><circle cx="36.8" cy="14.2" r="2.0" fill="#60A5FA"/></g></svg>',
+
+    pet:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_dg" x1="12" y1="10" x2="36" y2="40" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#FCD34D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>' +
+      '<linearGradient id="b168g_ear" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#B45309"/><stop offset="100%" stop-color="#92400E"/></linearGradient></defs>' +
+      '<path d="M13 13C7.5 14 5.5 21 7.2 27.2C8.2 30.8 12.2 30.5 14 26.8L16 18L13 13Z" fill="url(#b168g_ear)"/>' +
+      '<path d="M35 13C40.5 14 42.5 21 40.8 27.2C39.8 30.8 35.8 30.5 34 26.8L32 18L35 13Z" fill="url(#b168g_ear)"/>' +
+      '<path d="M11 23C11 14.5 16.5 9.5 24 9.5C31.5 9.5 37 14.5 37 23C37 32.5 31.8 39 24 39C16.2 39 11 32.5 11 23Z" fill="url(#b168g_dg)"/>' +
+      '<ellipse cx="24" cy="30.5" rx="9" ry="7" fill="#FEF3C7"/>' +
+      '<circle cx="18.2" cy="21.8" r="2.3" fill="#451A03"/><circle cx="29.8" cy="21.8" r="2.3" fill="#451A03"/>' +
+      '<circle cx="19" cy="21" r="0.8" fill="#FFFFFF"/><circle cx="30.6" cy="21" r="0.8" fill="#FFFFFF"/>' +
+      '<ellipse cx="24" cy="27.2" rx="3.4" ry="2.4" fill="#451A03"/>' +
+      '<path d="M24 29.6V32M21.2 32C22 33.4 23.2 33.6 24 32.2C24.8 33.6 26 33.4 26.8 32" stroke="#78350F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+
+    loud:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_mg" x1="8" y1="14" x2="32" y2="30" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#FB7185"/><stop offset="100%" stop-color="#E11D48"/></linearGradient></defs>' +
+      '<g transform="rotate(-14 23 23)">' +
+      '<rect x="11.8" y="25" width="5.2" height="12.5" rx="2.6" fill="#334155"/>' +
+      '<path d="M9.3 19L28.8 11.5V32.5L9.3 25V19Z" fill="url(#b168g_mg)"/>' +
+      '<rect x="4.8" y="18.2" width="5.5" height="7.6" rx="2.75" fill="#475569"/>' +
+      '<ellipse cx="28.8" cy="22" rx="3.2" ry="10.5" fill="#FFE4E6" stroke="#BE123C" stroke-width="1.6"/>' +
+      '<path d="M34.6 17C36.8 19 36.8 25 34.6 27" stroke="#F43F5E" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M38.6 13.5C42.2 17.2 42.2 26.8 38.6 30.5" stroke="#FB7185" stroke-width="2.6" stroke-linecap="round"/></g></svg>',
+
+    bike:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_sc" x1="10" y1="16" x2="36" y2="34" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#2DD4BF"/><stop offset="100%" stop-color="#0D9488"/></linearGradient></defs>' +
+      '<line x1="4.5" y1="29" x2="9.5" y2="29" stroke="#5EEAD4" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<line x1="6.5" y1="33.5" x2="10.2" y2="33.5" stroke="#99F6E4" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="15" cy="34.5" r="5.6" fill="#1E293B"/><circle cx="15" cy="34.5" r="2.3" fill="#E2E8F0"/>' +
+      '<circle cx="35.5" cy="34.5" r="5.6" fill="#1E293B"/><circle cx="35.5" cy="34.5" r="2.3" fill="#E2E8F0"/>' +
+      '<path d="M10.5 31C10.5 25.5 14 23 19.5 23H26.5L29 14.5H32.2L31 18.5C35.2 20 38.5 24 39.5 31H29.5C28.5 33.2 26.8 34.2 23 34.2H18.5C14.5 34.2 10.5 33.2 10.5 31Z" fill="url(#b168g_sc)"/>' +
+      '<path d="M13 22.8H22.2C23.5 22.8 24.2 21.8 23.8 20.6C23.4 19.5 22.3 19 21 19H14.5C13.1 19 12.2 20 12.2 21.2C12.2 22.1 12.5 22.8 13 22.8Z" fill="#1E293B"/>' +
+      '<rect x="27.5" y="12.5" width="7.5" height="3.2" rx="1.6" fill="#1E293B"/>' +
+      '<circle cx="34.8" cy="20.2" r="2.3" fill="#FEF08A"/>' +
+      '<path d="M21 28.5H27" stroke="#CCFBF1" stroke-width="2" stroke-linecap="round" opacity="0.85"/></svg>',
+
+    const:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_br" x1="6" y1="14" x2="42" y2="29" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#EAB308"/></linearGradient>' +
+      '<clipPath id="b168c_br"><rect x="6" y="14" width="36" height="14.5" rx="4"/></clipPath></defs>' +
+      '<rect x="11.5" y="27" width="4.4" height="13.5" rx="2" fill="#64748B"/>' +
+      '<rect x="32.1" y="27" width="4.4" height="13.5" rx="2" fill="#64748B"/>' +
+      '<rect x="9.5" y="38.2" width="8.4" height="3" rx="1.5" fill="#475569"/>' +
+      '<rect x="30.1" y="38.2" width="8.4" height="3" rx="1.5" fill="#475569"/>' +
+      '<circle cx="14.5" cy="13.2" r="3.4" fill="#F97316"/><circle cx="33.5" cy="13.2" r="3.4" fill="#F97316"/>' +
+      '<circle cx="13.6" cy="12.3" r="1.1" fill="#FEF3C7"/><circle cx="32.6" cy="12.3" r="1.1" fill="#FEF3C7"/>' +
+      '<rect x="6" y="14" width="36" height="14.5" rx="4" fill="url(#b168g_br)"/>' +
+      '<g clip-path="url(#b168c_br)">' +
+      '<polygon points="8,29 14,13 19.5,13 13.5,29" fill="#1E293B"/>' +
+      '<polygon points="19.5,29 25.5,13 31,13 25,29" fill="#1E293B"/>' +
+      '<polygon points="31,29 37,13 42.5,13 36.5,29" fill="#1E293B"/></g></svg>',
+
+    life:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_sh" x1="12" y1="8" x2="34" y2="28" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs>' +
+      '<path d="M9 12.5H15C18.5 12.5 21 14.5 22.8 17.5" stroke="#64748B" stroke-width="4.2" stroke-linecap="round"/>' +
+      '<path d="M16 25C19 18 24.5 14 29.8 17.2C35 20.4 33.8 27 28 32L16 25Z" fill="url(#b168g_sh)"/>' +
+      '<path d="M14.2 24.2L29 32.8" stroke="#0369A1" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<line x1="13.5" y1="29.5" x2="10.2" y2="35" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>' +
+      '<line x1="18.8" y1="32.5" x2="15" y2="39.2" stroke="#0EA5E9" stroke-width="3" stroke-linecap="round"/>' +
+      '<line x1="24.2" y1="35.6" x2="21.5" y2="40.5" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="8.2" cy="39" r="1.8" fill="#7DD3FC"/></svg>',
+
+    pattern:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect x="6.5" y="11" width="7.2" height="7.2" rx="2.2" fill="#E2E8F0"/>' +
+      '<rect x="6.5" y="20.4" width="7.2" height="7.2" rx="2.2" fill="#3B82F6"/>' +
+      '<rect x="6.5" y="29.8" width="7.2" height="7.2" rx="2.2" fill="#60A5FA"/>' +
+      '<rect x="15.8" y="11" width="7.2" height="7.2" rx="2.2" fill="#F59E0B"/>' +
+      '<rect x="15.8" y="20.4" width="7.2" height="7.2" rx="2.2" fill="#10B981"/>' +
+      '<rect x="15.8" y="29.8" width="7.2" height="7.2" rx="2.2" fill="#34D399"/>' +
+      '<rect x="25.1" y="11" width="7.2" height="7.2" rx="2.2" fill="#EF4444"/>' +
+      '<rect x="25.1" y="20.4" width="7.2" height="7.2" rx="2.2" fill="#F59E0B"/>' +
+      '<rect x="25.1" y="29.8" width="7.2" height="7.2" rx="2.2" fill="#10B981"/>' +
+      '<rect x="34.4" y="11" width="7.2" height="7.2" rx="2.2" fill="#E2E8F0"/>' +
+      '<rect x="34.4" y="20.4" width="7.2" height="7.2" rx="2.2" fill="#EF4444"/>' +
+      '<rect x="34.4" y="29.8" width="7.2" height="7.2" rx="2.2" fill="#3B82F6"/></svg>',
+
+    siren:
+      '<svg data-b168-svg="1" width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="b168g_sr" x1="14" y1="16" x2="34" y2="34" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#F87171"/><stop offset="100%" stop-color="#DC2626"/></linearGradient></defs>' +
+      '<line x1="24" y1="8.5" x2="24" y2="12.8" stroke="#EF4444" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<line x1="13" y1="13" x2="16.2" y2="16.2" stroke="#F87171" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<line x1="35" y1="13" x2="31.8" y2="16.2" stroke="#F87171" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<path d="M12.5 33.5L15 22C16 17.5 19.6 15 24 15C28.4 15 32 17.5 33 22L35.5 33.5H12.5Z" fill="url(#b168g_sr)"/>' +
+      '<path d="M18.2 26.5C18.6 23 20 20.2 22.3 19" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>' +
+      '<rect x="8.5" y="33" width="31" height="7" rx="3.5" fill="#1E293B"/>' +
+      '<rect x="13" y="35.2" width="22" height="1.8" rx="0.9" fill="#475569"/></svg>'
+  };
+
+  function escB168(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function injectStylesB168() {
+    if (document.getElementById(B168_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B168_STYLE_ID;
+    style.textContent = [
+      '#home-lobby-b157 .hl60-top-actions > :not(#b168-top-actions) { display: none !important; }',
+      '#b168-top-actions { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }',
+      '.b168-hdr-icon-btn {',
+      '  position: relative; width: 38px; height: 38px; border: none; border-radius: 10px;',
+      '  background: transparent; color: #191F28; cursor: pointer;',
+      '  display: inline-flex; align-items: center; justify-content: center; padding: 0;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '.b168-hdr-icon-btn:active { background: #F2F4F6; }',
+      '.b168-notif-dot {',
+      '  position: absolute; top: 8px; right: 8px; width: 7px; height: 7px;',
+      '  border-radius: 50%; background: #EF4444; border: 1.5px solid #FFFFFF;',
+      '  display: none;',
+      '}',
+      '.b168-notif-dot.show { display: block; }',
+      '#home-lobby-b157 .hl60-quick-box { padding: 18px 10px 16px 10px !important; }',
+      '#home-lobby-b157 .hl60-quick-grid { row-gap: 18px !important; }',
+      '#home-lobby-b157 .hl60-qbtn { gap: 7px !important; }',
+      '#home-lobby-b157 .hl60-qico {',
+      '  width: 48px !important; height: 48px !important;',
+      '  background: transparent !important; background-color: transparent !important;',
+      '  background-image: none !important; border: none !important;',
+      '  border-radius: 0 !important; box-shadow: none !important;',
+      '  padding: 0 !important; overflow: visible !important;',
+      '  display: flex !important; align-items: center !important; justify-content: center !important;',
+      '}',
+      '#home-lobby-b157 .hl60-qico svg { width: 42px !important; height: 42px !important; display: block !important; }',
+      '#home-lobby-b157 .hl60-qlbl { font-size: 12px !important; font-weight: 600 !important; color: #333D4B !important; }',
+      '#home-lobby-b157 .hl60-qbadge {',
+      '  position: absolute !important; top: -6px !important; left: 50% !important;',
+      '  margin-left: 5px !important; right: auto !important; z-index: 3 !important;',
+      '  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.16) !important;',
+      '}',
+      '#modal-b168-notif[hidden], #modal-b168-drawer[hidden] { display: none !important; }',
+      '#modal-b168-notif {',
+      '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
+      '  width: 100%; max-width: 480px; z-index: 9985;',
+      '  background: #FFFFFF; display: flex; flex-direction: column; box-sizing: border-box;',
+      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '}',
+      '.b168-sheet-head {',
+      '  height: 54px; flex-shrink: 0; padding: 0 16px; border-bottom: 1px solid #EEF1F4;',
+      '  display: flex; align-items: center; justify-content: space-between; background: #FFFFFF;',
+      '}',
+      '.b168-sheet-title { font-size: 17px; font-weight: 700; color: #191F28; letter-spacing: -0.02em; }',
+      '.b168-close-btn {',
+      '  width: 36px; height: 36px; border: none; border-radius: 999px; background: transparent;',
+      '  color: #4E5968; font-size: 20px; font-weight: 500; cursor: pointer;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '}',
+      '.b168-close-btn:active { background: #F2F4F6; }',
+      '.b168-notif-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #F2F4F6; padding: 14px 16px 32px; display: flex; flex-direction: column; gap: 10px; }',
+      '.b168-notif-card { background: #FFFFFF; border-radius: 14px; padding: 14px 15px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); text-align: left; border: none; width: 100%; cursor: pointer; box-sizing: border-box; }',
+      '.b168-notif-card.static { cursor: default; }',
+      '.b168-notif-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; background: #EFF6FF; color: #1D4ED8; }',
+      '.b168-notif-tag.live { background: #FEF2F2; color: #DC2626; }',
+      '.b168-notif-t { font-size: 14.5px; font-weight: 700; color: #191F28; margin-bottom: 3px; line-height: 1.38; }',
+      '.b168-notif-s { font-size: 13px; font-weight: 400; color: #6B7684; line-height: 1.48; word-break: keep-all; }',
+      '.b168-notif-time { font-size: 11.5px; color: #8B95A1; margin-top: 6px; }',
+      '#modal-b168-drawer {',
+      '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
+      '  width: 100%; max-width: 480px; z-index: 9980;',
+      '  background: rgba(15, 23, 42, 0.45); display: flex; justify-content: flex-end;',
+      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '}',
+      '.b168-drawer-panel {',
+      '  width: min(82vw, 312px); height: 100%; background: #FFFFFF;',
+      '  display: flex; flex-direction: column; box-shadow: -8px 0 28px rgba(15, 23, 42, 0.16);',
+      '  box-sizing: border-box;',
+      '}',
+      '.b168-drawer-head {',
+      '  height: 56px; flex-shrink: 0; padding: 0 14px 0 18px; border-bottom: 1px solid #F2F4F6;',
+      '  display: flex; align-items: center; justify-content: space-between;',
+      '}',
+      '.b168-drawer-brand { display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 800; color: #1D4ED8; letter-spacing: -0.03em; }',
+      '.b168-drawer-brand img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }',
+      '.b168-drawer-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 0 24px; }',
+      '.b168-drawer-user {',
+      '  margin: 0 16px 14px; padding: 13px 14px; border-radius: 13px; background: #F2F4F6;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px;',
+      '  border: none; width: calc(100% - 32px); cursor: pointer; text-align: left; box-sizing: border-box;',
+      '}',
+      '.b168-drawer-user strong { display: block; font-size: 14.5px; font-weight: 700; color: #191F28; }',
+      '.b168-drawer-user span { display: block; font-size: 12px; color: #6B7684; margin-top: 2px; }',
+      '.b168-menu-sec { padding: 8px 0 6px; border-top: 1px solid #F2F4F6; }',
+      '.b168-menu-sec:first-of-type { border-top: none; }',
+      '.b168-menu-lbl { padding: 6px 18px 4px; font-size: 11.5px; font-weight: 700; color: #8B95A1; }',
+      '.b168-menu-item {',
+      '  width: 100%; border: none; background: #FFFFFF; padding: 12px 18px;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 10px;',
+      '  font-size: 14.5px; font-weight: 500; color: #191F28; cursor: pointer; text-align: left; box-sizing: border-box;',
+      '}',
+      '.b168-menu-item:active { background: #F2F4F6; }',
+      '.b168-menu-item .chev { color: #B0B8C1; font-size: 16px; }',
+      '.b168-menu-item .pill-em { font-size: 10.5px; font-weight: 700; color: #DC2626; background: #FEF2F2; padding: 2px 6px; border-radius: 999px; margin-left: 6px; }',
+      '.b168-menu-item .pill-ai { font-size: 10.5px; font-weight: 700; color: #1D4ED8; background: #EFF6FF; padding: 2px 6px; border-radius: 999px; margin-left: 6px; }',
+      '.b168-drawer-foot { flex-shrink: 0; padding: 12px 18px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid #F2F4F6; font-size: 11.5px; color: #8B95A1; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function getLatestPostTsB168() {
+    try {
+      if (typeof state !== 'undefined' && Array.isArray(state.posts) && state.posts.length > 0) {
+        return Math.max.apply(null, state.posts.map((p) => Number(p && p.timestamp) || 0));
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  function hasUnreadNotifB168() {
+    try {
+      const seen = localStorage.getItem(B168_SEEN_KEY);
+      if (seen === null) return true;
+      return getLatestPostTsB168() > (Number(seen) || 0);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function updateNotifDotB168() {
+    const dot = document.getElementById('b168-notif-dot');
+    if (dot) dot.classList.toggle('show', hasUnreadNotifB168());
+  }
+
+  function boostModalZB168(id) {
+    const el = document.getElementById(id);
+    if (el && !el.hidden) {
+      el.style.setProperty('z-index', '9995', 'important');
+    }
+  }
+
+  function clickLobbyQuickByTextB168(re) {
+    const lobby = document.getElementById('home-lobby-b157');
+    if (!lobby) return false;
+    const btns = Array.from(lobby.querySelectorAll('.hl60-qbtn'));
+    const target = btns.find((b) => re.test((b.textContent || '').replace(/\s+/g, '')));
+    if (target) {
+      target.click();
+      return true;
+    }
+    return false;
+  }
+
+  function openMyPageFromB168() {
+    const bnavBtns = Array.from(document.querySelectorAll('#hl58-bottom-nav button'));
+    const bnavMy = bnavBtns.find((b) => /마이|내정보/.test((b.textContent || '').replace(/\s+/g, '')));
+    if (bnavMy) { bnavMy.click(); return; }
+    const origMy = document.querySelector('#home-lobby-b157 [data-b168-orig="mypage"]');
+    if (origMy) { origMy.click(); return; }
+    const fallback = document.getElementById('btn-open-qa');
+    if (fallback) {
+      fallback.click();
+      setTimeout(() => boostModalZB168('modal-qa'), 40);
+    }
+  }
+
+  function ensureNotifSheetB168() {
+    let el = document.getElementById(B168_NOTIF_ID);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = B168_NOTIF_ID;
+      el.hidden = true;
+      el.innerHTML =
+        '<div class="b168-sheet-head">' +
+        '  <div class="b168-sheet-title">알림</div>' +
+        '  <button type="button" class="b168-close-btn" id="btn-b168-notif-close" aria-label="닫기">×</button>' +
+        '</div>' +
+        '<div class="b168-notif-body" id="b168-notif-body"></div>';
+      document.body.appendChild(el);
+      el.querySelector('#btn-b168-notif-close').onclick = () => { el.hidden = true; };
+    }
+    return el;
+  }
+
+  function openNotifSheetB168() {
+    const el = ensureNotifSheetB168();
+    const body = el.querySelector('#b168-notif-body');
+    const posts = (typeof state !== 'undefined' && Array.isArray(state.posts))
+      ? state.posts.slice().sort((a, b) => (Number(b && b.timestamp) || 0) - (Number(a && a.timestamp) || 0)).slice(0, 5)
+      : [];
+
+    const cards = [];
+    if (posts.length > 0) {
+      posts.forEach((p) => {
+        if (!p || !p.id) return;
+        const dong = p.adminDong || p.dong || '우리동네';
+        const cat = p.category || '소음 제보';
+        const snippet = String(p.content || '소음 기록이 등록되었습니다.').slice(0, 52);
+        const timeStr = (typeof relTime === 'function' && p.timestamp) ? relTime(p.timestamp) : '';
+        cards.push(
+          '<button type="button" class="b168-notif-card" data-b168-post-id="' + escB168(p.id) + '">' +
+          '  <span class="b168-notif-tag live">실시간 제보</span>' +
+          '  <div class="b168-notif-t">' + escB168(dong + ' · ' + cat) + '</div>' +
+          '  <div class="b168-notif-s">' + escB168(snippet) + '</div>' +
+          (timeStr ? '  <div class="b168-notif-time">' + escB168(timeStr) + '</div>' : '') +
+          '</button>'
+        );
+      });
+    } else {
+      cards.push(
+        '<div class="b168-notif-card static">' +
+        '  <div class="b168-notif-t">도착한 활동 알림이 없습니다</div>' +
+        '  <div class="b168-notif-s">내 제보에 이웃 공감·댓글이 달리거나 새로운 소음 기록이 등록되면 이곳에 표시됩니다.</div>' +
+        '</div>'
+      );
+    }
+
+    cards.push(
+      '<div class="b168-notif-card static">' +
+      '  <span class="b168-notif-tag">공지</span>' +
+      '  <div class="b168-notif-t">53데시벨 이용 안내</div>' +
+      '  <div class="b168-notif-s">53dB 이상 반복 소음을 기록해 두시면 이웃 공감과 법적 대응 찬성이 모인 사건에 담당 변호사가 연결됩니다.</div>' +
+      '</div>'
+    );
+
+    body.innerHTML = cards.join('');
+    body.querySelectorAll('[data-b168-post-id]').forEach((btn) => {
+      btn.onclick = () => {
+        const pid = btn.dataset.b168PostId;
+        el.hidden = true;
+        if (typeof openDetailV2 === 'function') openDetailV2(pid);
+      };
+    });
+
+    try { localStorage.setItem(B168_SEEN_KEY, String(getLatestPostTsB168() || 0)); } catch (e) {}
+    updateNotifDotB168();
+    el.hidden = false;
+  }
+
+  function ensureDrawerB168() {
+    let el = document.getElementById(B168_DRAWER_ID);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = B168_DRAWER_ID;
+      el.hidden = true;
+      el.innerHTML =
+        '<div class="b168-drawer-panel">' +
+        '  <div class="b168-drawer-head">' +
+        '    <div class="b168-drawer-brand"><img src="./icon-192.png" alt="53데시벨"/><span>53데시벨</span></div>' +
+        '    <button type="button" class="b168-close-btn" id="btn-b168-drawer-close" aria-label="닫기">×</button>' +
+        '  </div>' +
+        '  <div class="b168-drawer-scroll">' +
+        '    <button type="button" class="b168-drawer-user" id="b168-dr-mypage">' +
+        '      <div><strong id="b168-dr-uname">마이페이지</strong><span>내 동네·연락처·알림 설정</span></div>' +
+        '      <span style="color:#8B95A1; font-size:18px;">›</span>' +
+        '    </button>' +
+        '    <div class="b168-menu-sec">' +
+        '      <div class="b168-menu-lbl">주요 서비스</div>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="map"><span>우리동네 소음지도</span><span class="chev">›</span></button>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="pattern"><span>우리동네 소음패턴<span class="pill-ai">AI</span></span><span class="chev">›</span></button>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="112"><span>112 문자신고<span class="pill-em">긴급</span></span><span class="chev">›</span></button>' +
+        '    </div>' +
+        '    <div class="b168-menu-sec">' +
+        '      <div class="b168-menu-lbl">변호사 · 법률 대응</div>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="partner"><span>변호사 파트너 신청</span><span class="chev">›</span></button>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="lmap"><span>변호사 전용맵 둘러보기</span><span class="chev">›</span></button>' +
+        '    </div>' +
+        '    <div class="b168-menu-sec">' +
+        '      <div class="b168-menu-lbl">안내 · 고객지원</div>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="notif"><span>알림 · 공지사항</span><span class="chev">›</span></button>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="guide"><span>53데시벨 이용 안내 다시 보기</span><span class="chev">›</span></button>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="inquiry"><span>1:1 문의하기</span><span class="chev">›</span></button>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="policy"><span>개인정보처리방침 · 위치기반 약관</span><span class="chev">›</span></button>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="b168-drawer-foot">53데시벨 v1.1.0</div>' +
+        '</div>';
+      document.body.appendChild(el);
+
+      el.addEventListener('click', (e) => { if (e.target === el) el.hidden = true; });
+      el.querySelector('#btn-b168-drawer-close').onclick = () => { el.hidden = true; };
+      el.querySelector('#b168-dr-mypage').onclick = () => { el.hidden = true; openMyPageFromB168(); };
+
+      el.querySelectorAll('[data-b168-act]').forEach((btn) => {
+        btn.onclick = () => {
+          const act = btn.dataset.b168Act;
+          el.hidden = true;
+          if (act === 'map') {
+            const tab = Array.from(document.querySelectorAll('#home-lobby-b157 .hl60-tab')).find((t) => (t.textContent || '').includes('소음지도'));
+            if (tab) tab.click();
+            else if (typeof switchTab === 'function') switchTab('map');
+          } else if (act === 'pattern') {
+            clickLobbyQuickByTextB168(/소음패턴|패턴/);
+          } else if (act === '112') {
+            if (!clickLobbyQuickByTextB168(/112|문자신고/)) {
+              const g112 = document.getElementById('btn-global-112');
+              if (g112) g112.click();
+            }
+            setTimeout(() => boostModalZB168('modal-112'), 40);
+          } else if (act === 'partner') {
+            const origP = document.querySelector('#home-lobby-b157 [data-b168-orig="partner"]');
+            if (origP) origP.click();
+            else {
+              const ejBtn = document.getElementById('btn-legal-expert-join');
+              if (ejBtn) ejBtn.click();
+            }
+            setTimeout(() => boostModalZB168('modal-expert-join'), 50);
+          } else if (act === 'lmap') {
+            const tab = Array.from(document.querySelectorAll('#home-lobby-b157 .hl60-tab')).find((t) => (t.textContent || '').trim() === '변호사');
+            if (tab) {
+              tab.click();
+              setTimeout(() => {
+                const lBtn = document.getElementById('btn-open-lawyer-cases');
+                if (lBtn) lBtn.click();
+              }, 260);
+            } else {
+              const lBtn = document.getElementById('btn-open-lawyer-cases');
+              if (lBtn) lBtn.click();
+            }
+          } else if (act === 'notif') {
+            openNotifSheetB168();
+          } else if (act === 'guide') {
+            const rp = document.getElementById('btn-replay-splash');
+            if (rp) rp.click();
+            else if (typeof goScreen === 'function') goScreen('screen-splash');
+          } else if (act === 'inquiry') {
+            const iqBtn = document.getElementById('btn-open-inquiry');
+            if (iqBtn) iqBtn.click();
+            setTimeout(() => {
+              const mq = document.getElementById('modal-inquiry');
+              if (mq && mq.hidden) mq.hidden = false;
+              boostModalZB168('modal-inquiry');
+            }, 50);
+          } else if (act === 'policy') {
+            const plBtn = document.getElementById('btn-open-policy-from-acc');
+            if (plBtn) plBtn.click();
+            setTimeout(() => {
+              const mp = document.getElementById('modal-policy');
+              if (mp && mp.hidden) mp.hidden = false;
+              boostModalZB168('modal-policy');
+            }, 50);
+          }
+        };
+      });
+    }
+    return el;
+  }
+
+  function openDrawerB168() {
+    const el = ensureDrawerB168();
+    const uNameEl = el.querySelector('#b168-dr-uname');
+    if (uNameEl) {
+      let label = '로그인 · 마이페이지';
+      try {
+        if (typeof state !== 'undefined' && state.user && state.user.loggedIn) {
+          label = state.user.nickname || state.user.email || '내 계정';
+        }
+      } catch (e) {}
+      uNameEl.textContent = label;
+    }
+    el.hidden = false;
+  }
+
+  function patchHeaderB168(lobby) {
+    const topActions = lobby.querySelector('.hl60-top-actions');
+    if (!topActions) return;
+
+    Array.from(topActions.querySelectorAll('button')).forEach((btn) => {
+      if (btn.closest('#b168-top-actions')) return;
+      const t = (btn.textContent || '').replace(/\s+/g, '');
+      if (t.includes('파트너') && btn.dataset.b168Orig !== 'partner') {
+        btn.dataset.b168Orig = 'partner';
+      } else if ((t.includes('내정보') || t.includes('마이')) && btn.dataset.b168Orig !== 'mypage') {
+        btn.dataset.b168Orig = 'mypage';
+      }
+    });
+
+    if (topActions.querySelector('#b168-top-actions')) {
+      updateNotifDotB168();
+      return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.id = 'b168-top-actions';
+    wrap.innerHTML =
+      '<button type="button" class="b168-hdr-icon-btn" id="b168-btn-notif" aria-label="알림">' +
+      '  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">' +
+      '    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>' +
+      '    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>' +
+      '  </svg>' +
+      '  <span class="b168-notif-dot" id="b168-notif-dot"></span>' +
+      '</button>' +
+      '<button type="button" class="b168-hdr-icon-btn" id="b168-btn-menu" aria-label="전체메뉴">' +
+      '  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round">' +
+      '    <line x1="4" y1="7" x2="20" y2="7"/>' +
+      '    <line x1="4" y1="12" x2="20" y2="12"/>' +
+      '    <line x1="4" y1="17" x2="20" y2="17"/>' +
+      '  </svg>' +
+      '</button>';
+    topActions.appendChild(wrap);
+
+    wrap.querySelector('#b168-btn-notif').onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openNotifSheetB168();
+    };
+    wrap.querySelector('#b168-btn-menu').onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openDrawerB168();
+    };
+    updateNotifDotB168();
+  }
+
+  function matchIconKeyB168(btn) {
+    const lbl = btn.querySelector('.hl60-qlbl');
+    const txt = ((lbl ? lbl.textContent : btn.textContent) || '').replace(/\s+/g, '');
+    if (/층간|충격/.test(txt)) return 'floor';
+    if (/반려|짖음|강아지|동물/.test(txt)) return 'pet';
+    if (/고성|음악|소란/.test(txt)) return 'loud';
+    if (/바이크|차량|오토바이/.test(txt)) return 'bike';
+    if (/공사|기계/.test(txt)) return 'const';
+    if (/생활|배관/.test(txt)) return 'life';
+    if (/소음패턴|패턴/.test(txt)) return 'pattern';
+    if (/112|문자신고|신고/.test(txt)) return 'siren';
+    return '';
+  }
+
+  function patchQuickIconsB168(lobby) {
+    const btns = lobby.querySelectorAll('.hl60-qbtn');
+    btns.forEach((btn) => {
+      const key = matchIconKeyB168(btn);
+      if (!key || !ICONS_B168[key]) return;
+      const ico = btn.querySelector('.hl60-qico');
+      if (!ico) return;
+      if (ico.dataset.b168Icon === key && ico.querySelector('svg[data-b168-svg="1"]')) return;
+      ico.style.setProperty('background', 'transparent', 'important');
+      ico.style.setProperty('background-color', 'transparent', 'important');
+      ico.style.setProperty('background-image', 'none', 'important');
+      ico.style.setProperty('border', 'none', 'important');
+      ico.style.setProperty('border-radius', '0', 'important');
+      ico.style.setProperty('box-shadow', 'none', 'important');
+      ico.innerHTML = ICONS_B168[key];
+      ico.dataset.b168Icon = key;
+    });
+  }
+
+  let busyB168 = false;
+  function applyAllB168() {
+    if (busyB168) return;
+    const lobby = document.getElementById('home-lobby-b157');
+    if (!lobby) return;
+    busyB168 = true;
+    try {
+      injectStylesB168();
+      patchHeaderB168(lobby);
+      patchQuickIconsB168(lobby);
+    } catch (err) {
+      console.warn('[53dB b168] warning:', err);
+    } finally {
+      busyB168 = false;
+    }
+  }
+
+  function initB168() {
+    injectStylesB168();
+    applyAllB168();
+
+    const obs = new MutationObserver(() => {
+      if (busyB168) return;
+      applyAllB168();
+    });
+    if (document.body) {
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+    setInterval(applyAllB168, 900);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB168);
+  } else {
+    initB168();
+  }
+})();
