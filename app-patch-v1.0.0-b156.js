@@ -10336,43 +10336,61 @@ function setupRecentLoginBadgeB158() {
 })();
 
 /* =========================================================================
-   0-13. b170 독립 모듈: 첫 로그인 '우리 동네 설정' 안전 바텀시트 복구
-         - 구버전 팝업(#modal-home-dong)의 배경막 터치 먹통 버그를 피하기 위해 신규 DOM 사용
+   0-13. b171 독립 모듈: 첫 로그인 '우리 동네 설정' 53데시벨 신 UI 바텀시트
+         - 로비 최신 디자인 언어(Pretendard · 딥블루 그라데이션 · 필 검색바 · SVG 아이콘) 통일
+         - 구버전 팝업(#modal-home-dong) 충돌 회피 및 DOM 완전 제거로 터치 먹통 원천 차단
          - Firestore users/{uid} 기준 미설정 일반 회원에게 1회만 노출 (관리자 계정 제외)
-         - GPS(오차 가드 포함) + 동네명·아파트 검색(후보 선택) + 나중에(즉시 DOM 제거)
    ========================================================================= */
 ;(function () {
   'use strict';
 
-  const B170_ADMIN_EMAILS = ['53decibel.official@gmail.com'];
-  const B170_STYLE_ID = 'b170-home-dong-styles';
-  const B170_MODAL_ID = 'modal-b170-home-dong';
-  const B170_DONE_PREFIX = '53db_home_dong_done_v2_';
-  const B170_PROFILE_KEY = '53db_myinfo_profile_v1';
-  const B170_MANUAL_LOC_KEY = '53db_manual_loc_v1';
-  const B170_PLACEHOLDERS = ['내 동네', '현위치', '미설정', '우리동네'];
-  const B170_IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const B171_ADMIN_EMAILS = ['53decibel.official@gmail.com'];
+  const B171_STYLE_ID = 'b171-home-dong-styles';
+  const B171_MODAL_ID = 'modal-b171-home-dong';
+  const B171_DONE_PREFIX = '53db_home_dong_done_v3_';
+  const B171_PROFILE_KEY = '53db_myinfo_profile_v1';
+  const B171_MANUAL_LOC_KEY = '53db_manual_loc_v1';
+  const B171_PLACEHOLDERS = ['내 동네', '현위치', '미설정', '우리동네'];
+  const B171_IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-  let checkedUidB170 = '';
-  let checkingB170 = false;
-  let shownUidB170 = '';
+  let checkedUidB171 = '';
+  let checkingB171 = false;
+  let shownUidB171 = '';
 
-  function escB170(str) {
+  const PIN_HERO_SVG_B171 =
+    '<svg width="36" height="36" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<defs><linearGradient id="b171g_pin" x1="12" y1="6" x2="36" y2="42" gradientUnits="userSpaceOnUse">' +
+    '<stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/></linearGradient></defs>' +
+    '<ellipse cx="24" cy="41.5" rx="11" ry="2.8" fill="#DBEAFE"/>' +
+    '<path d="M24 6C16.3 6 10 12.1 10 19.7C10 28.8 21.3 38.6 23.2 40.1C23.68 40.5 24.32 40.5 24.8 40.1C26.7 38.6 38 28.8 38 19.7C38 12.1 31.7 6 24 6Z" fill="url(#b171g_pin)"/>' +
+    '<circle cx="24" cy="19.5" r="5.5" fill="#FFFFFF"/>' +
+    '</svg>';
+
+  const GPS_SVG_B171 =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>' +
+    '<circle cx="12" cy="12" r="7"/></svg>';
+
+  const SEARCH_SVG_B171 =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+
+  function escB171(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function toastB170(msg) {
+  function toastB171(msg) {
     if (typeof showToast === 'function') showToast(msg);
     else alert(msg);
   }
 
-  function isValidDongB170(val) {
+  function isValidDongB171(val) {
     const s = String(val || '').trim();
     if (!s) return false;
-    return !B170_PLACEHOLDERS.includes(s);
+    return !B171_PLACEHOLDERS.includes(s);
   }
 
-  function getAuthB170() {
+  function getAuthB171() {
     let uid = '', email = '', loggedIn = false;
     try {
       if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
@@ -10389,11 +10407,11 @@ function setupRecentLoginBadgeB158() {
         loggedIn = !!(uid && !uid.startsWith('anon_'));
       }
     } catch (e) {}
-    const isAdmin = !!(email && B170_ADMIN_EMAILS.includes(email));
+    const isAdmin = !!(email && B171_ADMIN_EMAILS.includes(email));
     return { uid, email, loggedIn, isAdmin };
   }
 
-  function isMainLobbyReadyB170() {
+  function isMainLobbyReadyB171() {
     const sp = document.getElementById('screen-splash');
     const auth = document.getElementById('screen-auth');
     const main = document.getElementById('screen-main');
@@ -10403,94 +10421,116 @@ function setupRecentLoginBadgeB158() {
     return true;
   }
 
-  function markDoneLocalB170(uid) {
+  function markDoneLocalB171(uid) {
     if (!uid) return;
-    try { localStorage.setItem(B170_DONE_PREFIX + uid, '1'); } catch (e) {}
+    try { localStorage.setItem(B171_DONE_PREFIX + uid, '1'); } catch (e) {}
   }
 
-  function isDoneLocalB170(uid) {
+  function isDoneLocalB171(uid) {
     if (!uid) return true;
-    try { return localStorage.getItem(B170_DONE_PREFIX + uid) === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem(B171_DONE_PREFIX + uid) === '1'; } catch (e) { return false; }
   }
 
-  function injectStylesB170() {
-    if (document.getElementById(B170_STYLE_ID)) return;
+  function injectStylesB171() {
+    const old170 = document.getElementById('b170-home-dong-styles');
+    if (old170) old170.remove();
+    if (document.getElementById(B171_STYLE_ID)) return;
     const style = document.createElement('style');
-    style.id = B170_STYLE_ID;
+    style.id = B171_STYLE_ID;
     style.textContent = [
-      '#modal-b170-home-dong {',
+      '@keyframes b171FadeIn { from { opacity: 0; } to { opacity: 1; } }',
+      '@keyframes b171SheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }',
+      '#modal-b171-home-dong {',
       '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
       '  width: 100%; max-width: 480px; z-index: 9975;',
-      '  background: rgba(15, 23, 42, 0.48);',
-      '  display: flex; align-items: flex-end; justify-content: center;',
-      '  box-sizing: border-box;',
-      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  background: rgba(15, 23, 42, 0.44); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);',
+      '  display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box;',
+      '  animation: b171FadeIn 0.18s ease-out;',
+      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;',
       '}',
-      '.b170-hd-sheet {',
-      '  width: 100%; background: #FFFFFF; border-radius: 22px 22px 0 0;',
-      '  padding: 20px 18px max(22px, env(safe-area-inset-bottom)) 18px;',
-      '  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18);',
-      '  display: flex; flex-direction: column; gap: 12px;',
-      '  max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain;',
-      '  box-sizing: border-box;',
+      '.b171-hd-sheet {',
+      '  width: 100%; background: #FFFFFF; border-radius: 24px 24px 0 0;',
+      '  padding: 10px 20px max(22px, env(safe-area-inset-bottom)) 20px;',
+      '  box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.16);',
+      '  display: flex; flex-direction: column; gap: 14px;',
+      '  max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;',
+      '  animation: b171SheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);',
       '}',
-      '.b170-hd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }',
-      '.b170-hd-title { font-size: 18px; font-weight: 800; color: #191F28; letter-spacing: -0.03em; }',
-      '.b170-hd-skip {',
-      '  border: 1px solid #E2E8F0; background: #FFFFFF; color: #4E5968;',
-      '  font-size: 13px; font-weight: 700; border-radius: 9px; padding: 6px 12px;',
-      '  cursor: pointer; touch-action: manipulation; white-space: nowrap;',
+      '.b171-hd-handle { width: 38px; height: 4px; border-radius: 999px; background: #E5E8EB; margin: 2px auto 2px auto; flex-shrink: 0; }',
+      '.b171-hd-top { display: flex; align-items: flex-start; gap: 11px; }',
+      '.b171-hd-ico { width: 36px; height: 36px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }',
+      '.b171-hd-title { font-size: 18px; font-weight: 700; color: #191F28; letter-spacing: -0.03em; line-height: 1.3; margin: 0 0 4px 0; }',
+      '.b171-hd-desc { font-size: 13px; font-weight: 400; color: #6B7684; line-height: 1.48; word-break: keep-all; letter-spacing: -0.02em; margin: 0; }',
+      '.b171-hd-gps {',
+      '  width: 100%; height: 50px; border: none; border-radius: 14px;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);',
+      '  color: #FFFFFF; font-size: 15px; font-weight: 700; letter-spacing: -0.02em;',
+      '  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.20);',
+      '  cursor: pointer; touch-action: manipulation; transition: transform 0.12s ease;',
+      '  display: flex; align-items: center; justify-content: center; gap: 7px;',
       '}',
-      '.b170-hd-skip:active { background: #F2F4F6; }',
-      '.b170-hd-desc { font-size: 13.5px; color: #4E5968; line-height: 1.5; word-break: keep-all; margin: 0; }',
-      '.b170-hd-gps {',
-      '  width: 100%; height: 48px; border: none; border-radius: 12px;',
-      '  background: #1E3A8A; color: #FFFFFF; font-size: 15px; font-weight: 700;',
-      '  cursor: pointer; touch-action: manipulation;',
-      '  display: flex; align-items: center; justify-content: center; gap: 6px;',
+      '.b171-hd-gps:active { transform: scale(0.985); }',
+      '.b171-hd-gps:disabled { opacity: 0.65; cursor: wait; }',
+      '.b171-hd-div { display: flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 500; color: #8B95A1; margin: -2px 0; }',
+      '.b171-hd-div::before, .b171-hd-div::after { content: ""; flex: 1; height: 1px; background: #EEF1F4; }',
+      '.b171-hd-search {',
+      '  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px 0 15px;',
+      '  background: #F2F4F6; border: 1.5px solid transparent; border-radius: 999px;',
+      '  box-sizing: border-box; transition: background 0.15s ease, border-color 0.15s ease;',
       '}',
-      '.b170-hd-gps:disabled { opacity: 0.65; cursor: wait; }',
-      '.b170-hd-gps:active { background: #172554; }',
-      '.b170-hd-search-row { display: flex; gap: 7px; align-items: center; }',
-      '.b170-hd-inp {',
-      '  flex: 1; min-width: 0; height: 44px; border: 1.5px solid #CBD5E1; border-radius: 11px;',
-      '  padding: 0 12px; font-size: 14.5px; font-weight: 500; color: #191F28;',
-      '  background: #F8FAFC; outline: none; box-sizing: border-box;',
+      '.b171-hd-search:focus-within { background: #FFFFFF; border-color: #2563EB; }',
+      '.b171-hd-inp {',
+      '  flex: 1; min-width: 0; border: none !important; outline: none !important;',
+      '  background: transparent !important; box-shadow: none !important;',
+      '  font-size: 14px; font-weight: 500; color: #191F28; letter-spacing: -0.02em; padding: 0;',
       '}',
-      '.b170-hd-inp:focus { border-color: #1D4ED8; background: #FFFFFF; }',
-      '.b170-hd-go {',
-      '  height: 44px; padding: 0 15px; border: 1px solid #1D4ED8; border-radius: 11px;',
-      '  background: #EFF6FF; color: #1D4ED8; font-size: 14px; font-weight: 700;',
+      '.b171-hd-inp::placeholder { color: #8B95A1; font-weight: 400; }',
+      '.b171-hd-go {',
+      '  height: 34px; padding: 0 14px; border: none; border-radius: 999px;',
+      '  background: #EFF6FF; color: #1D4ED8; font-size: 13px; font-weight: 700;',
       '  cursor: pointer; white-space: nowrap; flex-shrink: 0; touch-action: manipulation;',
       '}',
-      '.b170-hd-results { display: flex; flex-direction: column; gap: 7px; }',
-      '.b170-hd-res-item {',
-      '  width: 100%; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;',
-      '  padding: 11px 13px; text-align: left; cursor: pointer; touch-action: manipulation;',
-      '  display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box;',
+      '.b171-hd-go:active { background: #DBEAFE; }',
+      '.b171-hd-results { display: flex; flex-direction: column; gap: 7px; }',
+      '.b171-hd-res-item {',
+      '  width: 100%; border: none; border-radius: 14px; background: #F8FAFC;',
+      '  padding: 12px 14px; text-align: left; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box;',
       '}',
-      '.b170-hd-res-item:active { background: #EFF6FF; border-color: #93C5FD; }',
-      '.b170-hd-res-main { font-size: 14px; font-weight: 700; color: #191F28; }',
-      '.b170-hd-res-sub { font-size: 12px; color: #6B7684; margin-top: 2px; }',
-      '.b170-hd-res-pick { font-size: 12px; font-weight: 700; color: #1D4ED8; flex-shrink: 0; }',
-      '.b170-hd-note { font-size: 12px; color: #6B7684; line-height: 1.45; background: #F8FAFC; border-radius: 10px; padding: 9px 11px; margin: 0; }'
+      '.b171-hd-res-item:active { background: #EFF6FF; }',
+      '.b171-hd-res-main { font-size: 14px; font-weight: 700; color: #191F28; letter-spacing: -0.02em; }',
+      '.b171-hd-res-sub { font-size: 12px; font-weight: 400; color: #6B7684; margin-top: 2px; }',
+      '.b171-hd-res-pick {',
+      '  font-size: 12px; font-weight: 700; color: #1D4ED8; background: #EFF6FF;',
+      '  padding: 4px 10px; border-radius: 999px; flex-shrink: 0;',
+      '}',
+      '.b171-hd-note {',
+      '  font-size: 12.5px; font-weight: 500; color: #4E5968; line-height: 1.48;',
+      '  background: #F2F4F6; border-radius: 12px; padding: 10px 13px; margin: 0; word-break: keep-all;',
+      '}',
+      '.b171-hd-skip-link {',
+      '  border: none; background: transparent; color: #8B95A1; font-size: 13px; font-weight: 500;',
+      '  padding: 4px 8px; margin: -2px auto 0 auto; cursor: pointer; touch-action: manipulation;',
+      '  letter-spacing: -0.02em;',
+      '}',
+      '.b171-hd-skip-link:active { color: #4E5968; }'
     ].join('\n');
     document.head.appendChild(style);
   }
 
-  function closeModalB170(uid, showSkipToast) {
-    const el = document.getElementById(B170_MODAL_ID);
+  function closeModalB171(uid, showSkipToast) {
+    const el = document.getElementById(B171_MODAL_ID);
     if (el) el.remove();
-    if (uid) markDoneLocalB170(uid);
+    if (uid) markDoneLocalB171(uid);
     if (showSkipToast) {
-      toastB170('마이페이지 > 내 정보 수정에서 언제든 동네를 설정할 수 있습니다.');
+      toastB171('마이페이지 > 내 정보 수정에서 언제든 동네를 설정할 수 있습니다.');
     }
   }
 
-  function applyAndSaveHomeDongB170(uid, info) {
+  function applyAndSaveHomeDongB171(uid, info) {
     const dong = String(info.dong || '').trim();
-    if (!isValidDongB170(dong)) {
-      toastB170('행정동 정보를 확인하지 못했습니다. 다른 동네명으로 검색해 주세요.');
+    if (!isValidDongB171(dong)) {
+      toastB171('행정동 정보를 확인하지 못했습니다. 다른 동네명으로 검색해 주세요.');
       return;
     }
     const sido = String(info.sido || '').trim();
@@ -10498,19 +10538,19 @@ function setupRecentLoginBadgeB158() {
     const lat = Number(info.lat) || null;
     const lng = Number(info.lng) || null;
 
-    markDoneLocalB170(uid);
+    markDoneLocalB171(uid);
     try {
-      const allProf = JSON.parse(localStorage.getItem(B170_PROFILE_KEY) || '{}');
+      const allProf = JSON.parse(localStorage.getItem(B171_PROFILE_KEY) || '{}');
       allProf[uid] = Object.assign({}, allProf[uid] || {}, {
         dong, adminDong: dong, homeDong: dong, sido, sigungu,
         updatedAt: new Date().toISOString()
       });
-      localStorage.setItem(B170_PROFILE_KEY, JSON.stringify(allProf));
+      localStorage.setItem(B171_PROFILE_KEY, JSON.stringify(allProf));
     } catch (e) {}
 
     if (lat && lng) {
       try {
-        localStorage.setItem(B170_MANUAL_LOC_KEY, JSON.stringify({ lat, lng, ts: Date.now() }));
+        localStorage.setItem(B171_MANUAL_LOC_KEY, JSON.stringify({ lat, lng, ts: Date.now() }));
       } catch (e) {}
     }
 
@@ -10553,12 +10593,12 @@ function setupRecentLoginBadgeB158() {
       }
     } catch (e) {}
 
-    closeModalB170(uid, false);
+    closeModalB171(uid, false);
     const fullLabel = [sigungu, dong].filter(Boolean).join(' ') || dong;
-    toastB170('내 동네가 [' + fullLabel + ']으로 설정되었습니다.');
+    toastB171('내 동네가 [' + fullLabel + ']으로 설정되었습니다.');
   }
 
-  function coordToDongB170(lat, lng, cb) {
+  function coordToDongB171(lat, lng, cb) {
     if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services || !kakao.maps.services.Geocoder) {
       cb(null);
       return;
@@ -10579,37 +10619,43 @@ function setupRecentLoginBadgeB158() {
     });
   }
 
-  function openHomeDongSheetB170(uid) {
-    if (document.getElementById(B170_MODAL_ID)) return;
-    injectStylesB170();
+  function openHomeDongSheetB171(uid) {
+    if (document.getElementById(B171_MODAL_ID)) return;
+    injectStylesB171();
 
     const overlay = document.createElement('div');
-    overlay.id = B170_MODAL_ID;
+    overlay.id = B171_MODAL_ID;
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.innerHTML =
-      '<div class="b170-hd-sheet">' +
-      '  <div class="b170-hd-head">' +
-      '    <div class="b170-hd-title">우리 동네를 설정해 주세요</div>' +
-      '    <button type="button" class="b170-hd-skip" id="b170-hd-skip">나중에</button>' +
+      '<div class="b171-hd-sheet">' +
+      '  <div class="b171-hd-handle"></div>' +
+      '  <div class="b171-hd-top">' +
+      '    <div class="b171-hd-ico">' + PIN_HERO_SVG_B171 + '</div>' +
+      '    <div style="flex:1; min-width:0;">' +
+      '      <h3 class="b171-hd-title">우리 동네를 설정해 주세요</h3>' +
+      '      <p class="b171-hd-desc">한 번 지정해 두면 앱을 열 때마다 내 동네 소음지도와 패턴으로 바로 연결됩니다.</p>' +
+      '    </div>' +
       '  </div>' +
-      '  <p class="b170-hd-desc">내 동네를 한 번 지정해 두면 앱을 열 때마다 해당 지역 소음지도와 패턴으로 바로 이동합니다.</p>' +
-      '  <button type="button" class="b170-hd-gps" id="b170-hd-gps">◎ 현재 내 위치(GPS)로 자동 설정</button>' +
-      '  <div class="b170-hd-search-row">' +
-      '    <input type="text" class="b170-hd-inp" id="b170-hd-inp" placeholder="동네명·아파트 직접 검색 (예: 만수2동, 잠실동)" />' +
-      '    <button type="button" class="b170-hd-go" id="b170-hd-go">검색</button>' +
+      '  <button type="button" class="b171-hd-gps" id="b171-hd-gps">' + GPS_SVG_B171 + '<span>현재 위치로 자동 설정</span></button>' +
+      '  <div class="b171-hd-div">또는 동네 직접 검색</div>' +
+      '  <div class="b171-hd-search">' +
+      SEARCH_SVG_B171 +
+      '    <input type="text" class="b171-hd-inp" id="b171-hd-inp" placeholder="동네명·아파트 검색 (예: 만수2동)" />' +
+      '    <button type="button" class="b171-hd-go" id="b171-hd-go">검색</button>' +
       '  </div>' +
-      '  <div class="b170-hd-results" id="b170-hd-results"></div>' +
-      '  <p class="b170-hd-note" id="b170-hd-note" hidden></p>' +
+      '  <div class="b171-hd-results" id="b171-hd-results"></div>' +
+      '  <p class="b171-hd-note" id="b171-hd-note" hidden></p>' +
+      '  <button type="button" class="b171-hd-skip-link" id="b171-hd-skip">다음에 설정할게요</button>' +
       '</div>';
 
     document.body.appendChild(overlay);
 
-    const resultsBox = overlay.querySelector('#b170-hd-results');
-    const noteBox = overlay.querySelector('#b170-hd-note');
-    const gpsBtn = overlay.querySelector('#b170-hd-gps');
-    const inp = overlay.querySelector('#b170-hd-inp');
-    const goBtn = overlay.querySelector('#b170-hd-go');
+    const resultsBox = overlay.querySelector('#b171-hd-results');
+    const noteBox = overlay.querySelector('#b171-hd-note');
+    const gpsBtn = overlay.querySelector('#b171-hd-gps');
+    const inp = overlay.querySelector('#b171-hd-inp');
+    const goBtn = overlay.querySelector('#b171-hd-go');
 
     const showNote = (txt) => {
       if (!noteBox) return;
@@ -10620,27 +10666,27 @@ function setupRecentLoginBadgeB158() {
     const renderCandidates = (items) => {
       if (!items || !items.length) {
         resultsBox.innerHTML = '';
-        showNote('검색 결과를 찾지 못했습니다. 행정동명(예: 만수2동)이나 건물명으로 다시 입력해 주세요.');
+        showNote('검색 결과가 없습니다. 행정동명(예: 만수2동)이나 아파트명으로 다시 입력해 주세요.');
         return;
       }
       resultsBox.innerHTML = items.map((it, idx) =>
-        '<button type="button" class="b170-hd-res-item" data-b170-idx="' + idx + '">' +
+        '<button type="button" class="b171-hd-res-item" data-b171-idx="' + idx + '">' +
         '  <div style="min-width:0; flex:1;">' +
-        '    <div class="b170-hd-res-main">' + escB170(it.title) + '</div>' +
-        (it.sub ? '    <div class="b170-hd-res-sub">' + escB170(it.sub) + '</div>' : '') +
+        '    <div class="b171-hd-res-main">' + escB171(it.title) + '</div>' +
+        (it.sub ? '    <div class="b171-hd-res-sub">' + escB171(it.sub) + '</div>' : '') +
         '  </div>' +
-        '  <span class="b170-hd-res-pick">선택</span>' +
+        '  <span class="b171-hd-res-pick">선택</span>' +
         '</button>'
       ).join('');
-      resultsBox.querySelectorAll('[data-b170-idx]').forEach((btn) => {
+      resultsBox.querySelectorAll('[data-b171-idx]').forEach((btn) => {
         btn.onclick = () => {
-          const picked = items[Number(btn.dataset.b170Idx)];
+          const picked = items[Number(btn.dataset.b171Idx)];
           if (!picked) return;
           if (picked.dong) {
-            applyAndSaveHomeDongB170(uid, picked);
+            applyAndSaveHomeDongB171(uid, picked);
           } else {
-            coordToDongB170(picked.lat, picked.lng, (region) => {
-              if (region && region.dong) applyAndSaveHomeDongB170(uid, region);
+            coordToDongB171(picked.lat, picked.lng, (region) => {
+              if (region && region.dong) applyAndSaveHomeDongB171(uid, region);
               else showNote('행정동 변환에 실패했습니다. 잠시 후 다시 시도해 주세요.');
             });
           }
@@ -10649,9 +10695,9 @@ function setupRecentLoginBadgeB158() {
     };
 
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) closeModalB170(uid, true);
+      if (e.target === overlay) closeModalB171(uid, true);
     });
-    overlay.querySelector('#b170-hd-skip').onclick = () => closeModalB170(uid, true);
+    overlay.querySelector('#b171-hd-skip').onclick = () => closeModalB171(uid, true);
 
     gpsBtn.onclick = () => {
       if (!navigator.geolocation) {
@@ -10659,7 +10705,7 @@ function setupRecentLoginBadgeB158() {
         return;
       }
       gpsBtn.disabled = true;
-      gpsBtn.textContent = '현재 위치 확인 중...';
+      gpsBtn.innerHTML = GPS_SVG_B171 + '<span>현재 위치 확인 중...</span>';
       showNote('');
 
       navigator.geolocation.getCurrentPosition(
@@ -10668,15 +10714,15 @@ function setupRecentLoginBadgeB158() {
           const lng = pos.coords.longitude;
           const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 0;
 
-          coordToDongB170(lat, lng, (region) => {
+          coordToDongB171(lat, lng, (region) => {
             gpsBtn.disabled = false;
-            gpsBtn.textContent = '◎ 현재 내 위치(GPS)로 자동 설정';
-            if (!region || !isValidDongB170(region.dong)) {
+            gpsBtn.innerHTML = GPS_SVG_B171 + '<span>현재 위치로 자동 설정</span>';
+            if (!region || !isValidDongB171(region.dong)) {
               showNote('지도 정보를 불러오는 중입니다. 잠시 후 다시 누르거나 아래 검색창을 이용해 주세요.');
               return;
             }
             const label = [region.sido, region.sigungu, region.dong].filter(Boolean).join(' ');
-            if (B170_IS_DESKTOP && acc > 500) {
+            if (B171_IS_DESKTOP && acc > 500) {
               inp.value = region.dong;
               showNote('PC 환경은 위치 오차가 있을 수 있습니다. 아래 확인된 동네가 맞다면 [선택]을 눌러 주세요.');
               renderCandidates([{
@@ -10690,12 +10736,12 @@ function setupRecentLoginBadgeB158() {
               }]);
               return;
             }
-            applyAndSaveHomeDongB170(uid, region);
+            applyAndSaveHomeDongB171(uid, region);
           });
         },
         () => {
           gpsBtn.disabled = false;
-          gpsBtn.textContent = '◎ 현재 내 위치(GPS)로 자동 설정';
+          gpsBtn.innerHTML = GPS_SVG_B171 + '<span>현재 위치로 자동 설정</span>';
           showNote('위치 권한이 꺼져 있거나 확인되지 않았습니다. 아래 검색창으로 동네를 직접 지정해 주세요.');
         },
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
@@ -10772,73 +10818,73 @@ function setupRecentLoginBadgeB158() {
     });
   }
 
-  function checkAndPromptHomeDongB170() {
-    if (!isMainLobbyReadyB170()) return;
-    const auth = getAuthB170();
+  function checkAndPromptHomeDongB171() {
+    if (!isMainLobbyReadyB171()) return;
+    const auth = getAuthB171();
     if (!auth.loggedIn || !auth.uid || auth.isAdmin) return;
-    if (isDoneLocalB170(auth.uid)) return;
-    if (shownUidB170 === auth.uid || checkedUidB170 === auth.uid || checkingB170) return;
+    if (isDoneLocalB171(auth.uid)) return;
+    if (shownUidB171 === auth.uid || checkedUidB171 === auth.uid || checkingB171) return;
 
     if (typeof firebase === 'undefined' || !firebase.firestore) return;
-    checkingB170 = true;
+    checkingB171 = true;
 
     firebase.firestore().collection('users').doc(auth.uid).get()
       .then((snap) => {
-        checkingB170 = false;
-        checkedUidB170 = auth.uid;
-        if (isDoneLocalB170(auth.uid)) return;
+        checkingB171 = false;
+        checkedUidB171 = auth.uid;
+        if (isDoneLocalB171(auth.uid)) return;
 
         const data = (snap && snap.exists && snap.data()) ? snap.data() : {};
-        if (data.homeDongConfirmed === true || isValidDongB170(data.homeDong)) {
-          markDoneLocalB170(auth.uid);
+        if (data.homeDongConfirmed === true || isValidDongB171(data.homeDong)) {
+          markDoneLocalB171(auth.uid);
           return;
         }
 
-        if (!isMainLobbyReadyB170()) {
-          checkedUidB170 = '';
+        if (!isMainLobbyReadyB171()) {
+          checkedUidB171 = '';
           return;
         }
-        shownUidB170 = auth.uid;
-        openHomeDongSheetB170(auth.uid);
+        shownUidB171 = auth.uid;
+        openHomeDongSheetB171(auth.uid);
       })
       .catch(() => {
-        checkingB170 = false;
+        checkingB171 = false;
       });
   }
 
-  function setupBackCloseB170() {
+  function setupBackCloseB171() {
     window.addEventListener('popstate', (e) => {
-      const el = document.getElementById(B170_MODAL_ID);
+      const el = document.getElementById(B171_MODAL_ID);
       if (el) {
-        const auth = getAuthB170();
-        closeModalB170(auth.uid, true);
+        const auth = getAuthB171();
+        closeModalB171(auth.uid, true);
         if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-        try { history.pushState({ _b170Closed: true }, '', window.location.href); } catch (err) {}
+        try { history.pushState({ _b171Closed: true }, '', window.location.href); } catch (err) {}
       }
     }, true);
   }
 
-  function initB170() {
-    setupBackCloseB170();
+  function initB171() {
+    setupBackCloseB171();
     try {
       if (typeof firebase !== 'undefined' && firebase.auth) {
         firebase.auth().onAuthStateChanged((u) => {
           if (!u) {
-            checkedUidB170 = '';
-            shownUidB170 = '';
+            checkedUidB171 = '';
+            shownUidB171 = '';
           } else {
-            setTimeout(checkAndPromptHomeDongB170, 750);
+            setTimeout(checkAndPromptHomeDongB171, 750);
           }
         });
       }
     } catch (e) {}
-    setTimeout(checkAndPromptHomeDongB170, 900);
-    setInterval(checkAndPromptHomeDongB170, 2200);
+    setTimeout(checkAndPromptHomeDongB171, 900);
+    setInterval(checkAndPromptHomeDongB171, 2200);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initB170);
+    document.addEventListener('DOMContentLoaded', initB171);
   } else {
-    initB170();
+    initB171();
   }
 })();
