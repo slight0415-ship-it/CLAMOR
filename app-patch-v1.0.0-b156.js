@@ -8238,10 +8238,14 @@ function setupHomeLobbyAndPartnerTermsB157() {
       btn.onclick = () => {
         const act = btn.dataset.qact || '';
         if (act === 'pattern') openAreaNoisePatternB157();
-        else if (act === '112') {
+} else if (act === '112') {
+          const orig112Btn = Array.from(document.querySelectorAll('button')).find((b) => (b.textContent || '').includes('112') && !b.closest('#home-lobby-b157'));
           const m112 = document.getElementById('modal-112');
-          if (m112) m112.hidden = false;
-          else goTabCleanly(['지도', '소음지도']);
+          if (orig112Btn) orig112Btn.click();
+          if (m112) {
+            m112.hidden = false;
+            m112.style.setProperty('z-index', '9999', 'important');
+          }
         } else if (act === 'lawyer' || act === 'case') {
           goTabCleanly(['변호사']);
         } else if (act.startsWith('cat:')) {
