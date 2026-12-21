@@ -8476,3 +8476,728 @@ function setupRecentLoginBadgeB158() {
     initPatch();
   }
 })();
+/* =========================================================================
+ * b166: 6+2 로비 카테고리 개편 + 전국 최신순 소음카드 피드 + 1줄 행정구역 표기
+ * ========================================================================= */
+(function initB166CategoryFeedAndRegion() {
+  if (window.__b166Initialized) return;
+  window.__b166Initialized = true;
+
+  const CAT_LIST_B166 = [
+    {
+      id: 'all',
+      label: '전체',
+      shortLabel: '전체',
+      icon: '📋',
+      bg: '#F2F4F6',
+      keywords: []
+    },
+    {
+      id: 'floor',
+      label: '층간·충격음',
+      shortLabel: '층간·충격음',
+      icon: '👣',
+      bg: '#EEF2FF',
+      keywords: ['발망치', '뛰는', '물건', '충격', '가구', '끄는', '층간']
+    },
+    {
+      id: 'pet',
+      label: '반려동물 짖음',
+      shortLabel: '반려동물 짖음',
+      icon: '🐶',
+      bg: '#FEF9C3',
+      keywords: ['반려', '동물', '짖음', '강아지', '애완']
+    },
+    {
+      id: 'voice',
+      label: '고성·음악소란',
+      shortLabel: '고성·음악소란',
+      icon: '📢',
+      bg: '#FFEDD5',
+      keywords: ['고성', '싸움', '노래', '욕설', '음악', '소란']
+    },
+    {
+      id: 'bike',
+      label: '바이크·차량',
+      shortLabel: '바이크·차량',
+      icon: '🏍️',
+      bg: '#F3F4F6',
+      keywords: ['바이크', '차량', '굉음', '오토바이', '자동차', '경적']
+    },
+    {
+      id: 'work',
+      label: '공사·기계음',
+      shortLabel: '공사·기계음',
+      icon: '🚧',
+      bg: '#FEE2E2',
+      keywords: ['공사', '기계', '진동', '기타 실외', '실외소음']
+    },
+    {
+      id: 'pipe',
+      label: '생활·배관음',
+      shortLabel: '생활·배관음',
+      icon: '🚿',
+      bg: '#E0F2FE',
+      keywords: ['화장실', '배관', '가전', '세탁', '생활']
+    }
+  ];
+
+  const SIDO_SHORT_MAP = {
+    '서울특별시': '서울', '서울시': '서울', '서울': '서울',
+    '부산광역시': '부산', '부산시': '부산', '부산': '부산',
+    '대구광역시': '대구', '대구시': '대구', '대구': '대구',
+    '인천광역시': '인천', '인천시': '인천', '인천': '인천',
+    '광주광역시': '광주', '광주시': '광주', '광주': '광주',
+    '대전광역시': '대전', '대전시': '대전', '대전': '대전',
+    '울산광역시': '울산', '울산시': '울산', '울산': '울산',
+    '세종특별자치시': '세종', '세종시': '세종', '세종': '세종',
+    '경기도': '경기', '경기': '경기',
+    '강원특별자치도': '강원', '강원도': '강원', '강원': '강원',
+    '충청북도': '충북', '충북': '충북',
+    '충청남도': '충남', '충남': '충남',
+    '전북특별자치도': '전북', '전라북도': '전북', '전북': '전북',
+    '전라남도': '전남', '전남': '전남',
+    '경상북도': '경북', '경북': '경북',
+    '경상남도': '경남', '경남': '경남',
+    '제주특별자치도': '제주', '제주도': '제주', '제주': '제주'
+  };
+
+  const REGION_CACHE_KEY = 'clamor_b166_region_cache_v1';
+  let regionCache = {};
+  try {
+    regionCache = JSON.parse(localStorage.getItem(REGION_CACHE_KEY) || '{}') || {};
+  } catch (e) {
+    regionCache = {};
+  }
+  const pendingGeoKeys = new Set();
+
+  function saveRegionCache() {
+    try {
+      const keys = Object.keys(regionCache);
+      if (keys.length > 300) {
+        keys.slice(0, keys.length - 300).forEach((k) => delete regionCache[k]);
+      }
+      localStorage.setItem(REGION_CACHE_KEY, JSON.stringify(regionCache));
+    } catch (e) {}
+  }
+
+  function escB166(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getAppStateB166() {
+    try {
+      if (typeof state !== 'undefined' && state) return state;
+    } catch (e) {}
+    return window.state || window.appState || null;
+  }
+
+  function getAllPostsB166() {
+    const st = getAppStateB166();
+    const candidates = [
+      st && st.posts,
+      st && st.reports,
+      st && st.noises,
+      st && st.items,
+      window.posts,
+      window.allPosts
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+      if (Array.isArray(candidates[i])) return candidates[i];
+    }
+    return [];
+  }
+
+  function getPostTimestampB166(p) {
+    if (!p) return 0;
+    const raw = p.createdAt || p.timestamp || p.updatedAt || p.time || p.date;
+    if (!raw) return 0;
+    if (typeof raw === 'number') return raw < 1e12 ? raw * 1000 : raw;
+    if (typeof raw === 'object') {
+      if (typeof raw.toMillis === 'function') return raw.toMillis();
+      if (typeof raw.seconds === 'number') return raw.seconds * 1000;
+    }
+    const parsed = Date.parse(raw);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  function formatRelativeTimeB166(ts) {
+    if (!ts) return '방금 전';
+    const diff = Math.max(0, Date.now() - ts);
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return '방금 전';
+    if (min < 60) return min + '분 전';
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + '시간 전';
+    const day = Math.floor(hr / 24);
+    if (day < 30) return day + '일 전';
+    const d = new Date(ts);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function shortenSidoB166(s) {
+    const t = String(s || '').trim();
+    return SIDO_SHORT_MAP[t] || t.replace(/(특별자치시|특별자치도|광역시|특별시)$/, '');
+  }
+
+  function parseRegionFromTextB166(addrText, fallbackDong) {
+    const raw = String(addrText || '').replace(/\s+/g, ' ').trim();
+    const tokens = raw ? raw.split(' ') : [];
+    let sido = '';
+    let sigungu = '';
+    let dong = String(fallbackDong || '').trim();
+
+    if (tokens.length > 0 && SIDO_SHORT_MAP[tokens[0]]) {
+      sido = SIDO_SHORT_MAP[tokens[0]];
+      const rest = tokens.slice(1);
+      const sgParts = [];
+      for (let i = 0; i < rest.length; i++) {
+        const tk = rest[i];
+        if (/(시|군|구)$/.test(tk) && sgParts.length < 2) {
+          sgParts.push(tk);
+        } else if (/(동|읍|면|가|리)$/.test(tk)) {
+          if (!dong) dong = tk;
+          break;
+        }
+      }
+      sigungu = sgParts.join(' ');
+    } else if (tokens.length >= 2) {
+      for (let i = 0; i < tokens.length; i++) {
+        const tk = tokens[i];
+        if (!sido && SIDO_SHORT_MAP[tk]) {
+          sido = SIDO_SHORT_MAP[tk];
+        } else if (!sigungu && /(시|군|구)$/.test(tk)) {
+          sigungu = tk;
+        } else if (!dong && /(동|읍|면|가|리)$/.test(tk)) {
+          dong = tk;
+        }
+      }
+    }
+    return { sido: sido, sigungu: sigungu, dong: dong };
+  }
+
+  function getRegionPartsB166(p, onResolved) {
+    const fallbackDong = (p && (p.dong || p.regionDong || p.admDong || p.bname)) || '';
+    const explicitSido = p && (p.sido || p.region1 || p.region_1depth_name);
+    const explicitGu = p && (p.sigungu || p.gu || p.region2 || p.region_2depth_name);
+    if (explicitSido || explicitGu) {
+      return {
+        sido: shortenSidoB166(explicitSido || ''),
+        sigungu: String(explicitGu || '').trim(),
+        dong: String(fallbackDong || (p && p.region3) || '').trim()
+      };
+    }
+
+    const addrCandidates = p
+      ? [p.address, p.fullAddress, p.jibunAddress, p.roadAddress, p.addr, p.locationText, p.region, p.placeName]
+      : [];
+    for (let i = 0; i < addrCandidates.length; i++) {
+      if (!addrCandidates[i]) continue;
+      const parsed = parseRegionFromTextB166(addrCandidates[i], fallbackDong);
+      if (parsed.sido || parsed.sigungu) return parsed;
+    }
+
+    // 좌표 기반 캐시 / 역지오코딩 자동 보강
+    const lat = p && Number(p.lat);
+    const lng = p && Number(p.lng);
+    if (lat && lng && !isNaN(lat) && !isNaN(lng)) {
+      const cKey = lat.toFixed(4) + ',' + lng.toFixed(4);
+      if (regionCache[cKey]) {
+        const c = regionCache[cKey];
+        return {
+          sido: c.sido || '',
+          sigungu: c.sigungu || '',
+          dong: fallbackDong || c.dong || ''
+        };
+      }
+      if (!pendingGeoKeys.has(cKey) && window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder) {
+        pendingGeoKeys.add(cKey);
+        try {
+          new kakao.maps.services.Geocoder().coord2RegionCode(lng, lat, (res, status) => {
+            pendingGeoKeys.delete(cKey);
+            if (status === kakao.maps.services.Status.OK && Array.isArray(res) && res.length > 0) {
+              const h = res.find((r) => r.region_type === 'H') || res[0];
+              regionCache[cKey] = {
+                sido: shortenSidoB166(h.region_1depth_name || ''),
+                sigungu: String(h.region_2depth_name || '').trim(),
+                dong: String(h.region_3depth_name || '').trim()
+              };
+              saveRegionCache();
+              if (typeof onResolved === 'function') onResolved();
+            }
+          });
+        } catch (e) {
+          pendingGeoKeys.delete(cKey);
+        }
+      }
+    }
+
+    return { sido: '', sigungu: '', dong: String(fallbackDong || '').trim() };
+  }
+
+  function renderRegionInlineHtmlB166(parts) {
+    const up = [parts.sido, parts.sigungu].filter(Boolean).join('·');
+    const dong = parts.dong || '';
+    if (up && dong) {
+      return '<span class="b166-reg-up">' + escB166(up) + '·</span><span class="b166-reg-dong">' + escB166(dong) + '</span>';
+    }
+    if (up) return '<span class="b166-reg-dong">' + escB166(up) + '</span>';
+    if (dong) return '<span class="b166-reg-dong">' + escB166(dong) + '</span>';
+    return '<span class="b166-reg-up">위치 정보 없음</span>';
+  }
+
+  function getPostNoiseLabelB166(p) {
+    return String((p && (p.noiseType || p.subCategory || p.typeLabel || p.categoryLabel || p.type || p.title || p.category)) || '생활소음').trim();
+  }
+
+  function getIndoorOutdoorB166(p) {
+    const rawSpace = String((p && (p.spaceType || p.placeType || p.locationType || p.envType || p.scope || p.mode || p.areaType || '')) || '').toLowerCase();
+    if (rawSpace.includes('out') || rawSpace.includes('실외') || rawSpace.includes('도로')) return '실외';
+    if (rawSpace.includes('in') || rawSpace.includes('실내') || rawSpace.includes('건물')) return '실내';
+    if (p && typeof p.isOutdoor === 'boolean') return p.isOutdoor ? '실외' : '실내';
+    if (p && typeof p.isIndoor === 'boolean') return p.isIndoor ? '실내' : '실외';
+
+    const txt = (getPostNoiseLabelB166(p) + ' ' + String((p && p.category) || '')).toLowerCase();
+    if (/(바이크|차량|굉음|공사|기계|욕설|기타 실외|실외|도로)/.test(txt)) return '실외';
+    return '실내';
+  }
+
+  function matchCategoryB166(p, catId) {
+    if (!catId || catId === 'all') return true;
+    const cat = CAT_LIST_B166.find((c) => c.id === catId);
+    if (!cat || !cat.keywords.length) return true;
+    const haystack = [
+      getPostNoiseLabelB166(p),
+      p && p.category,
+      p && p.subCategory,
+      p && p.tag,
+      p && p.title
+    ].filter(Boolean).join(' ');
+    return cat.keywords.some((kw) => haystack.includes(kw));
+  }
+
+  function getPostCountsB166(p) {
+    const heard = Array.isArray(p && p.empathies) ? p.empathies.length
+      : Array.isArray(p && p.heardUsers) ? p.heardUsers.length
+      : Number((p && (p.empathyCount || p.heardCount || p.likes || p.meTooCount)) || 0);
+    const legal = Array.isArray(p && p.legalVotes) ? p.legalVotes.length
+      : Array.isArray(p && p.agreeUsers) ? p.agreeUsers.length
+      : Number((p && (p.legalCount || p.agreeCount || p.lawsuitAgreeCount)) || 0);
+    const comments = Array.isArray(p && p.comments) ? p.comments.length
+      : Number((p && p.commentCount) || 0);
+    return { heard: heard, legal: legal, comments: comments };
+  }
+
+  function getStatusMetaB166(p) {
+    const s = String((p && p.status) || '').toLowerCase();
+    if (s.includes('resolv') || s.includes('해결') || s.includes('done')) {
+      return { text: '해결됨', cls: 'solved' };
+    }
+    if (s.includes('chron') || s.includes('만성') || s.includes('재발')) {
+      return { text: '만성·재발', cls: 'chronic' };
+    }
+    return { text: '발생 중', cls: 'active' };
+  }
+
+  function ensureStylesB166() {
+    if (document.getElementById('b166-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'b166-styles';
+    style.textContent = [
+      /* 1줄 주소 고시인성 스타일 (기존 카드 규격 유지) */
+      '.b166-addr-inline { display: inline-flex !important; align-items: baseline; flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; letter-spacing: -0.02em; }',
+      '.b166-reg-up { font-size: 12.5px; font-weight: 500; color: #6B7684; }',
+      '.b166-reg-dong { font-size: 13px; font-weight: 700; color: #191F28; }',
+      '.b166-reg-user { font-size: 12px; font-weight: 500; color: #8B95A1; margin-left: 5px; flex-shrink: 0; }',
+
+      /* 전국 최신순 카테고리 피드 오버레이 */
+      '#b166-cat-feed {',
+      '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
+      '  width: 100%; max-width: 480px; z-index: 960; background: #F2F4F6;',
+      '  display: flex; flex-direction: column; box-sizing: border-box;',
+      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  color: #191F28;',
+      '}',
+      '.b166-f-head { background: #FFFFFF; padding: 13px 16px 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #F2F4F6; flex-shrink: 0; }',
+      '.b166-f-head-l { display: flex; align-items: center; gap: 6px; min-width: 0; }',
+      '.b166-f-back { border: none; background: transparent; font-size: 24px; color: #191F28; cursor: pointer; padding: 2px 6px; line-height: 1; }',
+      '.b166-f-title { font-size: 16.5px; font-weight: 700; color: #191F28; letter-spacing: -0.03em; }',
+      '.b166-f-write { border: none; background: #1D4ED8; color: #FFFFFF; font-size: 12px; font-weight: 600; padding: 7px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; }',
+
+      '.b166-f-tabs { background: #FFFFFF; display: flex; gap: 6px; padding: 10px 14px 12px 14px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #E5E8EB; flex-shrink: 0; }',
+      '.b166-f-tabs::-webkit-scrollbar { display: none; }',
+      '.b166-f-tab { flex: 0 0 auto; border: 1px solid #E5E8EB; background: #FFFFFF; color: #4E5968; font-size: 12.5px; font-weight: 500; padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; letter-spacing: -0.02em; }',
+      '.b166-f-tab.active { background: #191F28; border-color: #191F28; color: #FFFFFF; font-weight: 600; }',
+
+      '.b166-f-meta-bar { padding: 11px 16px 2px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #6B7684; flex-shrink: 0; }',
+      '.b166-f-meta-cnt strong { color: #1D4ED8; font-weight: 700; }',
+      '.b166-f-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 16px 28px 16px; display: flex; flex-direction: column; gap: 11px; }',
+
+      '.b166-card { background: #FFFFFF; border-radius: 16px; padding: 15px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); cursor: pointer; transition: transform 0.12s ease; }',
+      '.b166-card:active { transform: scale(0.985); }',
+      '.b166-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }',
+      '.b166-card-badges { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }',
+      '.b166-io-badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; line-height: 1.3; flex-shrink: 0; }',
+      '.b166-io-badge.in { background: #EFF6FF; color: #1D4ED8; }',
+      '.b166-io-badge.out { background: #FFF7ED; color: #C2410C; }',
+      '.b166-type-txt { font-size: 14px; font-weight: 700; color: #191F28; letter-spacing: -0.02em; }',
+      '.b166-db-badge { font-size: 11px; font-weight: 700; color: #DC2626; background: #FEF2F2; padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }',
+      '.b166-st-badge { font-size: 11.5px; font-weight: 600; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }',
+      '.b166-st-badge.active { color: #DC2626; }',
+      '.b166-st-badge.solved { color: #059669; }',
+      '.b166-st-badge.chronic { color: #333D4B; }',
+      '.b166-st-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }',
+
+      '.b166-card-region { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #F2F4F6; }',
+      '.b166-card-region-l { display: inline-flex; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }',
+      '.b166-card-time { font-size: 11.5px; color: #8B95A1; flex-shrink: 0; }',
+      '.b166-card-body { font-size: 13.5px; font-weight: 400; color: #333D4B; line-height: 1.48; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }',
+      '.b166-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #6B7684; }',
+      '.b166-card-stats { display: flex; align-items: center; gap: 11px; }',
+      '.b166-card-stats b { color: #191F28; font-weight: 600; }',
+
+      '.b166-empty { background: #FFFFFF; border-radius: 16px; padding: 34px 20px; text-align: center; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); margin-top: 8px; }',
+      '.b166-empty-ico { font-size: 32px; margin-bottom: 10px; }',
+      '.b166-empty-t { font-size: 15px; font-weight: 700; color: #191F28; margin-bottom: 5px; }',
+      '.b166-empty-s { font-size: 12.5px; color: #6B7684; line-height: 1.45; margin-bottom: 16px; word-break: keep-all; }',
+      '.b166-empty-btns { display: flex; justify-content: center; gap: 8px; }',
+      '.b166-ebtn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }',
+      '.b166-ebtn.sub { background: #F2F4F6; color: #333D4B; }',
+      '.b166-ebtn.pri { background: #1D4ED8; color: #FFFFFF; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function triggerNoiseWriteB166() {
+    const feed = document.getElementById('b166-cat-feed');
+    if (feed) feed.remove();
+    const lobby = document.getElementById('home-lobby-b157');
+    if (lobby) {
+      const writeCard = Array.from(lobby.querySelectorAll('.hl60-hero-card')).find((b) => (b.textContent || '').includes('소음기록'));
+      if (writeCard) {
+        writeCard.click();
+        return;
+      }
+    }
+    const origWrite = Array.from(document.querySelectorAll('button')).find((b) => (b.textContent || '').includes('소음 올리기'));
+    if (origWrite) origWrite.click();
+  }
+
+  function openPostDetailFromFeedB166(post) {
+    const feed = document.getElementById('b166-cat-feed');
+    if (feed) feed.remove();
+
+    // 로비 오버레이 닫기
+    const lobby = document.getElementById('home-lobby-b157');
+    const bnav = document.getElementById('hl58-bottom-nav');
+    if (lobby) lobby.style.display = 'none';
+    if (bnav) bnav.style.display = 'none';
+    document.body.classList.remove('hl60-lobby-open');
+
+    const postId = post && (post.id || post.docId);
+    const fnNames = ['openDetail', 'openPostDetail', 'showDetail', 'openReportDetail', 'openNoiseDetail'];
+    for (let i = 0; i < fnNames.length; i++) {
+      try {
+        const fn = window[fnNames[i]];
+        if (typeof fn === 'function' && postId) {
+          fn(postId);
+          setTimeout(enhanceDetailCardAddressB166, 120);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 폴백: 지도로 이동 후 해당 좌표로 포커스
+    const st = getAppStateB166();
+    if (st && st.map && post && post.lat && post.lng && window.kakao && kakao.maps) {
+      try {
+        st.map.setCenter(new kakao.maps.LatLng(Number(post.lat), Number(post.lng)));
+      } catch (e) {}
+    }
+    const navMapBtn = Array.from(document.querySelectorAll('nav button, .bottom-nav button, #bottom-nav button'))
+      .find((b) => !b.closest('#hl58-bottom-nav') && (b.textContent || '').includes('지도'));
+    if (navMapBtn) navMapBtn.click();
+  }
+
+  let currentFeedCatId = 'all';
+
+  function openCategoryFeedB166(initialCatId) {
+    ensureStylesB166();
+    currentFeedCatId = initialCatId || 'all';
+    const old = document.getElementById('b166-cat-feed');
+    if (old) old.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'b166-cat-feed';
+
+    function renderFeedBody() {
+      const allPosts = getAllPostsB166().slice().sort((a, b) => getPostTimestampB166(b) - getPostTimestampB166(a));
+      const filtered = allPosts.filter((p) => matchCategoryB166(p, currentFeedCatId));
+      const activeCat = CAT_LIST_B166.find((c) => c.id === currentFeedCatId) || CAT_LIST_B166[0];
+
+      const tabsHtml = CAT_LIST_B166.map((c) => (
+        '<button type="button" class="b166-f-tab' + (c.id === currentFeedCatId ? ' active' : '') + '" data-cat="' + c.id + '">' + escB166(c.label) + '</button>'
+      )).join('');
+
+      let listHtml = '';
+      if (filtered.length === 0) {
+        listHtml = [
+          '<div class="b166-empty">',
+          '  <div class="b166-empty-ico">' + activeCat.icon + '</div>',
+          '  <div class="b166-empty-t">' + escB166(activeCat.label) + ' 제보가 아직 없습니다</div>',
+          '  <div class="b166-empty-s">전국에서 새로운 제보가 등록되면 최신순으로 이곳에 바로 표시됩니다.<br>첫 소음 기록을 남겨 이웃과 공감을 모아보세요.</div>',
+          '  <div class="b166-empty-btns">',
+          (currentFeedCatId !== 'all' ? '    <button type="button" class="b166-ebtn sub" id="b166-show-all">전체 소음 보기</button>' : ''),
+          '    <button type="button" class="b166-ebtn pri" id="b166-first-write">+ 소음 제보하기</button>',
+          '  </div>',
+          '</div>'
+        ].join('');
+      } else {
+        listHtml = filtered.map((p, idx) => {
+          const io = getIndoorOutdoorB166(p);
+          const ioCls = io === '실외' ? 'out' : 'in';
+          const typeTxt = getPostNoiseLabelB166(p);
+          const dbVal = p.db || p.decibel || p.intensity || '';
+          const dbStr = dbVal ? (String(dbVal).includes('dB') ? String(dbVal) : dbVal + 'dB') : '';
+          const stMeta = getStatusMetaB166(p);
+          const regParts = getRegionPartsB166(p, () => {
+            if (document.getElementById('b166-cat-feed')) renderFeedBody();
+          });
+          const regHtml = renderRegionInlineHtmlB166(regParts);
+          const author = p.authorName || p.nickname || p.userName || (p.residentNo ? '주민' + p.residentNo : '이웃 주민');
+          const cleanAuthor = String(author).replace(/^.*?동\s+/, '').trim() || '주민';
+          const bodyTxt = p.content || p.memo || p.description || p.text || p.message || '소음 제보 상세 내용을 확인해 주세요.';
+          const counts = getPostCountsB166(p);
+          const relTime = formatRelativeTimeB166(getPostTimestampB166(p));
+
+          return [
+            '<div class="b166-card" data-pidx="' + idx + '">',
+            '  <div class="b166-card-top">',
+            '    <div class="b166-card-badges">',
+            '      <span class="b166-io-badge ' + ioCls + '">' + io + '</span>',
+            '      <span class="b166-type-txt">' + escB166(typeTxt) + '</span>',
+            (dbStr ? '      <span class="b166-db-badge">' + escB166(dbStr) + '</span>' : ''),
+            '    </div>',
+            '    <span class="b166-st-badge ' + stMeta.cls + '"><span class="b166-st-dot"></span>' + stMeta.text + '</span>',
+            '  </div>',
+            '  <div class="b166-card-region">',
+            '    <div class="b166-card-region-l">' + regHtml + '<span class="b166-reg-user">' + escB166(cleanAuthor) + '</span></div>',
+            '    <span class="b166-card-time">' + escB166(relTime) + '</span>',
+            '  </div>',
+            '  <div class="b166-card-body">' + escB166(bodyTxt) + '</div>',
+            '  <div class="b166-card-foot">',
+            '    <div class="b166-card-stats">',
+            '      <span>공감 <b>' + counts.heard + '</b></span>',
+            '      <span>법적대응 <b>' + counts.legal + '</b></span>',
+            '      <span>댓글 <b>' + counts.comments + '</b></span>',
+            '    </div>',
+            '    <span style="color:#1D4ED8;font-weight:600;">현장 보기 ›</span>',
+            '  </div>',
+            '</div>'
+          ].join('');
+        }).join('');
+      }
+
+      overlay.innerHTML = [
+        '<div class="b166-f-head">',
+        '  <div class="b166-f-head-l">',
+        '    <button type="button" class="b166-f-back" id="b166-f-close">‹</button>',
+        '    <div class="b166-f-title">전국 소음 제보</div>',
+        '  </div>',
+        '  <button type="button" class="b166-f-write" id="b166-f-write-btn">+ 소음 기록</button>',
+        '</div>',
+        '<div class="b166-f-tabs">' + tabsHtml + '</div>',
+        '<div class="b166-f-meta-bar">',
+        '  <span class="b166-f-meta-cnt">' + escB166(activeCat.label) + ' <strong>' + filtered.length + '건</strong></span>',
+        '  <span>최신순 · 전국</span>',
+        '</div>',
+        '<div class="b166-f-list">' + listHtml + '</div>'
+      ].join('');
+
+      const closeBtn = overlay.querySelector('#b166-f-close');
+      if (closeBtn) closeBtn.onclick = () => overlay.remove();
+
+      const writeBtn = overlay.querySelector('#b166-f-write-btn');
+      if (writeBtn) writeBtn.onclick = triggerNoiseWriteB166;
+
+      const firstWrite = overlay.querySelector('#b166-first-write');
+      if (firstWrite) firstWrite.onclick = triggerNoiseWriteB166;
+
+      const showAll = overlay.querySelector('#b166-show-all');
+      if (showAll) {
+        showAll.onclick = () => {
+          currentFeedCatId = 'all';
+          renderFeedBody();
+        };
+      }
+
+      overlay.querySelectorAll('.b166-f-tab').forEach((tab) => {
+        tab.onclick = () => {
+          currentFeedCatId = tab.dataset.cat || 'all';
+          renderFeedBody();
+        };
+      });
+
+      overlay.querySelectorAll('.b166-card').forEach((card) => {
+        card.onclick = () => {
+          const idx = Number(card.dataset.pidx);
+          if (!isNaN(idx) && filtered[idx]) {
+            openPostDetailFromFeedB166(filtered[idx]);
+          }
+        };
+      });
+
+      const activeTabEl = overlay.querySelector('.b166-f-tab.active');
+      if (activeTabEl && typeof activeTabEl.scrollIntoView === 'function') {
+        try { activeTabEl.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+      }
+    }
+
+    renderFeedBody();
+    document.body.appendChild(overlay);
+  }
+
+  /* 1) 로비 4x2 퀵메뉴를 6+2 구조로 자동 개편 (기존 소음패턴·112 버튼 노드 그대로 보존) */
+  function enhanceLobbyQuickMenuB166() {
+    ensureStylesB166();
+    const lobby = document.getElementById('home-lobby-b157');
+    if (!lobby) return;
+
+    const grid = lobby.querySelector('.hl60-quick-grid');
+    if (grid && grid.dataset.b166GridReady !== '1') {
+      const patternBtn = grid.querySelector('[data-qact="pattern"]');
+      const emergencyBtn = grid.querySelector('[data-qact="112"]');
+      if (patternBtn && emergencyBtn) {
+        const frag = document.createDocumentFragment();
+        const sixCats = CAT_LIST_B166.slice(1); // all 제외 6개
+
+        sixCats.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hl60-qbtn';
+          btn.dataset.qact = 'b166cat:' + c.id;
+          btn.innerHTML =
+            '<div class="hl60-qico" style="background:' + c.bg + ';">' + c.icon + '</div>' +
+            '<span class="hl60-qlbl">' + escB166(c.shortLabel) + '</span>';
+          btn.onclick = () => openCategoryFeedB166(c.id);
+          frag.appendChild(btn);
+        });
+
+        frag.appendChild(patternBtn);
+        frag.appendChild(emergencyBtn);
+
+        grid.innerHTML = '';
+        grid.appendChild(frag);
+        grid.dataset.b166GridReady = '1';
+      }
+    }
+
+    // 로비 '실시간 최신 소음기록 > 전체보기'도 전국 최신순 피드로 연결
+    const liveMoreBtn = Array.from(lobby.querySelectorAll('.hl60-sec-head')).find((h) => (h.textContent || '').includes('실시간 최신 소음기록'));
+    if (liveMoreBtn) {
+      const more = liveMoreBtn.querySelector('.hl60-more');
+      if (more && more.dataset.b166MoreBound !== '1') {
+        more.dataset.b166MoreBound = '1';
+        more.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openCategoryFeedB166('all');
+        };
+      }
+    }
+  }
+
+  /* 2) 기존 소음 상세 카드의 '만수2동 주민42' 1줄 영역에 시·도/시·군·구/동 자동 표기 */
+  function findActiveDetailPostB166() {
+    const st = getAppStateB166();
+    const posts = getAllPostsB166();
+    if (st) {
+      if (st.currentPost && typeof st.currentPost === 'object') return st.currentPost;
+      if (st.selectedPost && typeof st.selectedPost === 'object') return st.selectedPost;
+      const curId = st.currentPostId || st.selectedPostId || st.detailPostId;
+      if (curId && posts.length) {
+        const hit = posts.find((p) => String(p.id || p.docId) === String(curId));
+        if (hit) return hit;
+      }
+    }
+    // DOM 본문 텍스트로 현재 열린 게시글 역추적
+    const detailRoot = document.getElementById('screen-detail') || document.body;
+    const detailTxt = (detailRoot.textContent || '').replace(/\s+/g, ' ');
+    if (posts.length && detailTxt) {
+      for (let i = 0; i < posts.length; i++) {
+        const body = String(posts[i].content || posts[i].memo || posts[i].description || '').trim();
+        if (body.length >= 6 && detailTxt.includes(body.slice(0, 14))) {
+          return posts[i];
+        }
+      }
+    }
+    return null;
+  }
+
+  function enhanceDetailCardAddressB166() {
+    ensureStylesB166();
+    const detailRoot = document.getElementById('screen-detail');
+    if (!detailRoot || detailRoot.hidden) return;
+
+    const badges = Array.from(detailRoot.querySelectorAll('span, div, strong')).filter(
+      (el) => el.children.length === 0 && (el.textContent || '').trim() === '최초 제보'
+    );
+    if (!badges.length) return;
+
+    const activePost = findActiveDetailPostB166();
+
+    badges.forEach((badge) => {
+      const target = badge.nextElementSibling;
+      if (!target) return;
+
+      const origText = target.dataset.b166OrigText || (target.textContent || '').trim();
+      if (!target.dataset.b166OrigText) target.dataset.b166OrigText = origText;
+
+      // "만수2동 주민42" 형태에서 동 이름과 주민 닉네임 분리
+      const m = origText.match(/^([^\s]+(?:동|읍|면|가|리))\s+(.+)$/);
+      const parsedDong = m ? m[1] : '';
+      const userPart = m ? m[2] : origText;
+
+      const postObj = activePost || { dong: parsedDong };
+      const parts = getRegionPartsB166(postObj, () => enhanceDetailCardAddressB166());
+      if (!parts.dong && parsedDong) parts.dong = parsedDong;
+
+      // 시/구가 아직 없으면 기존 텍스트 그대로 유지하되 스타일만 정돈
+      const renderKey = [parts.sido, parts.sigungu, parts.dong, userPart].join('|');
+      if (target.dataset.b166RenderKey === renderKey) return;
+      target.dataset.b166RenderKey = renderKey;
+
+      target.classList.add('b166-addr-inline');
+      if (badge.parentElement) {
+        badge.parentElement.style.minWidth = '0';
+      }
+
+      if (parts.sido || parts.sigungu || parts.dong) {
+        target.innerHTML =
+          renderRegionInlineHtmlB166(parts) +
+          (m ? '<span class="b166-reg-user">' + escB166(userPart) + '</span>' : '');
+      }
+    });
+  }
+
+  // DOM 변화 감지 (로비 재렌더링 및 상세 화면 전환 즉시 반영)
+  let rafPending = false;
+  function scheduleRunB166() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      enhanceLobbyQuickMenuB166();
+      enhanceDetailCardAddressB166();
+    });
+  }
+
+  const obsB166 = new MutationObserver(scheduleRunB166);
+  obsB166.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  setTimeout(scheduleRunB166, 200);
+  setTimeout(scheduleRunB166, 800);
+})();
