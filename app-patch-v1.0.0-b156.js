@@ -9204,16 +9204,57 @@ function setupRecentLoginBadgeB158() {
 
 
 /* =========================================================================
-   0-12. b168 독립 모듈: 로비 우측 상단(알림 + 전체메뉴 ☰) + 숨고형 8종 SVG 아이콘
-         - 기존 b166/b167 피드·상세·배지 로직 무변경 (원본 버튼은 숨김 후 클릭 대행)
+   0-12. b169 통합 안정화 모듈 (b168 전체 대체)
+         - 로비 우측 상단(알림 🔔 + 전체메뉴 ☰)
+         - 로비 상단 2단 핵심 카드(소음지도·소음기록) + 4x2 퀵메뉴 8종 숨고형 SVG 아이콘
+         - 관리자 계정(53decibel.official@gmail.com) 주민 카운트 분리 및 전용 배지/센터 연결
+         - 로비 최신 소음카드 timestamp 정렬·빈 회색 지도 깨짐 방지·상세 바로 이동
+         - 마이페이지 '내가 기록한 소음 제보' 복구 + 연락처 동의 Firestore 동기화
+         - 우리동네 소음패턴 요일(timestamp)·주소 매칭 보정 + 뒤로가기 가드 연동
    ========================================================================= */
 ;(function () {
   'use strict';
 
-  const B168_STYLE_ID = 'b168-lobby-ux-styles';
-  const B168_NOTIF_ID = 'modal-b168-notif';
-  const B168_DRAWER_ID = 'modal-b168-drawer';
-  const B168_SEEN_KEY = '53db_notif_seen_ts_b168';
+  const B169_ADMIN_EMAILS = ['53decibel.official@gmail.com'];
+  const B169_STYLE_ID = 'b169-lobby-ux-styles';
+  const B169_NOTIF_ID = 'modal-b168-notif';
+  const B169_DRAWER_ID = 'modal-b168-drawer';
+  const B169_MYPOSTS_ID = 'mp169-subpage-myposts';
+  const B169_PATTERN_ID = 'modal-area-pattern-b169';
+  const B169_SEEN_KEY = '53db_notif_seen_ts_b168';
+  const B169_CONSENT_KEY = '53db_lawyer_consents_v1';
+
+  const HERO_ICONS_B169 = {
+    map:
+      '<svg data-b169-hero="1" width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+      '<linearGradient id="b169g_mp" x1="6" y1="14" x2="42" y2="40" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>' +
+      '<linearGradient id="b169g_pn" x1="24" y1="5" x2="24" y2="29" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#FB7185"/><stop offset="100%" stop-color="#E11D48"/></linearGradient>' +
+      '</defs>' +
+      '<path d="M6 17.5L17.5 13.5V37.5L6 41.5V17.5Z" fill="#93C5FD"/>' +
+      '<path d="M17.5 13.5L30.5 18V42L17.5 37.5V13.5Z" fill="url(#b169g_mp)"/>' +
+      '<path d="M30.5 18L42 14V38L30.5 42V18Z" fill="#BFDBFE"/>' +
+      '<path d="M24 5.5C18.5 5.5 14 9.9 14 15.3C14 21.8 22.1 29.2 23.4 30.3C23.75 30.6 24.25 30.6 24.6 30.3C25.9 29.2 34 21.8 34 15.3C34 9.9 29.5 5.5 24 5.5Z" fill="url(#b169g_pn)" stroke="#FFFFFF" stroke-width="2"/>' +
+      '<circle cx="24" cy="15.2" r="4.2" fill="#FFFFFF"/>' +
+      '</svg>',
+
+    record:
+      '<svg data-b169-hero="1" width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+      '<linearGradient id="b169g_pc" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0%" stop-color="#FBBF24"/><stop offset="100%" stop-color="#EA580C"/></linearGradient>' +
+      '</defs>' +
+      '<path d="M9 39.5H39" stroke="#FED7AA" stroke-width="3" stroke-linecap="round"/>' +
+      '<g transform="rotate(42 24 23)">' +
+      '<rect x="19" y="7" width="10" height="6.5" rx="2.5" fill="#FB7185"/>' +
+      '<rect x="19" y="12.2" width="10" height="3.2" fill="#CBD5E1"/>' +
+      '<rect x="19" y="15.2" width="10" height="17" fill="url(#b169g_pc)"/>' +
+      '<path d="M19 32.2H29L25.4 39.8C24.8 41 23.2 41 22.6 39.8L19 32.2Z" fill="#FDE68A"/>' +
+      '<path d="M22.2 38.2H25.8L24.7 40.3C24.4 40.9 23.6 40.9 23.3 40.3L22.2 38.2Z" fill="#1E293B"/>' +
+      '</g></svg>'
+  };
 
   const ICONS_B168 = {
     floor:
@@ -9328,14 +9369,57 @@ function setupRecentLoginBadgeB158() {
       '<rect x="13" y="35.2" width="22" height="1.8" rx="0.9" fill="#475569"/></svg>'
   };
 
-  function escB168(str) {
+  function escB169(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function injectStylesB168() {
-    if (document.getElementById(B168_STYLE_ID)) return;
+  function getAuthUserB169() {
+    let uid = '', email = '', loggedIn = false;
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const u = firebase.auth().currentUser;
+        uid = String(u.uid || '');
+        email = String(u.email || '').toLowerCase().trim();
+        loggedIn = true;
+      }
+    } catch (e) {}
+    try {
+      if (!loggedIn && typeof state !== 'undefined' && state.user && state.user.loggedIn) {
+        uid = String(state.user.uid || '');
+        email = String(state.user.email || '').toLowerCase().trim();
+        loggedIn = true;
+      }
+    } catch (e) {}
+    const isAdmin = !!(email && B169_ADMIN_EMAILS.includes(email));
+    return { uid, email, loggedIn, isAdmin };
+  }
+
+  function getSortedPostsB169() {
+    try {
+      if (typeof state !== 'undefined' && Array.isArray(state.posts)) {
+        return state.posts.slice().sort((a, b) => {
+          const ta = Number((a && (a.timestamp || a.createdAt)) || 0);
+          const tb = Number((b && (b.timestamp || b.createdAt)) || 0);
+          return tb - ta;
+        });
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function getPostDbLabelB169(p) {
+    const lv = Number(p && p.whoLevel) || 2;
+    if (lv >= 3) return '102dB';
+    if (lv === 1) return '58dB';
+    return '82dB';
+  }
+
+  function injectStylesB169() {
+    const old168 = document.getElementById('b168-lobby-ux-styles');
+    if (old168) old168.remove();
+    if (document.getElementById(B169_STYLE_ID)) return;
     const style = document.createElement('style');
-    style.id = B168_STYLE_ID;
+    style.id = B169_STYLE_ID;
     style.textContent = [
       '#home-lobby-b157 .hl60-top-actions > :not(#b168-top-actions) { display: none !important; }',
       '#b168-top-actions { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }',
@@ -9348,10 +9432,18 @@ function setupRecentLoginBadgeB158() {
       '.b168-hdr-icon-btn:active { background: #F2F4F6; }',
       '.b168-notif-dot {',
       '  position: absolute; top: 8px; right: 8px; width: 7px; height: 7px;',
-      '  border-radius: 50%; background: #EF4444; border: 1.5px solid #FFFFFF;',
-      '  display: none;',
+      '  border-radius: 50%; background: #EF4444; border: 1.5px solid #FFFFFF; display: none;',
       '}',
       '.b168-notif-dot.show { display: block; }',
+      '#home-lobby-b157 .hl60-hero-ico {',
+      '  width: 40px !important; height: 40px !important;',
+      '  background: transparent !important; background-color: transparent !important;',
+      '  background-image: none !important; border: none !important;',
+      '  border-radius: 0 !important; box-shadow: none !important;',
+      '  padding: 0 !important; overflow: visible !important;',
+      '  display: flex !important; align-items: center !important; justify-content: center !important;',
+      '}',
+      '#home-lobby-b157 .hl60-hero-ico svg { width: 38px !important; height: 38px !important; display: block !important; }',
       '#home-lobby-b157 .hl60-quick-box { padding: 18px 10px 16px 10px !important; }',
       '#home-lobby-b157 .hl60-quick-grid { row-gap: 18px !important; }',
       '#home-lobby-b157 .hl60-qbtn { gap: 7px !important; }',
@@ -9370,7 +9462,15 @@ function setupRecentLoginBadgeB158() {
       '  margin-left: 5px !important; right: auto !important; z-index: 3 !important;',
       '  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.16) !important;',
       '}',
-      '#modal-b168-notif[hidden], #modal-b168-drawer[hidden] { display: none !important; }',
+      '#home-lobby-b157 #hl60-latest-map, #home-lobby-b157 #hl60-solved-map { display: none !important; }',
+      '.b169-live-badges { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; flex-wrap: wrap; }',
+      '.b169-pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }',
+      '.b169-pill.in { background: #EFF6FF; color: #1D4ED8; }',
+      '.b169-pill.out { background: #FFF7ED; color: #C2410C; }',
+      '.b169-pill.db { background: #FEF2F2; color: #DC2626; }',
+      '.b169-pill.ok { background: #ECFDF5; color: #047857; }',
+      '.mp132-role-chip.admin { background: #1E3A8A !important; color: #FFFFFF !important; }',
+      '#modal-b168-notif[hidden], #modal-b168-drawer[hidden], #modal-area-pattern-b169[hidden] { display: none !important; }',
       '#modal-b168-notif {',
       '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
       '  width: 100%; max-width: 480px; z-index: 9985;',
@@ -9438,50 +9538,34 @@ function setupRecentLoginBadgeB158() {
     document.head.appendChild(style);
   }
 
-  function getLatestPostTsB168() {
-    try {
-      if (typeof state !== 'undefined' && Array.isArray(state.posts) && state.posts.length > 0) {
-        return Math.max.apply(null, state.posts.map((p) => Number(p && p.timestamp) || 0));
-      }
-    } catch (e) {}
-    return 0;
+  function getLatestPostTsB169() {
+    const posts = getSortedPostsB169();
+    return posts.length ? Number(posts[0].timestamp || posts[0].createdAt || 0) : 0;
   }
 
-  function hasUnreadNotifB168() {
+  function hasUnreadNotifB169() {
     try {
-      const seen = localStorage.getItem(B168_SEEN_KEY);
+      const seen = localStorage.getItem(B169_SEEN_KEY);
       if (seen === null) return true;
-      return getLatestPostTsB168() > (Number(seen) || 0);
+      return getLatestPostTsB169() > (Number(seen) || 0);
     } catch (e) {
       return false;
     }
   }
 
-  function updateNotifDotB168() {
+  function updateNotifDotB169() {
     const dot = document.getElementById('b168-notif-dot');
-    if (dot) dot.classList.toggle('show', hasUnreadNotifB168());
+    if (dot) dot.classList.toggle('show', hasUnreadNotifB169());
   }
 
-  function boostModalZB168(id) {
+  function boostModalZB169(id) {
     const el = document.getElementById(id);
     if (el && !el.hidden) {
       el.style.setProperty('z-index', '9995', 'important');
     }
   }
 
-  function clickLobbyQuickByTextB168(re) {
-    const lobby = document.getElementById('home-lobby-b157');
-    if (!lobby) return false;
-    const btns = Array.from(lobby.querySelectorAll('.hl60-qbtn'));
-    const target = btns.find((b) => re.test((b.textContent || '').replace(/\s+/g, '')));
-    if (target) {
-      target.click();
-      return true;
-    }
-    return false;
-  }
-
-  function openMyPageFromB168() {
+  function openMyPageFromB169() {
     const bnavBtns = Array.from(document.querySelectorAll('#hl58-bottom-nav button'));
     const bnavMy = bnavBtns.find((b) => /마이|내정보/.test((b.textContent || '').replace(/\s+/g, '')));
     if (bnavMy) { bnavMy.click(); return; }
@@ -9490,15 +9574,16 @@ function setupRecentLoginBadgeB158() {
     const fallback = document.getElementById('btn-open-qa');
     if (fallback) {
       fallback.click();
-      setTimeout(() => boostModalZB168('modal-qa'), 40);
+      setTimeout(() => boostModalZB169('modal-qa'), 40);
     }
   }
 
-  function ensureNotifSheetB168() {
-    let el = document.getElementById(B168_NOTIF_ID);
+  /* ---- 1) 알림 시트 ---- */
+  function ensureNotifSheetB169() {
+    let el = document.getElementById(B169_NOTIF_ID);
     if (!el) {
       el = document.createElement('div');
-      el.id = B168_NOTIF_ID;
+      el.id = B169_NOTIF_ID;
       el.hidden = true;
       el.innerHTML =
         '<div class="b168-sheet-head">' +
@@ -9512,12 +9597,10 @@ function setupRecentLoginBadgeB158() {
     return el;
   }
 
-  function openNotifSheetB168() {
-    const el = ensureNotifSheetB168();
+  function openNotifSheetB169() {
+    const el = ensureNotifSheetB169();
     const body = el.querySelector('#b168-notif-body');
-    const posts = (typeof state !== 'undefined' && Array.isArray(state.posts))
-      ? state.posts.slice().sort((a, b) => (Number(b && b.timestamp) || 0) - (Number(a && a.timestamp) || 0)).slice(0, 5)
-      : [];
+    const posts = getSortedPostsB169().slice(0, 5);
 
     const cards = [];
     if (posts.length > 0) {
@@ -9526,13 +9609,14 @@ function setupRecentLoginBadgeB158() {
         const dong = p.adminDong || p.dong || '우리동네';
         const cat = p.category || '소음 제보';
         const snippet = String(p.content || '소음 기록이 등록되었습니다.').slice(0, 52);
-        const timeStr = (typeof relTime === 'function' && p.timestamp) ? relTime(p.timestamp) : '';
+        const ts = Number(p.timestamp || p.createdAt || 0);
+        const timeStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
         cards.push(
-          '<button type="button" class="b168-notif-card" data-b168-post-id="' + escB168(p.id) + '">' +
+          '<button type="button" class="b168-notif-card" data-b168-post-id="' + escB169(p.id) + '">' +
           '  <span class="b168-notif-tag live">실시간 제보</span>' +
-          '  <div class="b168-notif-t">' + escB168(dong + ' · ' + cat) + '</div>' +
-          '  <div class="b168-notif-s">' + escB168(snippet) + '</div>' +
-          (timeStr ? '  <div class="b168-notif-time">' + escB168(timeStr) + '</div>' : '') +
+          '  <div class="b168-notif-t">' + escB169(dong + ' · ' + cat) + '</div>' +
+          '  <div class="b168-notif-s">' + escB169(snippet) + '</div>' +
+          (timeStr ? '  <div class="b168-notif-time">' + escB169(timeStr) + '</div>' : '') +
           '</button>'
         );
       });
@@ -9562,16 +9646,204 @@ function setupRecentLoginBadgeB158() {
       };
     });
 
-    try { localStorage.setItem(B168_SEEN_KEY, String(getLatestPostTsB168() || 0)); } catch (e) {}
-    updateNotifDotB168();
+    try { localStorage.setItem(B169_SEEN_KEY, String(getLatestPostTsB169() || 0)); } catch (e) {}
+    updateNotifDotB169();
     el.hidden = false;
   }
 
-  function ensureDrawerB168() {
-    let el = document.getElementById(B168_DRAWER_ID);
+  /* ---- 2) 보정된 우리동네 소음패턴 (timestamp 요일 + 스마트 주소 매칭) ---- */
+  function matchRegionQueryB169(post, queryText) {
+    const q = String(queryText || '').trim();
+    if (!q) return true;
+    const hay = [
+      post.adminDong || '', post.dong || '', post.sigungu || '',
+      post.bldgName || '', post.roadAddr || '', post.jibunAddr || '',
+      post.category || '', post.content || ''
+    ].join(' ');
+    if (hay.includes(q)) return true;
+
+    const tokens = q.split(/\s+/).filter((t) => t.length >= 2);
+    if (!tokens.length) return true;
+    return tokens.every((tok) => {
+      if (hay.includes(tok)) return true;
+      if (tok.endsWith('동') && tok.length >= 3) {
+        const stem = tok.slice(0, -1);
+        const re = new RegExp(stem + '[0-9]*동');
+        if (re.test(hay)) return true;
+      }
+      return false;
+    });
+  }
+
+  function resolvePatternDaysB169(post) {
+    const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+    const dayStr = String(post.day || '');
+    if (dayStr.includes('매일')) return [0, 1, 2, 3, 4, 5, 6];
+    if (dayStr.includes('평일')) return [0, 1, 2, 3, 4];
+    if (dayStr.includes('주말')) return [5, 6];
+
+    const explicit = [];
+    DAYS.forEach((d, idx) => { if (dayStr.includes(d)) explicit.push(idx); });
+    if (explicit.length) return explicit;
+
+    const baseTs = Number(post.timestamp || post.createdAt) || Date.now();
+    let offsetDays = 0;
+    if (dayStr.includes('어제')) offsetDays = -1;
+    else if (dayStr.includes('3~4일')) offsetDays = -3;
+
+    const dt = new Date(baseTs + offsetDays * 86400000);
+    const baseIdx = dt.getDay() === 0 ? 6 : dt.getDay() - 1;
+    if (dayStr.includes('주 2~3회')) {
+      return [baseIdx, (baseIdx + 2) % 7, (baseIdx + 4) % 7];
+    }
+    return [baseIdx];
+  }
+
+  function openAreaNoisePatternB169(initialQuery) {
+    const oldOrig = document.getElementById('modal-area-pattern-b158');
+    if (oldOrig) oldOrig.remove();
+    const existing = document.getElementById(B169_PATTERN_ID);
+    if (existing) existing.remove();
+
+    const st = (typeof state !== 'undefined') ? state : null;
+    const rawDong = (st && st.viewportDong && st.viewportDong !== '현위치' && st.viewportDong !== '내 동네') ? st.viewportDong : '';
+    const defaultAddr = String(initialQuery || rawDong || '만수2동').trim();
+
+    const overlay = document.createElement('div');
+    overlay.id = B169_PATTERN_ID;
+    overlay.className = 'hl60-sub-overlay';
+    overlay.style.zIndex = '9988';
+    overlay.innerHTML =
+      '<div class="hl60-sub-head">' +
+      '  <button type="button" class="hl60-sub-back" id="b169-pat-back">‹</button>' +
+      '  <div class="hl60-sub-title">우리동네 소음패턴</div>' +
+      '</div>' +
+      '<div class="hl60-sub-body">' +
+      '  <div class="hl60-addr-bar">' +
+      '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
+      '    <input type="text" class="hl60-addr-inp" id="b169-pat-inp" value="' + escB169(defaultAddr) + '" placeholder="동네명, 도로명 주소 또는 건물명 입력" />' +
+      '    <button type="button" class="hl60-addr-go" id="b169-pat-go">조회</button>' +
+      '  </div>' +
+      '  <div id="b169-pat-map" class="hl60-pat-map"></div>' +
+      '  <div class="hl60-hm-wrap">' +
+      '    <div class="hl60-sec-head" style="margin-bottom:8px;"><div class="hl60-sec-title" style="font-size:14.5px;">주간(7일) · 24시간 소음 패턴</div><span class="hl60-meta">칸 터치 시 상세</span></div>' +
+      '    <div id="b169-hm-grid"></div>' +
+      '    <div class="hl60-hm-axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>' +
+      '    <div class="hl60-hm-legend">' +
+      '      <span><span class="hl60-hm-dot" style="background:#3B82F6;"></span>약함</span>' +
+      '      <span><span class="hl60-hm-dot" style="background:#F59E0B;"></span>주의</span>' +
+      '      <span><span class="hl60-hm-dot" style="background:#DC2626;"></span>심각</span>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div id="b169-hm-detail" class="hl60-hm-detail">표시된 요일·시간 칸을 터치하면 해당 시간대의 소음 정보를 확인할 수 있습니다.</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    overlay.querySelector('#b169-pat-back').onclick = () => overlay.remove();
+
+    const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+
+    function renderPattern(queryText, isInitial) {
+      const q = String(queryText || '').trim();
+      const posts = getSortedPostsB169();
+      const matched = posts.filter((p) => matchRegionQueryB169(p, q));
+
+      const mapBox = overlay.querySelector('#b169-pat-map');
+      if (mapBox && window.kakao && kakao.maps) {
+        mapBox.innerHTML = '';
+        let defLat = (st && (st.myLat || st.centerLat)) || 37.4563;
+        let defLng = (st && (st.myLng || st.centerLng)) || 126.7318;
+        if (matched.length && typeof matched[0].lat === 'number' && typeof matched[0].lng === 'number') {
+          defLat = matched[0].lat;
+          defLng = matched[0].lng;
+        }
+        const center = new kakao.maps.LatLng(defLat, defLng);
+        const map = new kakao.maps.Map(mapBox, { center, level: 4 });
+        const drawCircles = (cPos) => {
+          map.setCenter(cPos);
+          new kakao.maps.Marker({ map, position: cPos, title: q || '지정 위치' });
+          matched.forEach((p) => {
+            if (typeof p.lat === 'number' && typeof p.lng === 'number') {
+              new kakao.maps.Circle({
+                map, center: new kakao.maps.LatLng(p.lat, p.lng),
+                radius: 35, strokeWeight: 2, strokeColor: '#DC2626', strokeOpacity: 0.9,
+                fillColor: '#EF4444', fillOpacity: 0.35
+              });
+            }
+          });
+        };
+        if (!isInitial && q && kakao.maps.services && kakao.maps.services.Geocoder) {
+          new kakao.maps.services.Geocoder().addressSearch(q, (res, status) => {
+            if (status === kakao.maps.services.Status.OK && res && res[0]) {
+              drawCircles(new kakao.maps.LatLng(Number(res[0].y), Number(res[0].x)));
+            } else if (kakao.maps.services.Places) {
+              new kakao.maps.services.Places().keywordSearch(q, (data, st2) => {
+                if (st2 === kakao.maps.services.Status.OK && data && data[0]) {
+                  drawCircles(new kakao.maps.LatLng(Number(data[0].y), Number(data[0].x)));
+                } else drawCircles(center);
+              });
+            } else drawCircles(center);
+          });
+        } else {
+          drawCircles(center);
+        }
+      }
+
+      const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ maxLv: 0, items: [] })));
+      matched.forEach((p) => {
+        const h = (typeof p.hour === 'number' && p.hour >= 0 && p.hour < 24) ? p.hour : 22;
+        const lv = Number(p.whoLevel || 1) >= 3 ? 3 : (Number(p.whoLevel || 1) === 2 ? 2 : 1);
+        const targetDays = resolvePatternDaysB169(p);
+        targetDays.forEach((dIdx) => {
+          const cell = grid[dIdx][h];
+          if (lv > cell.maxLv) cell.maxLv = lv;
+          cell.items.push(p);
+        });
+      });
+
+      const gridEl = overlay.querySelector('#b169-hm-grid');
+      const detailEl = overlay.querySelector('#b169-hm-detail');
+      gridEl.innerHTML = DAYS.map((dName, dIdx) => {
+        const cells = grid[dIdx].map((c, h) =>
+          '<div class="hl60-hm-cell ' + (c.maxLv > 0 ? 'lv' + c.maxLv : '') + '" data-d="' + dIdx + '" data-h="' + h + '"></div>'
+        ).join('');
+        return '<div class="hl60-hm-row"><div class="hl60-hm-day">' + dName + '</div>' + cells + '</div>';
+      }).join('');
+
+      detailEl.innerHTML = matched.length === 0
+        ? '<strong>' + escB169(q || '선택 지역') + '</strong> 인근에 아직 등록된 소음 기록이 없습니다. 기록이 등록되면 요일·시간대별 패턴이 표시됩니다.'
+        : '<strong>' + escB169(q) + '</strong> 인근 총 <strong>' + matched.length + '건</strong>의 기록이 반영되었습니다. 색이 표시된 칸을 터치해 상세 내용을 확인하세요.';
+
+      gridEl.querySelectorAll('.hl60-hm-cell.lv1, .hl60-hm-cell.lv2, .hl60-hm-cell.lv3').forEach((cellEl) => {
+        cellEl.onclick = () => {
+          gridEl.querySelectorAll('.hl60-hm-cell.selected').forEach((x) => x.classList.remove('selected'));
+          cellEl.classList.add('selected');
+          const dIdx = Number(cellEl.dataset.d);
+          const h = Number(cellEl.dataset.h);
+          const info = grid[dIdx][h];
+          const lvTxt = info.maxLv === 3 ? '심각' : (info.maxLv === 2 ? '주의' : '약함');
+          const sample = info.items[0];
+          detailEl.innerHTML =
+            '<div style="font-weight:800; color:#111827; margin-bottom:4px;">' + DAYS[dIdx] + '요일 ' + String(h).padStart(2, '0') + '시 · 강도 [' + lvTxt + '] (' + info.items.length + '건)</div>' +
+            '<div style="color:#4B5563;">' + escB169(sample.content || sample.title || '소음 제보 기록') + '</div>';
+        };
+      });
+    }
+
+    const inp = overlay.querySelector('#b169-pat-inp');
+    overlay.querySelector('#b169-pat-go').onclick = () => renderPattern((inp.value || '').trim(), false);
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') renderPattern((inp.value || '').trim(), false);
+    });
+    renderPattern(defaultAddr, true);
+  }
+
+  /* ---- 3) 우측 슬라이드 전체메뉴 드로어 ---- */
+  function ensureDrawerB169() {
+    let el = document.getElementById(B169_DRAWER_ID);
     if (!el) {
       el = document.createElement('div');
-      el.id = B168_DRAWER_ID;
+      el.id = B169_DRAWER_ID;
       el.hidden = true;
       el.innerHTML =
         '<div class="b168-drawer-panel">' +
@@ -9581,9 +9853,13 @@ function setupRecentLoginBadgeB158() {
         '  </div>' +
         '  <div class="b168-drawer-scroll">' +
         '    <button type="button" class="b168-drawer-user" id="b168-dr-mypage">' +
-        '      <div><strong id="b168-dr-uname">마이페이지</strong><span>내 동네·연락처·알림 설정</span></div>' +
+        '      <div><strong id="b168-dr-uname">마이페이지</strong><span id="b168-dr-usub">내 동네·연락처·알림 설정</span></div>' +
         '      <span style="color:#8B95A1; font-size:18px;">›</span>' +
         '    </button>' +
+        '    <div class="b168-menu-sec" id="b169-dr-admin-sec" hidden>' +
+        '      <div class="b168-menu-lbl">운영자 전용</div>' +
+        '      <button type="button" class="b168-menu-item" data-b168-act="admin"><span>PC 통합 관리자 센터 열기</span><span class="chev">›</span></button>' +
+        '    </div>' +
         '    <div class="b168-menu-sec">' +
         '      <div class="b168-menu-lbl">주요 서비스</div>' +
         '      <button type="button" class="b168-menu-item" data-b168-act="map"><span>우리동네 소음지도</span><span class="chev">›</span></button>' +
@@ -9609,24 +9885,24 @@ function setupRecentLoginBadgeB158() {
 
       el.addEventListener('click', (e) => { if (e.target === el) el.hidden = true; });
       el.querySelector('#btn-b168-drawer-close').onclick = () => { el.hidden = true; };
-      el.querySelector('#b168-dr-mypage').onclick = () => { el.hidden = true; openMyPageFromB168(); };
+      el.querySelector('#b168-dr-mypage').onclick = () => { el.hidden = true; openMyPageFromB169(); };
 
       el.querySelectorAll('[data-b168-act]').forEach((btn) => {
         btn.onclick = () => {
           const act = btn.dataset.b168Act;
           el.hidden = true;
-          if (act === 'map') {
+          if (act === 'admin') {
+            window.open('./admin.html', '_blank');
+          } else if (act === 'map') {
             const tab = Array.from(document.querySelectorAll('#home-lobby-b157 .hl60-tab')).find((t) => (t.textContent || '').includes('소음지도'));
             if (tab) tab.click();
             else if (typeof switchTab === 'function') switchTab('map');
           } else if (act === 'pattern') {
-            clickLobbyQuickByTextB168(/소음패턴|패턴/);
+            openAreaNoisePatternB169();
           } else if (act === '112') {
-            if (!clickLobbyQuickByTextB168(/112|문자신고/)) {
-              const g112 = document.getElementById('btn-global-112');
-              if (g112) g112.click();
-            }
-            setTimeout(() => boostModalZB168('modal-112'), 40);
+            const g112 = document.getElementById('btn-global-112');
+            if (g112) g112.click();
+            setTimeout(() => boostModalZB169('modal-112'), 40);
           } else if (act === 'partner') {
             const origP = document.querySelector('#home-lobby-b157 [data-b168-orig="partner"]');
             if (origP) origP.click();
@@ -9634,7 +9910,7 @@ function setupRecentLoginBadgeB158() {
               const ejBtn = document.getElementById('btn-legal-expert-join');
               if (ejBtn) ejBtn.click();
             }
-            setTimeout(() => boostModalZB168('modal-expert-join'), 50);
+            setTimeout(() => boostModalZB169('modal-expert-join'), 50);
           } else if (act === 'lmap') {
             const tab = Array.from(document.querySelectorAll('#home-lobby-b157 .hl60-tab')).find((t) => (t.textContent || '').trim() === '변호사');
             if (tab) {
@@ -9648,7 +9924,7 @@ function setupRecentLoginBadgeB158() {
               if (lBtn) lBtn.click();
             }
           } else if (act === 'notif') {
-            openNotifSheetB168();
+            openNotifSheetB169();
           } else if (act === 'guide') {
             const rp = document.getElementById('btn-replay-splash');
             if (rp) rp.click();
@@ -9659,7 +9935,7 @@ function setupRecentLoginBadgeB158() {
             setTimeout(() => {
               const mq = document.getElementById('modal-inquiry');
               if (mq && mq.hidden) mq.hidden = false;
-              boostModalZB168('modal-inquiry');
+              boostModalZB169('modal-inquiry');
             }, 50);
           } else if (act === 'policy') {
             const plBtn = document.getElementById('btn-open-policy-from-acc');
@@ -9667,7 +9943,7 @@ function setupRecentLoginBadgeB158() {
             setTimeout(() => {
               const mp = document.getElementById('modal-policy');
               if (mp && mp.hidden) mp.hidden = false;
-              boostModalZB168('modal-policy');
+              boostModalZB169('modal-policy');
             }, 50);
           }
         };
@@ -9676,22 +9952,170 @@ function setupRecentLoginBadgeB158() {
     return el;
   }
 
-  function openDrawerB168() {
-    const el = ensureDrawerB168();
+  function openDrawerB169() {
+    const el = ensureDrawerB169();
+    const auth = getAuthUserB169();
     const uNameEl = el.querySelector('#b168-dr-uname');
+    const uSubEl = el.querySelector('#b168-dr-usub');
+    const adminSec = el.querySelector('#b169-dr-admin-sec');
+    if (adminSec) adminSec.hidden = !auth.isAdmin;
     if (uNameEl) {
-      let label = '로그인 · 마이페이지';
-      try {
-        if (typeof state !== 'undefined' && state.user && state.user.loggedIn) {
-          label = state.user.nickname || state.user.email || '내 계정';
-        }
-      } catch (e) {}
-      uNameEl.textContent = label;
+      if (auth.isAdmin) {
+        uNameEl.textContent = '53데시벨 관리자';
+        if (uSubEl) uSubEl.textContent = '운영 관리자 계정 · 마이페이지';
+      } else if (auth.loggedIn) {
+        uNameEl.textContent = auth.email || '내 계정';
+        if (uSubEl) uSubEl.textContent = '내 동네·내 제보·알림 설정';
+      } else {
+        uNameEl.textContent = '로그인 · 마이페이지';
+        if (uSubEl) uSubEl.textContent = '로그인 후 소음 제보와 공감을 이용하세요';
+      }
     }
     el.hidden = false;
   }
 
-  function patchHeaderB168(lobby) {
+  /* ---- 4) 마이페이지: 관리자 분리 + '내가 기록한 소음 제보' 서브화면 + 동의 내역 Firestore 동기화 ---- */
+  function openMyPostsSubpageB169(uid) {
+    const existing = document.getElementById(B169_MYPOSTS_ID);
+    if (existing) existing.remove();
+
+    const myPosts = getSortedPostsB169().filter((p) => {
+      if (!p || !uid) return false;
+      return String(p.authorAccountId || p.uid || p.authorUid || '') === String(uid);
+    });
+
+    const listHtml = myPosts.length === 0
+      ? '<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:34px 16px; text-align:center; color:#94A3B8; font-size:13.5px;">아직 등록한 소음 제보가 없습니다.<br><span style="font-size:12px;">로비의 [1분 초간단 소음기록]에서 첫 제보를 남겨보세요.</span></div>'
+      : myPosts.map((p) => {
+          const dong = p.adminDong || p.dong || '위치 기록';
+          const ts = Number(p.timestamp || p.createdAt || 0);
+          const timeStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
+          const emp = Number(p.empathyCount || 0);
+          const law = Array.isArray(p.lawyerVoteUids) ? p.lawyerVoteUids.length : Number(p.lawyerVotes || 0);
+          return (
+            '<button type="button" class="mi131-form-card" data-b169-mypost="' + escB169(p.id) + '" style="gap:6px; text-align:left; cursor:pointer; width:100%;">' +
+            '  <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">' +
+            '    <span style="font-size:12.5px; font-weight:700; color:#1D4ED8;">' + escB169(dong + ' · ' + (p.category || '생활소음')) + '</span>' +
+            '    <span style="font-size:11.5px; color:#8B95A1;">' + escB169(timeStr) + '</span>' +
+            '  </div>' +
+            '  <div style="font-size:14.5px; font-weight:700; color:#191F28; line-height:1.45;">' + escB169(String(p.content || '소음 제보').slice(0, 70)) + '</div>' +
+            '  <div style="font-size:12px; color:#64748B;">공감 ' + emp + '명 · 법적대응 찬성 ' + law + '명</div>' +
+            '</button>'
+          );
+        }).join('');
+
+    const page = document.createElement('div');
+    page.id = B169_MYPOSTS_ID;
+    page.className = 'mp132-subpage-overlay';
+    page.innerHTML =
+      '<div class="mp132-sub-header">' +
+      '  <button type="button" class="mp132-sub-back" id="mp169-myposts-back" aria-label="뒤로">‹</button>' +
+      '  <div class="mp132-sub-title">내가 기록한 소음 제보</div>' +
+      '</div>' +
+      '<div class="mp132-sub-scroll"><div class="mi132-form-wrap">' + listHtml + '</div></div>';
+    document.body.appendChild(page);
+
+    page.querySelector('#mp169-myposts-back').onclick = () => page.remove();
+    page.querySelectorAll('[data-b169-mypost]').forEach((btn) => {
+      btn.onclick = () => {
+        const pid = btn.dataset.b169Mypost;
+        page.remove();
+        const mq = document.getElementById('modal-qa');
+        if (mq) mq.hidden = true;
+        if (typeof openDetailV2 === 'function') openDetailV2(pid);
+      };
+    });
+  }
+
+  let syncedConsentUidB169 = '';
+  function syncConsentsFromFirestoreB169(uid) {
+    if (!uid || syncedConsentUidB169 === uid) return;
+    if (typeof firebase === 'undefined' || !firebase.firestore) return;
+    syncedConsentUidB169 = uid;
+    firebase.firestore().collection('lawyer_match_consents').where('uid', '==', uid).get()
+      .then((snap) => {
+        if (!snap || !snap.docs || !snap.docs.length) return;
+        let map = {};
+        try { map = JSON.parse(localStorage.getItem(B169_CONSENT_KEY) || '{}'); } catch (e) {}
+        let changed = false;
+        snap.docs.forEach((d) => {
+          const data = d.data();
+          if (!data || !data.postId) return;
+          const k = data.postId + '__' + uid;
+          if (!map[k]) {
+            map[k] = data;
+            changed = true;
+          }
+        });
+        if (changed) {
+          try { localStorage.setItem(B169_CONSENT_KEY, JSON.stringify(map)); } catch (e) {}
+        }
+      })
+      .catch(() => {});
+  }
+
+  function patchMyPageB169() {
+    const root = document.getElementById('myinfo-v131-root');
+    if (!root) return;
+    const auth = getAuthUserB169();
+    if (!auth.loggedIn) return;
+
+    syncConsentsFromFirestoreB169(auth.uid);
+
+    if (auth.isAdmin) {
+      const nameEl = root.querySelector('.mp132-name');
+      if (nameEl && nameEl.textContent !== '53데시벨 관리자') {
+        nameEl.textContent = '53데시벨 관리자';
+      }
+      const chipEl = root.querySelector('.mp132-role-chip');
+      if (chipEl) {
+        if (chipEl.textContent !== '운영 관리자') chipEl.textContent = '운영 관리자';
+        chipEl.classList.add('admin');
+      }
+      const menuSec = root.querySelector('.mp132-menu-sec');
+      if (menuSec && !menuSec.querySelector('#mp169-act-admin')) {
+        const adminBtn = document.createElement('button');
+        adminBtn.type = 'button';
+        adminBtn.className = 'mp132-menu-item';
+        adminBtn.id = 'mp169-act-admin';
+        adminBtn.innerHTML =
+          '<div><div class="mp132-menu-title">PC 통합 관리자 센터 열기</div>' +
+          '<div class="mp132-menu-sub">변호사 승인 · 제보 관제 · 1:1 문의 답변</div></div>' +
+          '<span class="mp132-chev">›</span>';
+        adminBtn.onclick = () => window.open('./admin.html', '_blank');
+        const firstItem = menuSec.querySelector('.mp132-menu-item');
+        if (firstItem) menuSec.insertBefore(adminBtn, firstItem);
+        else menuSec.appendChild(adminBtn);
+      }
+    } else {
+      const menuSec = root.querySelector('.mp132-menu-sec');
+      if (menuSec) {
+        const myCnt = getSortedPostsB169().filter((p) => p && String(p.authorAccountId || p.uid || '') === String(auth.uid)).length;
+        let myBtn = menuSec.querySelector('#mp169-act-myposts');
+        if (!myBtn) {
+          myBtn = document.createElement('button');
+          myBtn.type = 'button';
+          myBtn.className = 'mp132-menu-item';
+          myBtn.id = 'mp169-act-myposts';
+          myBtn.onclick = () => openMyPostsSubpageB169(auth.uid);
+          const profBtn = menuSec.querySelector('#mp132-act-prof');
+          if (profBtn && profBtn.nextSibling) menuSec.insertBefore(myBtn, profBtn.nextSibling);
+          else menuSec.appendChild(myBtn);
+        }
+        const cntSig = String(myCnt);
+        if (myBtn.dataset.cntSig !== cntSig) {
+          myBtn.dataset.cntSig = cntSig;
+          myBtn.innerHTML =
+            '<div><div class="mp132-menu-title">내가 기록한 소음 제보</div>' +
+            '<div class="mp132-menu-sub">내가 등록한 소음 기록과 이웃 반응 확인</div></div>' +
+            '<div class="mp132-menu-right">' + (myCnt > 0 ? '<span>' + myCnt + '건</span>' : '') + '<span class="mp132-chev">›</span></div>';
+        }
+      }
+    }
+  }
+
+  /* ---- 5) 로비 헤더 + 상단 2단 핵심 카드 아이콘 + 4x2 퀵메뉴 아이콘 + 최신 소음카드 보정 ---- */
+  function patchHeaderB169(lobby) {
     const topActions = lobby.querySelector('.hl60-top-actions');
     if (!topActions) return;
 
@@ -9706,7 +10130,7 @@ function setupRecentLoginBadgeB158() {
     });
 
     if (topActions.querySelector('#b168-top-actions')) {
-      updateNotifDotB168();
+      updateNotifDotB169();
       return;
     }
 
@@ -9729,20 +10153,30 @@ function setupRecentLoginBadgeB158() {
       '</button>';
     topActions.appendChild(wrap);
 
-    wrap.querySelector('#b168-btn-notif').onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openNotifSheetB168();
-    };
-    wrap.querySelector('#b168-btn-menu').onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openDrawerB168();
-    };
-    updateNotifDotB168();
+    wrap.querySelector('#b168-btn-notif').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openNotifSheetB169(); };
+    wrap.querySelector('#b168-btn-menu').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openDrawerB169(); };
+    updateNotifDotB169();
   }
 
-  function matchIconKeyB168(btn) {
+  function patchHeroIconsB169(lobby) {
+    const pairs = [
+      { sel: '#hl60-act-map .hl60-hero-ico', key: 'map' },
+      { sel: '#hl60-act-rec .hl60-hero-ico', key: 'record' }
+    ];
+    pairs.forEach((item) => {
+      const ico = lobby.querySelector(item.sel);
+      if (!ico) return;
+      if (ico.dataset.b169Hero === item.key && ico.querySelector('svg[data-b169-hero="1"]')) return;
+      ico.style.setProperty('background', 'transparent', 'important');
+      ico.style.setProperty('background-color', 'transparent', 'important');
+      ico.style.setProperty('border', 'none', 'important');
+      ico.style.setProperty('border-radius', '0', 'important');
+      ico.innerHTML = HERO_ICONS_B169[item.key];
+      ico.dataset.b169Hero = item.key;
+    });
+  }
+
+  function matchIconKeyB169(btn) {
     const lbl = btn.querySelector('.hl60-qlbl');
     const txt = ((lbl ? lbl.textContent : btn.textContent) || '').replace(/\s+/g, '');
     if (/층간|충격/.test(txt)) return 'floor';
@@ -9756,59 +10190,147 @@ function setupRecentLoginBadgeB158() {
     return '';
   }
 
-  function patchQuickIconsB168(lobby) {
+  function patchQuickIconsAndPatternHookB169(lobby) {
     const btns = lobby.querySelectorAll('.hl60-qbtn');
     btns.forEach((btn) => {
-      const key = matchIconKeyB168(btn);
+      const key = matchIconKeyB169(btn);
       if (!key || !ICONS_B168[key]) return;
       const ico = btn.querySelector('.hl60-qico');
-      if (!ico) return;
-      if (ico.dataset.b168Icon === key && ico.querySelector('svg[data-b168-svg="1"]')) return;
-      ico.style.setProperty('background', 'transparent', 'important');
-      ico.style.setProperty('background-color', 'transparent', 'important');
-      ico.style.setProperty('background-image', 'none', 'important');
-      ico.style.setProperty('border', 'none', 'important');
-      ico.style.setProperty('border-radius', '0', 'important');
-      ico.style.setProperty('box-shadow', 'none', 'important');
-      ico.innerHTML = ICONS_B168[key];
-      ico.dataset.b168Icon = key;
+      if (ico && !(ico.dataset.b168Icon === key && ico.querySelector('svg[data-b168-svg="1"]'))) {
+        ico.style.setProperty('background', 'transparent', 'important');
+        ico.style.setProperty('background-color', 'transparent', 'important');
+        ico.style.setProperty('background-image', 'none', 'important');
+        ico.style.setProperty('border', 'none', 'important');
+        ico.style.setProperty('border-radius', '0', 'important');
+        ico.style.setProperty('box-shadow', 'none', 'important');
+        ico.innerHTML = ICONS_B168[key];
+        ico.dataset.b168Icon = key;
+      }
+      if (key === 'pattern' && btn.dataset.b169PatBound !== '1') {
+        btn.dataset.b169PatBound = '1';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          openAreaNoisePatternB169();
+        }, true);
+      }
     });
-  }
 
-  let busyB168 = false;
-  function applyAllB168() {
-    if (busyB168) return;
-    const lobby = document.getElementById('home-lobby-b157');
-    if (!lobby) return;
-    busyB168 = true;
-    try {
-      injectStylesB168();
-      patchHeaderB168(lobby);
-      patchQuickIconsB168(lobby);
-    } catch (err) {
-      console.warn('[53dB b168] warning:', err);
-    } finally {
-      busyB168 = false;
+    const searchInp = lobby.querySelector('#hl58-main-search');
+    if (searchInp && searchInp.dataset.b169SearchBound !== '1') {
+      searchInp.dataset.b169SearchBound = '1';
+      searchInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const val = (searchInp.value || '').trim();
+          if (val) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            openAreaNoisePatternB169(val);
+          }
+        }
+      }, true);
     }
   }
 
-  function initB168() {
-    injectStylesB168();
-    applyAllB168();
+  function patchLobbyLatestCardB169(lobby) {
+    const latestCard = lobby.querySelector('[data-open-post]');
+    if (!latestCard) return;
+    const posts = getSortedPostsB169();
+    if (!posts.length) return;
+    const p = posts[0];
+    const sig = String(p.id) + '|' + Number(p.empathyCount || 0) + '|' + (Array.isArray(p.comments) ? p.comments.length : 0);
+    if (latestCard.dataset.b169LatestSig === sig) return;
+    latestCard.dataset.b169LatestSig = sig;
+
+    const isOut = p.space === 'outdoor';
+    const dong = p.adminDong || p.dong || '위치 기록';
+    const ts = Number(p.timestamp || p.createdAt || 0);
+    const timeStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
+    const infoBox = latestCard.querySelector('.hl60-card-info');
+    if (infoBox) {
+      infoBox.innerHTML =
+        '<div class="b169-live-badges">' +
+        '  <span class="b169-pill ' + (isOut ? 'out' : 'in') + '">' + (isOut ? '실외' : '실내') + '</span>' +
+        '  <span class="b169-pill db">' + getPostDbLabelB169(p) + '</span>' +
+        '  <span class="hl60-dong-tag">' + escB169(dong) + '</span>' +
+        (timeStr ? '  <span class="hl60-meta" style="margin-left:auto;">' + escB169(timeStr) + '</span>' : '') +
+        '</div>' +
+        '<div class="hl60-post-txt" style="margin-bottom:5px;">' + escB169(p.content || p.category || '생활소음 제보') + '</div>' +
+        '<div class="hl60-meta">' + escB169(p.category || '생활소음') + ' · 공감 ' + Number(p.empathyCount || 0) + '명</div>';
+    }
+    latestCard.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof openDetailV2 === 'function') openDetailV2(p.id);
+    };
+  }
+
+  /* ---- 6) 뒤로가기 시 b169 모달 우선 닫기 ---- */
+  function setupBackCloseB169() {
+    window.addEventListener('popstate', (e) => {
+      const ids = [B169_MYPOSTS_ID, B169_PATTERN_ID, B169_NOTIF_ID, B169_DRAWER_ID];
+      for (let i = 0; i < ids.length; i++) {
+        const el = document.getElementById(ids[i]);
+        if (el && !el.hidden && el.style.display !== 'none') {
+          if (ids[i] === B169_MYPOSTS_ID || ids[i] === B169_PATTERN_ID) el.remove();
+          else el.hidden = true;
+          if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+          try { history.pushState({ _b169Closed: true }, '', window.location.href); } catch (err) {}
+          return;
+        }
+      }
+    }, true);
+  }
+
+  /* ---- 7) 경량 디바운스 실행 루프 (배터리·성능 부담 최소화) ---- */
+  let busyB169 = false;
+  let debTimerB169 = null;
+
+  function applyAllB169() {
+    if (busyB169) return;
+    busyB169 = true;
+    try {
+      injectStylesB169();
+      const lobby = document.getElementById('home-lobby-b157');
+      if (lobby) {
+        patchHeaderB169(lobby);
+        patchHeroIconsB169(lobby);
+        patchQuickIconsAndPatternHookB169(lobby);
+        patchLobbyLatestCardB169(lobby);
+      }
+      patchMyPageB169();
+    } catch (err) {
+      console.warn('[53dB b169] warning:', err);
+    } finally {
+      busyB169 = false;
+    }
+  }
+
+  function scheduleB169() {
+    if (debTimerB169) return;
+    debTimerB169 = setTimeout(() => {
+      debTimerB169 = null;
+      applyAllB169();
+    }, 120);
+  }
+
+  function initB169() {
+    injectStylesB169();
+    setupBackCloseB169();
+    applyAllB169();
 
     const obs = new MutationObserver(() => {
-      if (busyB168) return;
-      applyAllB168();
+      if (!busyB169) scheduleB169();
     });
     if (document.body) {
       obs.observe(document.body, { childList: true, subtree: true });
     }
-    setInterval(applyAllB168, 900);
+    setInterval(applyAllB169, 2500);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initB168);
+    document.addEventListener('DOMContentLoaded', initB169);
   } else {
-    initB168();
+    initB169();
   }
 })();
