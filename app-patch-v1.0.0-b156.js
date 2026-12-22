@@ -12718,3 +12718,242 @@ function setupRecentLoginBadgeB158() {
     initB176();
   }
 })();
+
+
+/* =========================================================================
+   0-16. b177 독립 모듈: 잔여 구형 버튼·상세화면·공용 CTA 53데시벨 신 UI 일괄 통일
+         - 소음 상세(#screen-detail): 메인/112/dB분석/게이지/공감·법적대응/댓글·반대의견·등록 버튼 전면 개편
+         - 전국 소음 제보(#b166-cat-feed): + 소음 기록 그라데이션 및 활성 카테고리 칩 블루 통일
+         - 소음 올리기(#screen-write)·핀 피커(#screen-pin-picker)·공용 CTA 일괄 통일
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B177_STYLE_ID = 'b177-buttons-unify-styles';
+
+  function injectStylesB177() {
+    if (document.getElementById(B177_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B177_STYLE_ID;
+    style.textContent = [
+      /* 1) 전국 소음 제보(#b166-cat-feed) 버튼 & 활성 칩 통일 */
+      '#b166-cat-feed .b166-write-btn, #b166-cat-feed button[class*="write"] {',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  border: none !important; border-radius: 999px !important;',
+      '  font-weight: 700 !important; letter-spacing: -0.02em !important;',
+      '  box-shadow: 0 3px 10px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#b166-cat-feed .b166-chip.active, #b166-cat-feed button.active {',
+      '  background: #1D4ED8 !important; border-color: #1D4ED8 !important; color: #FFFFFF !important;',
+      '  font-weight: 700 !important; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.22) !important;',
+      '}',
+
+      /* 2) 소음 상세 화면(#screen-detail) 상단바 버튼 통일 */
+      '#screen-detail .flat-topbar {',
+      '  height: calc(56px + var(--safe-top)) !important; padding: var(--safe-top) 14px 0 !important;',
+      '  background: #FFFFFF !important; border-bottom: 1px solid #F2F4F6 !important;',
+      '}',
+      '#screen-detail #detail-topbar-title {',
+      '  font-size: 16.5px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important;',
+      '}',
+      '#screen-detail #btn-close-detail {',
+      '  height: 34px !important; padding: 0 11px 0 8px !important; border-radius: 999px !important;',
+      '  background: #F2F4F6 !important; color: #333D4B !important; border: none !important;',
+      '  font-size: 13px !important; font-weight: 600 !important; gap: 3px !important;',
+      '  letter-spacing: -0.02em !important;',
+      '}',
+      '#screen-detail #btn-close-detail:active { background: #E5E8EB !important; }',
+      '#screen-detail #btn-detail-112 {',
+      '  height: 32px !important; padding: 0 11px !important; border-radius: 999px !important;',
+      '  background: #FEF2F2 !important; color: #DC2626 !important; border: none !important;',
+      '  font-size: 12.5px !important; font-weight: 700 !important; gap: 5px !important;',
+      '}',
+      '#screen-detail #btn-detail-more {',
+      '  width: 32px !important; height: 32px !important; border-radius: 999px !important;',
+      '  color: #6B7684 !important;',
+      '}',
+
+      /* 3) 소음 상세 1줄 요약 바 & '82dB 분석' 구형 네온 버튼 → 신 UI 모던 필 버튼 */
+      '@keyframes b177SubtlePulse {',
+      '  0%, 100% { box-shadow: 0 3px 10px rgba(234, 88, 12, 0.22); }',
+      '  50% { box-shadow: 0 3px 14px rgba(234, 88, 12, 0.36); }',
+      '}',
+      '@keyframes b177SubtlePulseRed {',
+      '  0%, 100% { box-shadow: 0 3px 10px rgba(220, 38, 38, 0.24); }',
+      '  50% { box-shadow: 0 3px 14px rgba(220, 38, 38, 0.40); }',
+      '}',
+      '@keyframes b177SubtlePulseBlue {',
+      '  0%, 100% { box-shadow: 0 3px 10px rgba(37, 99, 235, 0.20); }',
+      '  50% { box-shadow: 0 3px 14px rgba(37, 99, 235, 0.34); }',
+      '}',
+      '#screen-detail .v2-oneline-bar {',
+      '  padding: 13px 16px !important; background: #FFFFFF !important;',
+      '  border-bottom: 1px solid #F2F4F6 !important;',
+      '}',
+      '#screen-detail .v2-ol-cat {',
+      '  font-size: 17px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important;',
+      '}',
+      '#screen-detail .v2-ol-loc {',
+      '  font-size: 14px !important; font-weight: 500 !important; color: #4E5968 !important;',
+      '  letter-spacing: -0.02em !important;',
+      '}',
+      '#screen-detail #btn-open-analysis-overlay {',
+      '  height: 30px !important; padding: 0 8px 0 11px !important; border-radius: 999px !important;',
+      '  font-size: 13px !important; font-weight: 700 !important; gap: 5px !important;',
+      '  letter-spacing: -0.02em !important; transform: none !important;',
+      '}',
+      '#screen-detail #btn-open-analysis-overlay.lv-1 {',
+      '  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%) !important;',
+      '  animation: b177SubtlePulseBlue 2.4s infinite ease-in-out !important;',
+      '}',
+      '#screen-detail #btn-open-analysis-overlay.lv-2 {',
+      '  background: linear-gradient(135deg, #EA580C 0%, #F97316 100%) !important;',
+      '  animation: b177SubtlePulse 2.2s infinite ease-in-out !important;',
+      '}',
+      '#screen-detail #btn-open-analysis-overlay.lv-3 {',
+      '  background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%) !important;',
+      '  animation: b177SubtlePulseRed 2.0s infinite ease-in-out !important;',
+      '}',
+      '#screen-detail #btn-open-analysis-overlay .v2-db-hint {',
+      '  background: rgba(255, 255, 255, 0.22) !important; color: #FFFFFF !important;',
+      '  font-size: 11px !important; font-weight: 600 !important; padding: 2px 7px !important;',
+      '  border-radius: 999px !important;',
+      '}',
+
+      /* 4) 소음 상세 게이지·본문·공감/법적대응 버튼 정돈 */
+      '#screen-detail .v2-gauge-strip {',
+      '  background: #FFF7F8 !important; padding: 11px 16px !important;',
+      '  border-bottom: 8px solid #F2F4F6 !important;',
+      '}',
+      '#screen-detail .v2-gauge-strip.ready { background: #F0F6FF !important; }',
+      '#screen-detail .v2-gauge-scope-pill {',
+      '  border-radius: 999px !important; font-size: 11.5px !important; font-weight: 700 !important;',
+      '  padding: 3px 9px !important;',
+      '}',
+      '#screen-detail .v2-gauge-pct-pill { font-size: 12.5px !important; font-weight: 700 !important; }',
+      '#screen-detail .v2-gauge-sub-text { font-size: 13px !important; font-weight: 600 !important; color: #333D4B !important; }',
+      '#screen-detail .v2-origin-card { padding: 16px 16px 14px !important; }',
+      '#screen-detail .v2-first-tag {',
+      '  background: #EFF6FF !important; color: #1D4ED8 !important;',
+      '  font-size: 11px !important; font-weight: 700 !important; padding: 3px 8px !important; border-radius: 6px !important;',
+      '}',
+      '#screen-detail .v2-origin-body {',
+      '  font-size: 15px !important; font-weight: 400 !important; color: #191F28 !important; line-height: 1.6 !important;',
+      '}',
+      '#screen-detail .v2-engage-bar {',
+      '  padding: 12px 16px 15px !important; gap: 9px !important;',
+      '  border-bottom: 8px solid #F2F4F6 !important;',
+      '}',
+      '#screen-detail #btn-v2-empathy {',
+      '  height: 46px !important; border-radius: 13px !important;',
+      '  background: #F2F4F6 !important; color: #191F28 !important; border: none !important;',
+      '  font-size: 14px !important; font-weight: 700 !important; letter-spacing: -0.02em !important;',
+      '}',
+      '#screen-detail #btn-v2-empathy.active {',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#screen-detail #btn-v2-lawyer {',
+      '  height: 46px !important; border-radius: 13px !important;',
+      '  background: #FFF1F2 !important; color: #DC2626 !important; border: none !important;',
+      '  font-size: 14px !important; font-weight: 700 !important; letter-spacing: -0.02em !important;',
+      '}',
+      '#screen-detail #btn-v2-lawyer.active {',
+      '  background: linear-gradient(135deg, #BE123C 0%, #E11D48 100%) !important;',
+      '  color: #FFFFFF !important; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.24) !important;',
+      '}',
+
+      /* 5) 하단 댓글 입력창 & 구형 [반대의견] / [등록] 버튼 → 신 UI 통일 */
+      '#screen-detail .v2-composer-shell {',
+      '  background: #FFFFFF !important; border-top: 1px solid #EEF1F4 !important;',
+      '  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05) !important;',
+      '}',
+      '#screen-detail .comment-textarea-v13 {',
+      '  background: #F2F4F6 !important; border: 1.5px solid transparent !important;',
+      '  border-radius: 14px !important; font-size: 14.5px !important; min-height: 54px !important;',
+      '  padding: 10px 13px !important; color: #191F28 !important;',
+      '}',
+      '#screen-detail .comment-textarea-v13:focus {',
+      '  background: #FFFFFF !important; border-color: #2563EB !important; box-shadow: none !important;',
+      '}',
+      '#screen-detail #btn-toggle-opposite {',
+      '  height: 34px !important; min-height: 34px !important; padding: 0 12px !important;',
+      '  border-radius: 999px !important; background: #F2F4F6 !important;',
+      '  border: none !important; color: #4E5968 !important;',
+      '  font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: -0.02em !important;',
+      '}',
+      '#screen-detail #btn-toggle-opposite.active {',
+      '  background: #FEF2F2 !important; color: #DC2626 !important; font-weight: 700 !important;',
+      '}',
+      '#screen-detail #btn-v2-comment-submit {',
+      '  height: 36px !important; min-height: 36px !important; padding: 0 20px !important;',
+      '  border-radius: 999px !important; border: none !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important; font-size: 13.5px !important; font-weight: 700 !important;',
+      '  letter-spacing: -0.02em !important;',
+      '  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#screen-detail .v2-comment-composer.opp-mode #btn-v2-comment-submit {',
+      '  background: linear-gradient(135deg, #BE123C 0%, #E11D48 100%) !important;',
+      '  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.24) !important;',
+      '}',
+
+      /* 6) 소음 올리기(#screen-write) · 핀 피커(#screen-pin-picker) · 완료 모달 통일 */
+      '#screen-write .btn-w-prev {',
+      '  height: 48px !important; border-radius: 14px !important; border: none !important;',
+      '  background: #EEF1F5 !important; color: #4E5968 !important;',
+      '  font-size: 14.5px !important; font-weight: 600 !important;',
+      '}',
+      '#screen-write .btn-w-next, #screen-write #btn-submit-post,',
+      '#screen-pin-picker #btn-picker-confirm, #modal-submit-done #btn-done-go-detail {',
+      '  height: 48px !important; min-height: 48px !important; border-radius: 14px !important; border: none !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important; font-size: 15px !important; font-weight: 700 !important;',
+      '  letter-spacing: -0.02em !important; box-shadow: 0 5px 14px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#screen-pin-picker #btn-picker-search {',
+      '  border-radius: 999px !important; border: none !important;',
+      '  background: #EFF6FF !important; color: #1D4ED8 !important; font-weight: 700 !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function patchDetailTopButtonsB177() {
+    const btn112 = document.getElementById('btn-detail-112');
+    if (btn112 && btn112.dataset.b177Styled !== '1') {
+      btn112.dataset.b177Styled = '1';
+      btn112.innerHTML =
+        '<span style="width:6px;height:6px;border-radius:50%;background:#DC2626;display:inline-block;"></span><span>112</span>';
+    }
+
+    const hint = document.querySelector('#btn-open-analysis-overlay .v2-db-hint');
+    if (hint && hint.textContent.trim() === '분석') {
+      hint.textContent = '분석 ›';
+    }
+  }
+
+  function initB177() {
+    injectStylesB177();
+    patchDetailTopButtonsB177();
+
+    let deb = null;
+    const obs = new MutationObserver(() => {
+      if (deb) return;
+      deb = setTimeout(() => {
+        deb = null;
+        injectStylesB177();
+        patchDetailTopButtonsB177();
+      }, 120);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB177);
+  } else {
+    initB177();
+  }
+})();
