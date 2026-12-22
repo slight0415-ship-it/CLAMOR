@@ -13260,3 +13260,228 @@ function setupRecentLoginBadgeB158() {
     initB178();
   }
 })();
+
+
+/* =========================================================================
+   0-18. b179 독립 모듈: 소음공감 탭(#comm-feed-list) 행정구역 3단계 통일 + 카드 UI 정돈
+         - 소음공감 카드 작성자 영역 '만수2동 주민3' → '인천·남동구·만수2동 주민3'(3단계 명도·굵기 대비)
+         - 구형 주황 네모 dB 배지 → 신 UI 소프트 라운드 필 배지(lv1 파랑 / lv2 주황 / lv3 빨강) 통일
+         - 카드 내 텍스트 굵기(700/500/400) 및 360px 1줄 레이아웃(줄바꿈 방지) 정돈
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B179_STYLE_ID = 'b179-comm-region-styles';
+
+  const SIDO_RULES_B179 = [
+    [/서울(?:특별시)?/, '서울'],
+    [/부산(?:광역시)?/, '부산'],
+    [/대구(?:광역시)?/, '대구'],
+    [/인천(?:광역시)?/, '인천'],
+    [/광주(?:광역시)?/, '광주'],
+    [/대전(?:광역시)?/, '대전'],
+    [/울산(?:광역시)?/, '울산'],
+    [/세종(?:특별자치시)?/, '세종'],
+    [/경기(?:도)?/, '경기'],
+    [/강원(?:특별자치도|도)?/, '강원'],
+    [/충청북도|충북/, '충북'],
+    [/충청남도|충남/, '충남'],
+    [/전북(?:특별자치도)?|전라북도/, '전북'],
+    [/전라남도|전남/, '전남'],
+    [/경상북도|경북/, '경북'],
+    [/경상남도|경남/, '경남'],
+    [/제주(?:특별자치도|도)?/, '제주']
+  ];
+
+  function escB179(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function injectStylesB179() {
+    if (document.getElementById(B179_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B179_STYLE_ID;
+    style.textContent = [
+      '#comm-feed-list .comm-card {',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif !important;',
+      '}',
+      '#comm-feed-list .comm-card .b179-reg-wrap {',
+      '  display: inline-flex !important; align-items: baseline !important; flex-wrap: nowrap !important;',
+      '  min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important;',
+      '  white-space: nowrap !important; letter-spacing: -0.025em !important;',
+      '}',
+      '#comm-feed-list .comm-card .b179-sido { color: #8B95A1 !important; font-weight: 500 !important; font-size: 12px !important; }',
+      '#comm-feed-list .comm-card .b179-gu { color: #4E5968 !important; font-weight: 600 !important; font-size: 12.5px !important; }',
+      '#comm-feed-list .comm-card .b179-dong { color: #191F28 !important; font-weight: 700 !important; font-size: 13px !important; }',
+      '#comm-feed-list .comm-card .b179-dot { color: #CBD5E1 !important; font-weight: 600 !important; margin: 0 2px !important; font-size: 11.5px !important; }',
+      '#comm-feed-list .comm-card .b179-who { color: #6B7684 !important; font-weight: 500 !important; font-size: 12px !important; margin-left: 4px !important; }',
+      '#comm-feed-list .comm-card .b179-db-soft {',
+      '  border-radius: 999px !important; padding: 2px 8px !important;',
+      '  font-size: 11.5px !important; font-weight: 700 !important; border: none !important;',
+      '  letter-spacing: -0.02em !important;',
+      '}',
+      '#comm-feed-list .comm-card .b179-db-soft.lv1 { background: #EFF6FF !important; color: #1D4ED8 !important; }',
+      '#comm-feed-list .comm-card .b179-db-soft.lv2 { background: #FFF7ED !important; color: #C2410C !important; }',
+      '#comm-feed-list .comm-card .b179-db-soft.lv3 { background: #FEF2F2 !important; color: #DC2626 !important; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function parseRegionB179(post) {
+    if (!post) return null;
+    const addrPool = [post.sido || '', post.roadAddr || '', post.jibunAddr || '', post.address || ''].join(' ').trim();
+
+    let sido = '';
+    for (let i = 0; i < SIDO_RULES_B179.length; i++) {
+      if (SIDO_RULES_B179[i][0].test(addrPool)) {
+        sido = SIDO_RULES_B179[i][1];
+        break;
+      }
+    }
+
+    let sigungu = String(post.sigungu || '').trim();
+    if (!sigungu) {
+      const mGu = addrPool.match(/(?:^|\s)([가-힣]{2,6}(?:시|군|구))(?=\s|$)/g);
+      if (mGu) {
+        for (let i = 0; i < mGu.length; i++) {
+          const tok = mGu[i].trim();
+          if (/특별시|광역시|특별자치시|특별자치도/.test(tok)) continue;
+          sigungu = tok;
+          break;
+        }
+      }
+    }
+
+    let dong = String(post.adminDong || post.dong || '').trim();
+    if (!dong || dong === '현위치' || dong === '내 동네' || dong === '우리동네') {
+      const authStr = String(post.author || post.authorName || post.nickname || '');
+      const mAuth = authStr.match(/([가-힣0-9]+(?:동|읍|면|가))\b/);
+      if (mAuth) dong = mAuth[1];
+    }
+    if (!dong) {
+      const mAddr = addrPool.match(/(?:^|\s)([가-힣0-9]+(?:동|읍|면|가))(?=\s|$)/);
+      if (mAddr) dong = mAddr[1];
+    }
+
+    const rawAuthor = String(post.author || post.authorName || post.nickname || '').trim();
+    const mWho = rawAuthor.match(/주민\s*\d+/);
+    const who = mWho ? mWho[0].replace(/\s+/g, '') : (rawAuthor.includes('관리자') ? '관리자' : '이웃 주민');
+
+    const parts = [];
+    if (sido) parts.push('<span class="b179-sido">' + escB179(sido) + '</span>');
+    if (sigungu && sigungu !== sido) parts.push('<span class="b179-gu">' + escB179(sigungu) + '</span>');
+    if (dong && dong !== sigungu) parts.push('<span class="b179-dong">' + escB179(dong) + '</span>');
+
+    const regionHtml = parts.join('<span class="b179-dot">·</span>');
+    const html = '<span class="b179-reg-wrap">' + (regionHtml ? regionHtml + ' ' : '') + '<span class="b179-who">' + escB179(who) + '</span></span>';
+
+    return {
+      sig: [sido, sigungu, dong, who].join('|'),
+      html
+    };
+  }
+
+  function matchCommCardPostB179(card, posts) {
+    const directId = card.dataset.id || card.dataset.postId || card.getAttribute('data-id') || card.getAttribute('data-post-id');
+    if (directId) {
+      const hit = posts.find((p) => String(p.id) === String(directId));
+      if (hit) return hit;
+    }
+    const idChild = card.querySelector('[data-id], [data-post-id]');
+    if (idChild) {
+      const cid = idChild.dataset.id || idChild.dataset.postId || idChild.getAttribute('data-id') || idChild.getAttribute('data-post-id');
+      if (cid) {
+        const hit = posts.find((p) => String(p.id) === String(cid));
+        if (hit) return hit;
+      }
+    }
+    const txt = (card.textContent || '').replace(/\s+/g, ' ').trim();
+    for (let i = 0; i < posts.length; i++) {
+      const content = String(posts[i].content || '').replace(/\s+/g, ' ').trim();
+      if (content.length >= 6 && txt.includes(content.slice(0, 16))) return posts[i];
+    }
+    return null;
+  }
+
+  function patchCommCardsB179() {
+    const list = document.getElementById('comm-feed-list');
+    if (!list) return;
+    let posts = [];
+    try {
+      if (typeof state !== 'undefined' && Array.isArray(state.posts)) posts = state.posts;
+    } catch (e) {}
+    if (!posts.length) return;
+
+    const cards = Array.from(list.querySelectorAll('.comm-card'));
+    cards.forEach((card) => {
+      const post = matchCommCardPostB179(card, posts);
+      if (!post) return;
+
+      const reg = parseRegionB179(post);
+      if (!reg) return;
+      const cardSig = String(post.id) + '|' + reg.sig;
+
+      const lv = Number(post.whoLevel) || 2;
+      const lvCls = lv >= 3 ? 'lv3' : (lv === 1 ? 'lv1' : 'lv2');
+      const leaves = Array.from(card.querySelectorAll('span, div, strong, b')).filter((el) => el.children.length === 0);
+
+      leaves.forEach((el) => {
+        const t = (el.textContent || '').trim();
+        if (/^\d{2,3}\s*dB$/i.test(t) && !el.classList.contains('b179-db-soft')) {
+          el.classList.add('b179-db-soft', lvCls);
+        }
+      });
+
+      if (card.dataset.b179Sig === cardSig && card.querySelector('.b179-reg-wrap')) return;
+
+      const rawAuthor = String(post.author || post.authorName || post.nickname || '').trim();
+      const targetEl = leaves.find((el) => {
+        if (el.closest('button') || el.closest('.b179-reg-wrap')) return false;
+        if (el.closest('[class*="reply"], [class*="cmt"], [class*="comment-item"], [class*="comm-reply"]')) return false;
+        const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!t || t.length > 28) return false;
+        if (t.startsWith('↳') || t.includes('공감') || t.includes('댓글') || t.includes('답글') || t.includes('dB')) return false;
+        if (rawAuthor && t === rawAuthor) return true;
+        if (/^[가-힣0-9]+(?:동|읍|면|가)\s+주민\s*\d+$/.test(t)) return true;
+        if (/^주민\s*\d+$/.test(t) || t === '이웃 주민') return true;
+        return false;
+      });
+
+      if (targetEl) {
+        targetEl.innerHTML = reg.html;
+        if (targetEl.parentElement) {
+          targetEl.parentElement.style.gap = '6px';
+          targetEl.parentElement.style.alignItems = 'center';
+          const sib = targetEl.nextElementSibling;
+          if (sib) sib.style.flexShrink = '0';
+        }
+        card.dataset.b179Sig = cardSig;
+      }
+    });
+  }
+
+  let debB179 = null;
+  function runB179() {
+    injectStylesB179();
+    patchCommCardsB179();
+  }
+
+  function initB179() {
+    runB179();
+    const obs = new MutationObserver(() => {
+      if (debB179) return;
+      debB179 = setTimeout(() => {
+        debB179 = null;
+        runB179();
+      }, 80);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    setInterval(runB179, 1800);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB179);
+  } else {
+    initB179();
+  }
+})();
