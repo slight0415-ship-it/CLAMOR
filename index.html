@@ -1,143 +1,40 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<style id="hide-old-splash">
-    #screen-splash { background: #F8FAFC !important; overflow: hidden !important; position: fixed !important; inset: 0 !important; padding: 0 !important; }
-    #screen-splash > *:not(#splash-v115-root):not(#b174-instant-splash) { display: none !important; }
-    img[src*="UklGRkoxAABXRUJQ"] { opacity: 0 !important; visibility: hidden !important; }
-
-    /* 0ms 즉시 스플래시(#b174-instant-splash)와 패치 스플래시(#splash-v115-root) 1:1 픽셀 통일 */
-    #screen-splash #b174-instant-splash,
-    #screen-splash #splash-v115-root {
-      position: relative !important; width: 100% !important; height: 100% !important;
-      max-width: 480px !important; margin: 0 auto !important;
-      display: flex !important; flex-direction: column !important;
-      background: #F8FAFC !important; overflow: hidden !important; box-sizing: border-box !important;
-      font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-top,
-    #screen-splash #splash-v115-root .sp15-topbar {
-      display: flex !important; justify-content: space-between !important; align-items: center !important;
-      padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 6px 20px !important;
-      flex-shrink: 0 !important; box-sizing: border-box !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-ver,
-    #screen-splash #splash-v115-root .sp15-ver {
-      font-size: 11px !important; font-weight: 600 !important; color: #1D4ED8 !important;
-      background: #EFF6FF !important; padding: 3px 9px !important; border-radius: 999px !important;
-      line-height: 1.3 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-skip,
-    #screen-splash #splash-v115-root .sp15-skip {
-      border: none !important; background: transparent !important;
-      font-size: 14px !important; font-weight: 500 !important; color: #6B7684 !important;
-      padding: 4px !important; line-height: 1.3 !important; letter-spacing: -0.02em !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-head,
-    #screen-splash #splash-v115-root .sp15-header {
-      text-align: center !important; padding: 10px 18px 6px 18px !important;
-      flex-shrink: 0 !important; box-sizing: border-box !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-sub,
-    #screen-splash #splash-v115-root .sp15-sub {
-      font-size: 13.5px !important; font-weight: 500 !important; color: #6B7684 !important;
-      margin: 0 0 5px 0 !important; line-height: 1.35 !important; letter-spacing: -0.02em !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-title,
-    #screen-splash #splash-v115-root .sp15-title {
-      font-size: clamp(20px, 5.4vw, 22.5px) !important; font-weight: 700 !important; color: #191F28 !important;
-      line-height: 1.3 !important; letter-spacing: -0.03em !important; margin: 0 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-dots,
-    #screen-splash #splash-v115-root .sp15-dots {
-      display: flex !important; justify-content: center !important; align-items: center !important;
-      gap: 6px !important; padding: 8px 0 12px 0 !important; flex-shrink: 0 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-dot,
-    #screen-splash #splash-v115-root .sp15-dot {
-      width: 6px !important; height: 6px !important; padding: 0 !important; border: none !important;
-      border-radius: 999px !important; background: #DFE4EA !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-dot.on,
-    #screen-splash #splash-v115-root .sp15-dot.active {
-      width: 20px !important; background: #2563EB !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-stage,
-    #screen-splash #splash-v115-root .sp15-stage {
-      flex: 1 1 auto !important; min-height: 0 !important; position: relative !important;
-      width: 100% !important; overflow: hidden !important; box-sizing: border-box !important;
-    }
-    #screen-splash #splash-v115-root .sp15-slide[data-sp15-slide="0"].active {
-      position: absolute !important; inset: 0 !important; display: flex !important;
-      align-items: center !important; justify-content: center !important;
-      padding: 0 !important; animation: none !important; transition: none !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-mid,
-    #screen-splash #splash-v115-root .sp15-intro-wrap {
-      width: 100% !important; max-width: 344px !important; height: 100% !important;
-      margin: 0 auto !important; display: flex !important; flex-direction: column !important;
-      align-items: center !important; justify-content: center !important;
-      padding: 0 22px 92px 22px !important; box-sizing: border-box !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-logo,
-    #screen-splash #splash-v115-root .sp15-logo-img {
-      width: 86px !important; height: 86px !important; border-radius: 22px !important;
-      display: block !important; box-shadow: 0 10px 26px rgba(11, 27, 68, 0.18) !important;
-      margin: 0 0 14px 0 !important; flex-shrink: 0 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-brand,
-    #screen-splash #splash-v115-root .sp15-brand-name {
-      font-size: 20px !important; font-weight: 800 !important; color: #1D4ED8 !important;
-      letter-spacing: -0.03em !important; line-height: 1.25 !important; margin: 0 0 34px 0 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-who,
-    #screen-splash #splash-v115-root .sp15-who-wrap {
-      width: 100% !important; text-align: left !important; border: none !important; border-left: none !important;
-      background: #FFFFFF !important; border-radius: 16px !important; padding: 15px 16px !important;
-      box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important; box-sizing: border-box !important;
-      transition: none !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-who-tag,
-    #screen-splash #splash-v115-root .sp15-who-badge {
-      display: inline-block !important; font-size: 11.5px !important; font-weight: 700 !important;
-      color: #1D4ED8 !important; background: #EFF6FF !important; padding: 4px 10px !important;
-      border-radius: 999px !important; margin: 0 0 9px 0 !important; line-height: 1.25 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-who-desc,
-    #screen-splash #splash-v115-root .sp15-who-desc {
-      font-size: 14px !important; line-height: 1.62 !important; color: #333D4B !important;
-      font-weight: 400 !important; word-break: keep-all !important; margin: 0 !important;
-      letter-spacing: -0.02em !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-who-desc b,
-    #screen-splash #splash-v115-root .sp15-who-desc b {
-      font-weight: 700 !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-cta,
-    #screen-splash #splash-v115-root .sp15-cta-bar {
-      position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-      display: flex !important; align-items: center !important; gap: 8px !important;
-      padding: 40px 20px max(20px, env(safe-area-inset-bottom)) 20px !important;
-      background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,0.86) 38%, #F8FAFC 76%) !important;
-      box-sizing: border-box !important; z-index: 20 !important;
-    }
-    #screen-splash #splash-v115-root .sp15-btn-prev {
-      flex: 0 0 74px !important; height: 50px !important; border-radius: 14px !important;
-      border: none !important; background: #EEF1F5 !important; color: #4E5968 !important;
-      font-size: 14.5px !important; font-weight: 600 !important; letter-spacing: -0.02em !important;
-      box-shadow: none !important;
-    }
-    #screen-splash #b174-instant-splash .bi74-next,
-    #screen-splash #splash-v115-root .sp15-btn-next {
-      flex: 1 1 auto !important; width: 100% !important; height: 50px !important;
-      border-radius: 14px !important; border: none !important;
-      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
-      color: #FFFFFF !important; font-size: 15.5px !important; font-weight: 700 !important;
-      display: flex !important; align-items: center !important; justify-content: center !important;
-      letter-spacing: -0.02em !important; box-shadow: 0 6px 16px rgba(30, 58, 138, 0.22) !important;
-      transition: none !important;
-    }
-  </style>
+<section class="screen" id="screen-splash">
+      <div id="b174-instant-splash">
+        <div class="bi74-top">
+          <span class="bi74-ver">v1.1.0</span>
+          <span class="bi74-skip">건너뛰기</span>
+        </div>
+        <div class="bi74-head">
+          <div class="bi74-sub">소음 없는 쾌적한 우리 동네</div>
+          <div class="bi74-title">조용히 살 권리 지킴이</div>
+        </div>
+        <div class="bi74-dots">
+          <span class="bi74-dot on"></span><span class="bi74-dot"></span><span class="bi74-dot"></span><span class="bi74-dot"></span><span class="bi74-dot"></span>
+        </div>
+        <div class="bi74-stage">
+          <div class="bi74-mid">
+            <img class="bi74-logo" src="./icon-192.png?v=1.0.0-b156" alt="53데시벨">
+            <div class="bi74-brand">53데시벨</div>
+            <div class="bi74-who">
+              <div class="bi74-who-tag">WHO 환경소음 가이드라인</div>
+              <p class="bi74-who-desc">세계보건기구(WHO)는 <b style="color:#DC2626;">53dB 이상의 소음</b>에 지속 노출될 경우 <b>수면장애, 만성 스트레스, 심혈관 질환 등 건강에 심각한 악영향</b>을 미친다고 경고합니다.</p>
+            </div>
+          </div>
+        </div>
+        <div class="bi74-cta"><div class="bi74-next">다음</div></div>
+      </div>
+      <div hidden>
+        <button type="button" id="btn-splash-skip">건너뛰기</button>
+        <div id="sp-eyebrow"></div><h1 id="sp-headline"></h1>
+        <div id="sp-dots"><button type="button" class="sp-dot" data-step="1"></button></div>
+        <div id="sp-stage"><div data-sp-pane="1"></div></div>
+        <button type="button" id="btn-splash-prev" hidden>이전</button>
+        <button type="button" id="btn-splash-next">다음</button>
+      </div>
+    </section>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
