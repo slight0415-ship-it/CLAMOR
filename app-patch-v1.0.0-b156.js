@@ -11352,19 +11352,20 @@ function setupRecentLoginBadgeB158() {
 })();
 
 /* =========================================================================
-   0-14. b174 통합 고도화 모듈 (실전 배포 완성팩)
-         1) 스플래시 중복 웹폰트 차단 (조각 노출·깜빡임 방지)
-         2) 소음지도 UI 전면 통일 (+ 소음 기록, 준비중 2칸 제거 → 마이페이지 5탭, 텍스트·컬러 통일)
-         3) 우리동네 소음패턴 고도화 (지도 원 강도별 컬러 일치 + AI 본문·댓글 주기/요일/복수시간대 추출)
-         4) 전국 소음 제보·로비 최신카드·상세 1줄 행정구역(시·도·시·군·구·동 주민N) 완전 보정
+   0-14. b175 통합 고도화 모듈 (b174 전체 대체)
+         1) 스플래시 중복 웹폰트 차단
+         2) 소음지도 UI 전면 통일 (+ 소음 기록, 준비중 2칸 제거 → 마이페이지 5탭)
+         3) 우리동네 소음패턴 고도화 (지도 원 강도별 컬러 일치 + AI 주기/요일/복수시간대 분석)
+         4) 전국 소음 제보(.b166-card) 행정구역 3단계(시·도·시·군·구·동 주민N) + dB 배지
+         5) 전국 소음 제보 '현장 보기 ›' → openDetailV2 직행 및 로비 자동 되돌아감 버그 완전 수정
    ========================================================================= */
 ;(function () {
   'use strict';
 
-  const B174_STYLE_ID = 'b174-unified-styles';
-  const B174_PATTERN_ID = 'modal-area-pattern-b174';
+  const B175_STYLE_ID = 'b175-unified-styles';
+  const B175_PATTERN_ID = 'modal-area-pattern-b174';
 
-  const SIDO_RULES_B174 = [
+  const SIDO_RULES_B175 = [
     [/서울(?:특별시)?/, '서울'],
     [/부산(?:광역시)?/, '부산'],
     [/대구(?:광역시)?/, '대구'],
@@ -11384,11 +11385,11 @@ function setupRecentLoginBadgeB158() {
     [/제주(?:특별자치도|도)?/, '제주']
   ];
 
-  function escB174(str) {
+  function escB175(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function getSortedPostsB174() {
+  function getSortedPostsB175() {
     try {
       if (typeof state !== 'undefined' && Array.isArray(state.posts)) {
         return state.posts.slice().sort((a, b) => {
@@ -11401,27 +11402,35 @@ function setupRecentLoginBadgeB158() {
     return [];
   }
 
-  function getDbBadgeInfoB174(p) {
+  function getDbBadgeInfoB175(p) {
     const lv = Number(p && p.whoLevel) || 2;
     if (lv >= 3) return { lv: 3, db: '102dB', label: '심각', stroke: '#DC2626', fill: '#EF4444', bg: '#FEF2F2', fg: '#DC2626' };
     if (lv === 1) return { lv: 1, db: '58dB', label: '약함', stroke: '#2563EB', fill: '#3B82F6', bg: '#EFF6FF', fg: '#1D4ED8' };
     return { lv: 2, db: '82dB', label: '주의', stroke: '#D97706', fill: '#F59E0B', bg: '#FFFBEB', fg: '#D97706' };
   }
 
-  function removeDuplicateFontB174() {
+  function removeDuplicateFontB175() {
     const dup = document.getElementById('pretendard-font-b159');
     if (dup) dup.remove();
   }
 
-  function parseRegionAndAuthorB174(post) {
-    if (!post) return { sido: '', sigungu: '', dong: '', who: '이웃 주민', html: '<span class="b174-reg-who">이웃 주민</span>' };
+  function syncOverlayVisibilityB175() {
+    const subOpen = ['screen-detail', 'screen-write', 'screen-pin-picker', 'screen-lawyer-map'].some((id) => {
+      const el = document.getElementById(id);
+      return !!(el && !el.hidden && el.style.display !== 'none');
+    });
+    document.body.classList.toggle('b175-detail-open', subOpen);
+  }
+
+  function parseRegionAndAuthorB175(post) {
+    if (!post) return { sido: '', sigungu: '', dong: '', who: '이웃 주민', regionText: '', regionHtml: '', html: '<span class="b174-reg-who">이웃 주민</span>' };
 
     const addrPool = [post.sido || '', post.roadAddr || '', post.jibunAddr || '', post.address || ''].join(' ').trim();
 
     let sido = '';
-    for (let i = 0; i < SIDO_RULES_B174.length; i++) {
-      if (SIDO_RULES_B174[i][0].test(addrPool)) {
-        sido = SIDO_RULES_B174[i][1];
+    for (let i = 0; i < SIDO_RULES_B175.length; i++) {
+      if (SIDO_RULES_B175[i][0].test(addrPool)) {
+        sido = SIDO_RULES_B175[i][1];
         break;
       }
     }
@@ -11455,12 +11464,12 @@ function setupRecentLoginBadgeB158() {
     const who = mWho ? mWho[0].replace(/\s+/g, '') : (rawAuthor.includes('관리자') ? '관리자' : '이웃 주민');
 
     const parts = [];
-    if (sido) parts.push('<span class="b174-reg-sido">' + escB174(sido) + '</span>');
-    if (sigungu && sigungu !== sido) parts.push('<span class="b174-reg-gu">' + escB174(sigungu) + '</span>');
-    if (dong && dong !== sigungu) parts.push('<span class="b174-reg-dong">' + escB174(dong) + '</span>');
+    if (sido) parts.push('<span class="b174-reg-sido">' + escB175(sido) + '</span>');
+    if (sigungu && sigungu !== sido) parts.push('<span class="b174-reg-gu">' + escB175(sigungu) + '</span>');
+    if (dong && dong !== sigungu) parts.push('<span class="b174-reg-dong">' + escB175(dong) + '</span>');
 
     const regionHtml = parts.join('<span class="b174-reg-dot">·</span>');
-    const html = (regionHtml ? regionHtml + ' ' : '') + '<span class="b174-reg-who">' + escB174(who) + '</span>';
+    const html = (regionHtml ? regionHtml + ' ' : '') + '<span class="b174-reg-who">' + escB175(who) + '</span>';
 
     return {
       sido,
@@ -11473,18 +11482,22 @@ function setupRecentLoginBadgeB158() {
     };
   }
 
-  function injectStylesB174() {
-    if (document.getElementById(B174_STYLE_ID)) return;
+  function injectStylesB175() {
+    const old174 = document.getElementById('b174-unified-styles');
+    if (old174) old174.remove();
+    if (document.getElementById(B175_STYLE_ID)) return;
     const style = document.createElement('style');
-    style.id = B174_STYLE_ID;
+    style.id = B175_STYLE_ID;
     style.textContent = [
+      'body.b175-detail-open #home-lobby-b157, body.b175-detail-open #hl58-bottom-nav { display: none !important; }',
+
       '.b174-reg-line { display: inline-flex; align-items: baseline; flex-wrap: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.02em; }',
       '.b174-reg-sido { color: #8B95A1 !important; font-weight: 500 !important; font-size: 12.5px !important; }',
       '.b174-reg-gu { color: #4E5968 !important; font-weight: 600 !important; font-size: 13px !important; }',
       '.b174-reg-dong { color: #191F28 !important; font-weight: 700 !important; font-size: 13.5px !important; }',
       '.b174-reg-dot { color: #CBD5E1 !important; font-weight: 600 !important; margin: 0 2px !important; font-size: 12px !important; }',
       '.b174-reg-who { color: #6B7684 !important; font-weight: 500 !important; font-size: 12.5px !important; margin-left: 5px !important; }',
-      '.b174-db-chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 5px; vertical-align: middle; }',
+      '.b174-db-chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 2px; vertical-align: middle; flex-shrink: 0; }',
 
       '.bottom-tab-bar .tab-placeholder { display: none !important; }',
       '.bottom-tab-bar {',
@@ -11598,15 +11611,11 @@ function setupRecentLoginBadgeB158() {
     document.head.appendChild(style);
   }
 
-  function patchNoiseMapScreenB174() {
+  function patchNoiseMapScreenB175() {
     const writeBtn = document.getElementById('btn-open-write');
-    if (writeBtn && writeBtn.textContent.trim() !== '+ 소음 기록') {
-      writeBtn.textContent = '+ 소음 기록';
-    }
+    if (writeBtn && writeBtn.textContent.trim() !== '+ 소음 기록') writeBtn.textContent = '+ 소음 기록';
     const commWriteBtn = document.getElementById('btn-comm-write');
-    if (commWriteBtn && commWriteBtn.textContent.trim() !== '+ 소음 기록') {
-      commWriteBtn.textContent = '+ 소음 기록';
-    }
+    if (commWriteBtn && commWriteBtn.textContent.trim() !== '+ 소음 기록') commWriteBtn.textContent = '+ 소음 기록';
 
     const searchBtn = document.getElementById('btn-toggle-search');
     if (searchBtn && searchBtn.dataset.b174Styled !== '1') {
@@ -11645,7 +11654,7 @@ function setupRecentLoginBadgeB158() {
 
     const slides = document.querySelectorAll('#feed-list .spot-slide[data-id]');
     if (slides.length) {
-      const posts = getSortedPostsB174();
+      const posts = getSortedPostsB175();
       const postMap = new Map(posts.map((p) => [String(p.id), p]));
       slides.forEach((sl) => {
         const p = postMap.get(String(sl.dataset.id));
@@ -11653,99 +11662,87 @@ function setupRecentLoginBadgeB158() {
         const meta = sl.querySelector('.sc-author-meta');
         if (meta && meta.dataset.b174Sig !== String(p.id)) {
           meta.dataset.b174Sig = String(p.id);
-          const reg = parseRegionAndAuthorB174(p);
+          const reg = parseRegionAndAuthorB175(p);
           const ts = Number(p.timestamp || p.createdAt || 0);
           const tStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
-          meta.innerHTML = '<span class="b174-reg-line">' + reg.html + (tStr ? ' · ' + escB174(tStr) : '') + '</span>';
+          meta.innerHTML = '<span class="b174-reg-line">' + reg.html + (tStr ? ' · ' + escB175(tStr) : '') + '</span>';
         }
       });
     }
   }
 
-  function findPostForFeedCardB174(card, posts) {
-    const pid = card.dataset.postId || card.dataset.id || card.getAttribute('data-post-id') || card.getAttribute('data-open-post');
-    if (pid) {
-      const hit = posts.find((p) => String(p.id) === String(pid));
-      if (hit) return hit;
+  function matchB166CardToPostB175(card, posts) {
+    const bodyEl = card.querySelector('.b166-card-body');
+    const typeEl = card.querySelector('.b166-type-txt');
+    const bodyTxt = (bodyEl ? bodyEl.textContent : '').replace(/\s+/g, ' ').trim();
+    const typeTxt = (typeEl ? typeEl.textContent : '').replace(/\s+/g, ' ').trim();
+
+    if (bodyTxt) {
+      const exact = posts.find((p) => String(p.content || '').replace(/\s+/g, ' ').trim() === bodyTxt);
+      if (exact) return exact;
+      const prefix = bodyTxt.slice(0, 14);
+      if (prefix.length >= 2) {
+        const partial = posts.find((p) => String(p.content || '').replace(/\s+/g, ' ').trim().includes(prefix));
+        if (partial) return partial;
+      }
     }
-    const cardTxt = (card.textContent || '').replace(/\s+/g, ' ').trim();
-    for (let i = 0; i < posts.length; i++) {
-      const p = posts[i];
-      const snippet = String(p.content || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-      if (snippet.length >= 6 && cardTxt.includes(snippet)) return p;
+    if (typeTxt) {
+      const byCat = posts.find((p) => String(p.category || '').trim() === typeTxt);
+      if (byCat) return byCat;
     }
-    for (let i = 0; i < posts.length; i++) {
-      const p = posts[i];
-      if (p.category && cardTxt.includes(p.category)) return p;
-    }
+    const idx = Number(card.dataset.pidx);
+    if (!isNaN(idx) && posts[idx]) return posts[idx];
     return null;
   }
 
-  function patchNationalFeedAndDetailB174() {
-    const posts = getSortedPostsB174();
+  function patchNationalFeedAndDetailB175() {
+    const posts = getSortedPostsB175();
     if (!posts.length) return;
 
     const feed = document.getElementById('b166-cat-feed');
     if (feed) {
-      const candidates = Array.from(feed.querySelectorAll('[data-post-id], [data-id], .b166-card, .hl60-post-card, article, div')).filter((el) => {
-        if (el.id === 'b166-cat-feed') return false;
-        const t = (el.textContent || '');
-        if (!t.includes('현장 보기') || !t.includes('공감')) return false;
-        if (el.querySelectorAll('*').length > 45) return false;
-        return !Array.from(el.children).some((ch) => (ch.textContent || '').includes('현장 보기') && (ch.textContent || '').includes('공감'));
-      });
-
-      candidates.forEach((card) => {
-        const post = findPostForFeedCardB174(card, posts);
+      const cards = Array.from(feed.querySelectorAll('.b166-card'));
+      cards.forEach((card) => {
+        const post = matchB166CardToPostB175(card, posts);
         if (!post) return;
-        const reg = parseRegionAndAuthorB174(post);
-        const dbInfo = getDbBadgeInfoB174(post);
-        const sig = String(post.id) + '|' + reg.regionText + '|' + reg.who;
-        if (card.dataset.b174FixedSig === sig) return;
-        card.dataset.b174FixedSig = sig;
+        const reg = parseRegionAndAuthorB175(post);
+        const dbInfo = getDbBadgeInfoB175(post);
+        const sig = String(post.id) + '|' + reg.regionText + '|' + reg.who + '|' + dbInfo.db;
 
-        const subEls = Array.from(card.querySelectorAll('div, span, p'));
-        let replacedReg = false;
-        for (let i = 0; i < subEls.length; i++) {
-          const el = subEls[i];
-          if (el.closest('.b174-reg-line')) continue;
-          const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-          if (t.length < 2 || t.length > 36) continue;
-          if (t.includes('현장 보기') || t.includes('공감') || t.includes('발생 중') || t.includes('해결됨') || t.includes('실내') || t.includes('실외')) continue;
-          const isRegionAuthor = (t.includes('이웃 주민') || /주민\d+/.test(t)) && !t.includes('전');
-          if (isRegionAuthor) {
-            const hasMoreSpecific = Array.from(el.children).some((ch) => {
-              const ct = (ch.textContent || '').trim();
-              return (ct.includes('이웃 주민') || /주민\d+/.test(ct)) && ct.length < t.length;
-            });
-            if (!hasMoreSpecific) {
-              el.innerHTML = '<span class="b174-reg-line">' + reg.html + '</span>';
-              replacedReg = true;
-              break;
-            }
-          }
-        }
-        if (!replacedReg) {
-          const whoEl = subEls.find((el) => el.children.length === 0 && ((el.textContent || '').trim() === '이웃 주민' || /^주민\d+$/.test((el.textContent || '').trim())));
-          if (whoEl && whoEl.parentElement) {
-            const prev = whoEl.previousElementSibling;
-            if (prev && prev.children.length === 0 && !/실내|실외|발생|해결/.test(prev.textContent || '')) {
-              prev.remove();
-            }
-            whoEl.outerHTML = '<span class="b174-reg-line">' + reg.html + '</span>';
-          }
-        }
+        if (card.dataset.b175Sig !== sig) {
+          card.dataset.b175Sig = sig;
+          card.dataset.b175PostId = String(post.id);
 
-        if (!(card.textContent || '').includes('dB')) {
-          const catEl = subEls.find((el) => el.children.length === 0 && post.category && (el.textContent || '').trim() === post.category);
-          if (catEl) {
+          const regLeft = card.querySelector('.b166-card-region-l');
+          if (regLeft) {
+            regLeft.innerHTML = '<span class="b174-reg-line">' + reg.html + '</span>';
+          }
+
+          const badgesWrap = card.querySelector('.b166-card-badges');
+          if (badgesWrap && !badgesWrap.querySelector('.b174-db-chip, .b166-db-badge')) {
             const chip = document.createElement('span');
             chip.className = 'b174-db-chip';
             chip.style.background = dbInfo.bg;
             chip.style.color = dbInfo.fg;
             chip.textContent = dbInfo.db;
-            catEl.insertAdjacentElement('afterend', chip);
+            badgesWrap.appendChild(chip);
           }
+        }
+
+        if (card.dataset.b175ClickBound !== '1') {
+          card.dataset.b175ClickBound = '1';
+          card.addEventListener('click', (e) => {
+            const pid = card.dataset.b175PostId || (post && post.id);
+            if (!pid) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const fEl = document.getElementById('b166-cat-feed');
+            if (fEl) fEl.remove();
+            document.body.classList.add('b175-detail-open');
+            if (typeof openDetailV2 === 'function') {
+              openDetailV2(pid);
+            }
+          }, true);
         }
       });
     }
@@ -11757,7 +11754,7 @@ function setupRecentLoginBadgeB158() {
         const originCard = document.getElementById('v2-origin-card');
         const pill = originCard && originCard.querySelector('.v2-author-pill');
         if (pill) {
-          const reg = parseRegionAndAuthorB174(activePost);
+          const reg = parseRegionAndAuthorB175(activePost);
           const sig = String(activePost.id) + '|' + reg.regionText + '|' + reg.who;
           if (pill.dataset.b174Sig !== sig) {
             pill.dataset.b174Sig = sig;
@@ -11774,14 +11771,14 @@ function setupRecentLoginBadgeB158() {
     const latestCard = lobby && lobby.querySelector('[data-open-post]');
     if (latestCard && posts[0]) {
       const dongTag = latestCard.querySelector('.hl60-dong-tag');
-      const reg = parseRegionAndAuthorB174(posts[0]);
+      const reg = parseRegionAndAuthorB175(posts[0]);
       if (dongTag && reg.regionText && dongTag.textContent !== reg.regionText) {
         dongTag.textContent = reg.regionText;
       }
     }
   }
 
-  function analyzePostPatternAI_B174(post) {
+  function analyzePostPatternAI_B175(post) {
     const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
     const textChunks = [String(post.content || ''), String(post.title || '')];
     if (Array.isArray(post.comments)) {
@@ -11893,8 +11890,7 @@ function setupRecentLoginBadgeB158() {
         aiNotes.push('주말 반복');
       }
       DAYS.forEach((dName, idx) => {
-        const reDay = new RegExp(dName + '(?:요일|욜)');
-        if (reDay.test(combinedDayStr)) {
+        if (new RegExp(dName + '(?:요일|욜)').test(combinedDayStr)) {
           daysSet.add(idx);
           aiNotes.push(dName + '요일 감지');
         }
@@ -11920,22 +11916,20 @@ function setupRecentLoginBadgeB158() {
       }
     }
 
-    const dbInfo = getDbBadgeInfoB174(post);
-    const uniqueNotes = Array.from(new Set(aiNotes)).slice(0, 4);
-
+    const dbInfo = getDbBadgeInfoB175(post);
     return {
       hours: Array.from(hoursSet).sort((a, b) => a - b),
       days: Array.from(daysSet).sort((a, b) => a - b),
       lv: dbInfo.lv,
       dbInfo,
-      aiNotes: uniqueNotes
+      aiNotes: Array.from(new Set(aiNotes)).slice(0, 4)
     };
   }
 
-  function matchRegionQueryB174(post, queryText) {
+  function matchRegionQueryB175(post, queryText) {
     const q = String(queryText || '').trim();
     if (!q) return true;
-    const reg = parseRegionAndAuthorB174(post);
+    const reg = parseRegionAndAuthorB175(post);
     const hay = [
       reg.sido, reg.sigungu, reg.dong,
       post.adminDong || '', post.dong || '', post.sigungu || '',
@@ -11956,8 +11950,8 @@ function setupRecentLoginBadgeB158() {
     });
   }
 
-  function openAreaNoisePatternB174(initialQuery) {
-    ['modal-area-pattern-b158', 'modal-area-pattern-b169', B174_PATTERN_ID].forEach((id) => {
+  function openAreaNoisePatternB175(initialQuery) {
+    ['modal-area-pattern-b158', 'modal-area-pattern-b169', B175_PATTERN_ID].forEach((id) => {
       const old = document.getElementById(id);
       if (old) old.remove();
     });
@@ -11967,7 +11961,7 @@ function setupRecentLoginBadgeB158() {
     const defaultAddr = String(initialQuery || rawDong || '만수2동').trim();
 
     const overlay = document.createElement('div');
-    overlay.id = B174_PATTERN_ID;
+    overlay.id = B175_PATTERN_ID;
     overlay.className = 'hl60-sub-overlay';
     overlay.style.zIndex = '9989';
     overlay.innerHTML =
@@ -11978,7 +11972,7 @@ function setupRecentLoginBadgeB158() {
       '<div class="hl60-sub-body">' +
       '  <div class="hl60-addr-bar">' +
       '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
-      '    <input type="text" class="hl60-addr-inp" id="b174-pat-inp" value="' + escB174(defaultAddr) + '" placeholder="동네명, 도로명 주소 또는 건물명 입력" />' +
+      '    <input type="text" class="hl60-addr-inp" id="b174-pat-inp" value="' + escB175(defaultAddr) + '" placeholder="동네명, 도로명 주소 또는 건물명 입력" />' +
       '    <button type="button" class="hl60-addr-go" id="b174-pat-go">조회</button>' +
       '  </div>' +
       '  <div id="b174-pat-map" class="hl60-pat-map"></div>' +
@@ -12002,9 +11996,9 @@ function setupRecentLoginBadgeB158() {
 
     function renderPattern(queryText, isInitial) {
       const q = String(queryText || '').trim();
-      const posts = getSortedPostsB174();
-      const matched = posts.filter((p) => matchRegionQueryB174(p, q));
-      const analyzed = matched.map((p) => ({ post: p, ai: analyzePostPatternAI_B174(p) }));
+      const posts = getSortedPostsB175();
+      const matched = posts.filter((p) => matchRegionQueryB175(p, q));
+      const analyzed = matched.map((p) => ({ post: p, ai: analyzePostPatternAI_B175(p) }));
 
       const mapBox = overlay.querySelector('#b174-pat-map');
       if (mapBox && window.kakao && kakao.maps) {
@@ -12084,13 +12078,13 @@ function setupRecentLoginBadgeB158() {
       }).join('');
 
       if (matched.length === 0) {
-        detailEl.innerHTML = '<strong>' + escB174(q || '선택 지역') + '</strong> 인근에 아직 등록된 소음 기록이 없습니다. 기록이 등록되면 요일·시간대별 패턴이 표시됩니다.';
+        detailEl.innerHTML = '<strong>' + escB175(q || '선택 지역') + '</strong> 인근에 아직 등록된 소음 기록이 없습니다. 기록이 등록되면 요일·시간대별 패턴이 표시됩니다.';
       } else {
         const notesHtml = allNotes.size
-          ? '<div class="b174-ai-tags">' + Array.from(allNotes).slice(0, 5).map((n) => '<span class="b174-ai-tag">AI · ' + escB174(n) + '</span>').join('') + '</div>'
+          ? '<div class="b174-ai-tags">' + Array.from(allNotes).slice(0, 5).map((n) => '<span class="b174-ai-tag">AI · ' + escB175(n) + '</span>').join('') + '</div>'
           : '';
         detailEl.innerHTML =
-          '<div><strong>' + escB174(q) + '</strong> 인근 총 <strong>' + matched.length + '건</strong>의 제보 내용과 댓글을 AI가 분석해 반영했습니다. 칸을 터치해 상세를 확인하세요.</div>' +
+          '<div><strong>' + escB175(q) + '</strong> 인근 총 <strong>' + matched.length + '건</strong>의 제보 내용과 댓글을 AI가 분석해 반영했습니다. 칸을 터치해 상세를 확인하세요.</div>' +
           notesHtml;
       }
 
@@ -12104,9 +12098,9 @@ function setupRecentLoginBadgeB158() {
           const topEntry = info.entries.slice().sort((a, b) => b.ai.lv - a.ai.lv)[0];
           const p = topEntry.post;
           const db = topEntry.ai.dbInfo;
-          const reg = parseRegionAndAuthorB174(p);
+          const reg = parseRegionAndAuthorB175(p);
           const tagsHtml = topEntry.ai.aiNotes.length
-            ? '<div class="b174-ai-tags">' + topEntry.ai.aiNotes.map((n) => '<span class="b174-ai-tag">AI · ' + escB174(n) + '</span>').join('') + '</div>'
+            ? '<div class="b174-ai-tags">' + topEntry.ai.aiNotes.map((n) => '<span class="b174-ai-tag">AI · ' + escB175(n) + '</span>').join('') + '</div>'
             : '';
 
           detailEl.innerHTML =
@@ -12115,7 +12109,7 @@ function setupRecentLoginBadgeB158() {
             '  <span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:' + db.bg + ';color:' + db.fg + ';">' + db.label + ' · ' + db.db + '</span>' +
             '</div>' +
             '<div style="margin-bottom:4px;"><span class="b174-reg-line">' + reg.html + '</span></div>' +
-            '<div style="color:#333D4B;font-size:13px;line-height:1.48;">' + escB174(p.content || p.category || '소음 제보 기록') + '</div>' +
+            '<div style="color:#333D4B;font-size:13px;line-height:1.48;">' + escB175(p.content || p.category || '소음 제보 기록') + '</div>' +
             tagsHtml +
             '<button type="button" class="b174-pat-go-detail" id="b174-pat-open-post">이 소음 현장 보기 ›</button>';
 
@@ -12123,6 +12117,7 @@ function setupRecentLoginBadgeB158() {
           if (goPostBtn) {
             goPostBtn.onclick = () => {
               overlay.remove();
+              document.body.classList.add('b175-detail-open');
               if (typeof openDetailV2 === 'function') openDetailV2(p.id);
             };
           }
@@ -12138,31 +12133,31 @@ function setupRecentLoginBadgeB158() {
     renderPattern(defaultAddr, true);
   }
 
-  function hookPatternTriggersB174() {
+  function hookPatternTriggersB175() {
     const lobby = document.getElementById('home-lobby-b157');
     if (lobby) {
       lobby.querySelectorAll('.hl60-qbtn').forEach((btn) => {
         const txt = (btn.textContent || '').replace(/\s+/g, '');
-        if (/소음패턴|패턴/.test(txt) && btn.dataset.b174PatBound !== '1') {
-          btn.dataset.b174PatBound = '1';
+        if (/소음패턴|패턴/.test(txt) && btn.dataset.b175PatBound !== '1') {
+          btn.dataset.b175PatBound = '1';
           btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopImmediatePropagation();
-            openAreaNoisePatternB174();
+            openAreaNoisePatternB175();
           }, true);
         }
       });
 
       const searchInp = lobby.querySelector('#hl58-main-search');
-      if (searchInp && searchInp.dataset.b174SearchBound !== '1') {
-        searchInp.dataset.b174SearchBound = '1';
+      if (searchInp && searchInp.dataset.b175SearchBound !== '1') {
+        searchInp.dataset.b175SearchBound = '1';
         searchInp.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             const val = (searchInp.value || '').trim();
             if (val) {
               e.preventDefault();
               e.stopImmediatePropagation();
-              openAreaNoisePatternB174(val);
+              openAreaNoisePatternB175(val);
             }
           }
         }, true);
@@ -12170,14 +12165,14 @@ function setupRecentLoginBadgeB158() {
     }
 
     const drawerPat = document.querySelector('#modal-b168-drawer [data-b168-act="pattern"]');
-    if (drawerPat && drawerPat.dataset.b174PatBound !== '1') {
-      drawerPat.dataset.b174PatBound = '1';
+    if (drawerPat && drawerPat.dataset.b175PatBound !== '1') {
+      drawerPat.dataset.b175PatBound = '1';
       drawerPat.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopImmediatePropagation();
         const dr = document.getElementById('modal-b168-drawer');
         if (dr) dr.hidden = true;
-        openAreaNoisePatternB174();
+        openAreaNoisePatternB175();
       }, true);
     }
 
@@ -12186,64 +12181,65 @@ function setupRecentLoginBadgeB158() {
       const inp = old169.querySelector('#b169-pat-inp');
       const q = inp ? inp.value : '';
       old169.remove();
-      openAreaNoisePatternB174(q);
+      openAreaNoisePatternB175(q);
     }
   }
 
-  function setupBackCloseB174() {
+  function setupBackCloseB175() {
     window.addEventListener('popstate', (e) => {
-      const pat = document.getElementById(B174_PATTERN_ID);
+      const pat = document.getElementById(B175_PATTERN_ID);
       if (pat) {
         pat.remove();
         if (e && typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-        try { history.pushState({ _b174Closed: true }, '', window.location.href); } catch (err) {}
+        try { history.pushState({ _b175Closed: true }, '', window.location.href); } catch (err) {}
       }
     }, true);
   }
 
-  let busyB174 = false;
-  let debB174 = null;
+  let busyB175 = false;
+  let debB175 = null;
 
-  function applyAllB174() {
-    if (busyB174) return;
-    busyB174 = true;
+  function applyAllB175() {
+    if (busyB175) return;
+    busyB175 = true;
     try {
-      removeDuplicateFontB174();
-      injectStylesB174();
-      patchNoiseMapScreenB174();
-      patchNationalFeedAndDetailB174();
-      hookPatternTriggersB174();
+      removeDuplicateFontB175();
+      injectStylesB175();
+      syncOverlayVisibilityB175();
+      patchNoiseMapScreenB175();
+      patchNationalFeedAndDetailB175();
+      hookPatternTriggersB175();
     } catch (err) {
-      console.warn('[53dB b174] warning:', err);
+      console.warn('[53dB b175] warning:', err);
     } finally {
-      busyB174 = false;
+      busyB175 = false;
     }
   }
 
-  function scheduleB174() {
-    if (debB174) return;
-    debB174 = setTimeout(() => {
-      debB174 = null;
-      applyAllB174();
-    }, 100);
+  function scheduleB175() {
+    if (debB175) return;
+    debB175 = setTimeout(() => {
+      debB175 = null;
+      applyAllB175();
+    }, 40);
   }
 
-  function initB174() {
-    removeDuplicateFontB174();
-    injectStylesB174();
-    setupBackCloseB174();
-    applyAllB174();
+  function initB175() {
+    removeDuplicateFontB175();
+    injectStylesB175();
+    setupBackCloseB175();
+    applyAllB175();
 
     const obs = new MutationObserver(() => {
-      if (!busyB174) scheduleB174();
+      if (!busyB175) scheduleB175();
     });
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-    setInterval(applyAllB174, 1800);
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    setInterval(applyAllB175, 1600);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initB174);
+    document.addEventListener('DOMContentLoaded', initB175);
   } else {
-    initB174();
+    initB175();
   }
 })();
