@@ -12957,3 +12957,306 @@ function setupRecentLoginBadgeB158() {
     initB177();
   }
 })();
+
+
+/* =========================================================================
+   0-17. b178 독립 모듈: 변호사 탭('활동 변호사'·'쉬운 소음 판례') + 소음공감 탭 + 관련 모달
+         53데시벨 신 UI 전면 통일 (Pretendard 700/500/400 · 소프트 카드 · 브랜드 블루 그라데이션)
+         - '소음 해결 변호\n사' 상단 줄바꿈 깨짐 해결 (1줄 고정 + 컴팩트 필 버튼)
+         - 활동 변호사 빈 화면 '[+ 입점]' 구문구 → '[+ 파트너 신청]' 수정 + 신 UI 카드화
+         - 쉬운 소음 판례 주황 구형 리스트 → 화이트 라운드 카드 + 블루 카테고리 칩 + 판례 상세 모달 통일
+         - 변호사 파트너 신청 모달(#modal-expert-join) · 소음공감 탭(#tab-view-community) 동시 통일
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B178_STYLE_ID = 'b178-legal-comm-ui-styles';
+
+  function injectStylesB178() {
+    if (document.getElementById(B178_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B178_STYLE_ID;
+    style.textContent = [
+      /* 1. 변호사 탭(#tab-view-legal) 상단바 & 서브탭 — 1줄 고정 + 신 UI */
+      '#tab-view-legal { background: #F2F4F6 !important; }',
+      '#tab-view-legal .flat-topbar {',
+      '  height: calc(56px + var(--safe-top)) !important;',
+      '  padding: var(--safe-top) 14px 0 16px !important;',
+      '  background: #FFFFFF !important; border-bottom: 1px solid #F2F4F6 !important;',
+      '  gap: 8px !important; flex-wrap: nowrap !important;',
+      '}',
+      '#tab-view-legal .flat-topbar h2 {',
+      '  font-size: 16px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important; white-space: nowrap !important;',
+      '  flex-shrink: 0 !important; margin: 0 !important; line-height: 1.2 !important;',
+      '}',
+      '#tab-view-legal #btn-open-lawyer-cases {',
+      '  height: 30px !important; padding: 0 10px !important; border-radius: 999px !important;',
+      '  background: #EFF6FF !important; color: #1D4ED8 !important; border: none !important;',
+      '  font-size: 12px !important; font-weight: 600 !important; letter-spacing: -0.02em !important;',
+      '  white-space: nowrap !important; box-shadow: none !important;',
+      '}',
+      '#tab-view-legal #btn-open-lawyer-cases:active { background: #DBEAFE !important; }',
+      '#tab-view-legal #btn-legal-expert-join {',
+      '  height: 30px !important; padding: 0 6px !important; border-radius: 999px !important;',
+      '  background: transparent !important; color: #1D4ED8 !important; border: none !important;',
+      '  font-size: 12.5px !important; font-weight: 700 !important; letter-spacing: -0.02em !important;',
+      '  white-space: nowrap !important;',
+      '}',
+      '#tab-view-legal .pro-underline-tabs {',
+      '  background: #FFFFFF !important; border-bottom: 1px solid #EEF1F4 !important;',
+      '  padding: 0 16px !important; gap: 20px !important;',
+      '}',
+      '#tab-view-legal .btn-ul-tab {',
+      '  height: 44px !important; font-size: 14px !important; font-weight: 500 !important;',
+      '  color: #8B95A1 !important; letter-spacing: -0.02em !important;',
+      '}',
+      '#tab-view-legal .btn-ul-tab.active {',
+      '  color: #191F28 !important; font-weight: 700 !important;',
+      '}',
+      '#tab-view-legal .btn-ul-tab.active::after {',
+      '  height: 2px !important; background: #1D4ED8 !important; bottom: 0 !important;',
+      '}',
+      '#tab-view-legal > .tab-scroll {',
+      '  background: #F2F4F6 !important; padding: 12px 14px 28px 14px !important;',
+      '  gap: 10px !important;',
+      '}',
+
+      /* 2. 활동 변호사 패널(#legal-panel-lawyers) — 안내 배너 & 빈 상태 카드화 */
+      '#legal-panel-lawyers { display: flex; flex-direction: column; gap: 12px; }',
+      '#legal-panel-lawyers > div:first-child {',
+      '  background: #FFFFFF !important; border: none !important; border-radius: 14px !important;',
+      '  padding: 13px 15px !important; font-size: 13px !important; font-weight: 400 !important;',
+      '  color: #4E5968 !important; line-height: 1.55 !important; word-break: keep-all !important;',
+      '  letter-spacing: -0.02em !important; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;',
+      '}',
+      '#legal-panel-lawyers > div:first-child strong {',
+      '  color: #1D4ED8 !important; font-weight: 700 !important;',
+      '}',
+      '#registered-experts-list.pro-flat-list {',
+      '  background: transparent !important; gap: 10px !important;',
+      '}',
+      '#registered-experts-list .lt147-lawyer-card {',
+      '  margin: 0 !important; border: none !important; border-radius: 16px !important;',
+      '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;',
+      '}',
+      '#registered-experts-list .lt148-empty-slot-card {',
+      '  margin: 0 0 10px 0 !important; border-radius: 16px !important;',
+      '}',
+      '.b178-empty-law-card {',
+      '  background: #FFFFFF !important; border-radius: 18px !important;',
+      '  padding: 32px 20px 26px !important; text-align: center !important;',
+      '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;',
+      '  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important;',
+      '}',
+      '.b178-empty-law-ico {',
+      '  width: 48px; height: 48px; border-radius: 16px; background: #EFF6FF;',
+      '  display: flex; align-items: center; justify-content: center; margin-bottom: 4px;',
+      '}',
+      '.b178-empty-law-title {',
+      '  font-size: 15.5px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important; line-height: 1.35 !important; margin: 0 !important;',
+      '}',
+      '.b178-empty-law-desc {',
+      '  font-size: 13px !important; font-weight: 400 !important; color: #6B7684 !important;',
+      '  line-height: 1.52 !important; word-break: keep-all !important; letter-spacing: -0.02em !important;',
+      '  margin: 0 0 10px 0 !important;',
+      '}',
+      '.b178-empty-law-cta {',
+      '  height: 44px !important; padding: 0 22px !important; border: none !important;',
+      '  border-radius: 999px !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important; font-size: 14px !important; font-weight: 700 !important;',
+      '  letter-spacing: -0.02em !important; cursor: pointer !important;',
+      '  box-shadow: 0 5px 14px rgba(30, 58, 138, 0.22) !important;',
+      '  display: inline-flex !important; align-items: center !important; justify-content: center !important;',
+      '}',
+      '.b178-empty-law-cta:active { transform: scale(0.98); }',
+
+      /* 3. 쉬운 소음 판례 패널(#legal-panel-precedents) — 화이트 카드 + 블루 칩 */
+      '#legal-panel-precedents { display: flex; flex-direction: column; gap: 10px; }',
+      '#legal-panel-precedents .case-intro-head {',
+      '  background: #FFFFFF !important; border: none !important; border-radius: 16px !important;',
+      '  padding: 16px 16px 15px !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;',
+      '}',
+      '#legal-panel-precedents .case-intro-head h3 {',
+      '  font-size: 16.5px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  line-height: 1.38 !important; letter-spacing: -0.03em !important; margin: 0 !important;',
+      '}',
+      '#legal-panel-precedents .case-intro-head p {',
+      '  font-size: 12.5px !important; font-weight: 400 !important; color: #6B7684 !important;',
+      '  margin: 5px 0 0 0 !important; letter-spacing: -0.02em !important;',
+      '}',
+      '#precedents-list { display: flex; flex-direction: column; gap: 10px; }',
+      '#precedents-list .precedent-item {',
+      '  background: #FFFFFF !important; border: none !important; border-radius: 16px !important;',
+      '  padding: 15px 16px !important; gap: 8px !important;',
+      '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;',
+      '  transition: transform 0.12s ease !important;',
+      '}',
+      '#precedents-list .precedent-item:active { transform: scale(0.985) !important; }',
+      '#precedents-list .prec-cat {',
+      '  display: inline-flex !important; align-items: center !important; width: fit-content !important;',
+      '  font-size: 11px !important; font-weight: 700 !important; color: #1D4ED8 !important;',
+      '  background: #EFF6FF !important; padding: 3px 9px !important; border-radius: 999px !important;',
+      '  letter-spacing: -0.02em !important;',
+      '}',
+      '#precedents-list .prec-title {',
+      '  font-size: 15.5px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  line-height: 1.42 !important; letter-spacing: -0.025em !important;',
+      '}',
+      '#precedents-list .prec-summary {',
+      '  font-size: 13.5px !important; font-weight: 400 !important; color: #4E5968 !important;',
+      '  line-height: 1.54 !important; letter-spacing: -0.015em !important;',
+      '}',
+      '#precedents-list .prec-meta {',
+      '  display: flex !important; align-items: center !important; justify-content: space-between !important;',
+      '  gap: 8px !important; padding-top: 9px !important; margin-top: 2px !important;',
+      '  border-top: 1px solid #F2F4F6 !important;',
+      '  font-size: 12px !important; font-weight: 500 !important; color: #8B95A1 !important;',
+      '}',
+      '#precedents-list .prec-meta::after {',
+      '  content: "판례 보기 ›"; color: #1D4ED8; font-weight: 600; font-size: 12px; flex-shrink: 0;',
+      '}',
+
+      /* 4. 판례 상세 모달(#modal-precedent) & 변호사 파트너 신청 모달(#modal-expert-join) */
+      '#modal-precedent .native-modal-sheet, #modal-expert-join .native-modal-sheet, #modal-112 .native-modal-sheet {',
+      '  border-radius: 24px 24px 0 0 !important; padding: 18px 18px calc(22px + var(--safe-bottom)) !important;',
+      '  background: #FFFFFF !important;',
+      '}',
+      '#modal-precedent #prec-modal-cat {',
+      '  display: inline-flex !important; font-size: 12px !important; font-weight: 700 !important;',
+      '  color: #1D4ED8 !important; background: #EFF6FF !important;',
+      '  padding: 4px 10px !important; border-radius: 999px !important;',
+      '}',
+      '#modal-precedent #btn-close-precedent, #modal-expert-join #btn-close-expert-join, #modal-112 #btn-close-112 {',
+      '  width: 34px !important; height: 34px !important; padding: 0 !important;',
+      '  border: none !important; border-radius: 999px !important; background: #F2F4F6 !important;',
+      '  color: #4E5968 !important; font-size: 18px !important; font-weight: 500 !important;',
+      '}',
+      '#modal-expert-join .sheet-title-bar h3, #modal-112 .sheet-title-bar h3 {',
+      '  font-size: 17px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important;',
+      '}',
+      '#modal-expert-join .flat-input-box, #modal-expert-join select, #modal-expert-join .write-textarea {',
+      '  background: #F2F4F6 !important; border: 1.5px solid transparent !important;',
+      '  border-radius: 12px !important;',
+      '}',
+      '#modal-expert-join .flat-input-box:focus-within, #modal-expert-join select:focus, #modal-expert-join .write-textarea:focus {',
+      '  background: #FFFFFF !important; border-color: #2563EB !important;',
+      '}',
+      '#modal-expert-join #btn-submit-expert-join {',
+      '  height: 48px !important; min-height: 48px !important; border-radius: 14px !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  font-size: 15px !important; font-weight: 700 !important; letter-spacing: -0.02em !important;',
+      '  box-shadow: 0 5px 14px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#modal-lawyer-preview-v125 .pv146-btn-next, #modal-lawyer-preview-v125 .pv146-btn-done {',
+      '  height: 50px !important; border-radius: 14px !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  font-size: 15px !important; font-weight: 700 !important;',
+      '  box-shadow: 0 5px 14px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#modal-lawyer-preview-v125 .pv146-btn-prev {',
+      '  height: 50px !important; border-radius: 14px !important; border: none !important;',
+      '  background: #EEF1F5 !important; color: #4E5968 !important; font-weight: 600 !important;',
+      '}',
+
+      /* 5. 소음공감 탭(#tab-view-community) 카드 시스템 통일 */
+      '#tab-view-community { background: #F2F4F6 !important; }',
+      '#tab-view-community .flat-topbar {',
+      '  height: calc(56px + var(--safe-top)) !important; padding: var(--safe-top) 16px 0 !important;',
+      '  background: #FFFFFF !important; border-bottom: 1px solid #F2F4F6 !important;',
+      '}',
+      '#tab-view-community .flat-topbar h2 {',
+      '  font-size: 17px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important;',
+      '}',
+      '#comm-feed-list {',
+      '  background: #F2F4F6 !important; padding: 12px 14px 28px 14px !important; gap: 10px !important;',
+      '}',
+      '#comm-feed-list .comm-card {',
+      '  background: #FFFFFF !important; border: none !important; border-radius: 16px !important;',
+      '  padding: 15px 16px !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function patchLegalEmptyAndModalsB178() {
+    const listEl = document.getElementById('registered-experts-list');
+    if (listEl) {
+      const txt = (listEl.textContent || '').trim();
+      if (txt.includes('활동 변호사가 없습니다') && !listEl.querySelector('.b178-empty-law-card')) {
+        const origBtn = listEl.querySelector('button');
+        listEl.innerHTML =
+          '<div class="b178-empty-law-card">' +
+          '  <div class="b178-empty-law-ico">' +
+          '    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '      <path d="M12 3v18"/><path d="M5 7h14"/><path d="M8 21h8"/>' +
+          '    </svg>' +
+          '  </div>' +
+          '  <h4 class="b178-empty-law-title">현재 승인 완료된 활동 변호사가 없습니다</h4>' +
+          '  <p class="b178-empty-law-desc">우측 상단 <strong>[+ 파트너 신청]</strong>으로 등록하시면<br>관리자 자격 검증 후 전용맵이 활성화됩니다.</p>' +
+          '  <button type="button" class="b178-empty-law-cta" id="b178-btn-partner-empty">+ 변호사 파트너 신청하기</button>' +
+          '</div>';
+        const newBtn = listEl.querySelector('#b178-btn-partner-empty');
+        if (newBtn) {
+          newBtn.onclick = () => {
+            if (origBtn) origBtn.click();
+            else {
+              const topJoin = document.getElementById('btn-legal-expert-join');
+              if (topJoin) topJoin.click();
+            }
+          };
+        }
+      }
+    }
+
+    ['btn-close-precedent', 'btn-close-expert-join', 'btn-close-112'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn && btn.textContent.trim() === '닫기') {
+        btn.textContent = '×';
+        btn.setAttribute('aria-label', '닫기');
+      }
+    });
+
+    const joinTitle = document.querySelector('#modal-expert-join .sheet-title-bar h3');
+    if (joinTitle && joinTitle.textContent.includes('입점')) {
+      joinTitle.textContent = '변호사 파트너 신청';
+    }
+    const joinSubmit = document.getElementById('btn-submit-expert-join');
+    if (joinSubmit && joinSubmit.textContent.includes('입점')) {
+      joinSubmit.textContent = '변호사 파트너 신청하기';
+    }
+
+    const prevApply = document.getElementById('lp125-prev-apply');
+    if (prevApply && prevApply.textContent.includes('입점')) {
+      prevApply.textContent = '변호사이신가요? 무료 파트너 신청 안내 ›';
+    }
+  }
+
+  let debB178 = null;
+  function runB178() {
+    injectStylesB178();
+    patchLegalEmptyAndModalsB178();
+  }
+
+  function initB178() {
+    runB178();
+    const obs = new MutationObserver(() => {
+      if (debB178) return;
+      debB178 = setTimeout(() => {
+        debB178 = null;
+        runB178();
+      }, 100);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB178);
+  } else {
+    initB178();
+  }
+})();
