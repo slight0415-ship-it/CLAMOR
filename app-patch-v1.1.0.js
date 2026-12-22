@@ -40,7 +40,7 @@
       type: 'image',
       sub: '공공데이터 기반, 소음 위치와 상태 표시',
       titleHtml: '우리 동네 소음지도',
-      sources: ['./splash-2.png?v=1.0.0-b156', './splash-2.jpg?v=1.0.0-b156'],
+      sources: ['./splash-2.png?v=1.1.0', './splash-2.jpg?v=1.1.0'],
       pos: 'top center'
     },
     {
@@ -48,7 +48,7 @@
       type: 'image',
       sub: '소음 피해를 주민들과 공유하세요',
       titleHtml: '소음 퇴치 커뮤니티',
-      sources: ['./splash-community-3.jpg?v=1.0.0-b156', './splash-community.jpg?v=1.0.0-b156', './splash-community.png?v=1.0.0-b156'],
+      sources: ['./splash-community-3.jpg?v=1.1.0', './splash-community.jpg?v=1.1.0', './splash-community.png?v=1.1.0'],
       pos: 'top center'
     },
     {
@@ -56,7 +56,7 @@
       type: 'image',
       sub: '소음 정보를 AI 분석한 신뢰지수(NRI)',
       titleHtml: '24시간 소음 패턴 예측',
-      sources: ['./splash-3.png?v=1.0.0-b156', './splash-3.jpg?v=1.0.0-b156'],
+      sources: ['./splash-3.png?v=1.1.0', './splash-3.jpg?v=1.1.0'],
       pos: 'top center'
     },
     {
@@ -64,7 +64,7 @@
       type: 'image',
       sub: '우리가 만든 소음 기록',
       titleHtml: '변호사 전용 맵, 직접 수임 연결',
-      sources: ['./splash-4.png?v=1.0.0-b156', './splash-4.jpg?v=1.0.0-b156'],
+      sources: ['./splash-4.png?v=1.1.0', './splash-4.jpg?v=1.1.0'],
       pos: 'top center'
     }
   ];
@@ -358,6 +358,7 @@
   }
 
   function ensureSplashV15Styles() {
+    if (document.getElementById('app-main-style') && document.querySelector('#splash-v115-root[data-sp15-ssr="1"]')) return;
     if (document.getElementById('splash-v115-styles')) return;
     const style = document.createElement('style');
     style.id = 'splash-v115-styles';
@@ -405,16 +406,17 @@
       '}',
       '.sp15-dot.active { width: 22px; background: #1E3A8A; }',
       '.sp15-stage {',
-      '  position: relative; flex: 1; width: 100%; overflow: hidden; display: flex;',
-      '  align-items: flex-start; justify-content: center;',
+      '  position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  padding: 2px 18px 6px 18px; box-sizing: border-box;',
       '}',
       '.sp15-slide {',
-      '  display: none; width: 100%; height: 100%; flex-direction: column;',
-      '  align-items: center; justify-content: flex-start; box-sizing: border-box;',
+      '  display: none; width: 100%; height: 100%; min-height: 0; flex-direction: column;',
+      '  align-items: center; justify-content: center; box-sizing: border-box;',
       '}',
       '.sp15-slide.active { display: flex; }',
       '.sp15-slide[data-sp15-slide="0"] {',
-      '  justify-content: center; padding-bottom: 92px;',
+      '  justify-content: center; padding-bottom: 16px;',
       '}',
       '.sp15-intro-wrap {',
       '  width: 100%; max-width: 336px; padding: 0 24px;',
@@ -440,27 +442,27 @@
       '  word-break: keep-all; margin: 0; letter-spacing: -0.02em;',
       '}',
       '.sp15-frame {',
-      '  width: 84%; max-width: 350px; min-width: 260px;',
-      '  height: calc(100% + 12px);',
-      '  margin: 4px auto 0 auto;',
-      '  border-radius: 28px 28px 0 0;',
+      '  max-width: 100%; max-height: 100%;',
+      '  margin: 0 auto;',
+      '  border-radius: 22px;',
       '  background: #FFFFFF;',
-      '  border: 1px solid rgba(203, 213, 225, 0.8);',
-      '  border-bottom: none;',
-      '  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.13);',
+      '  border: 1px solid #E2E8F0;',
+      '  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.10);',
       '  overflow: hidden; position: relative; box-sizing: border-box;',
+      '  display: flex; align-items: center; justify-content: center;',
       '}',
       '.sp15-frame img {',
-      '  width: 100%; height: 100%; object-fit: cover; object-position: top center;',
+      '  max-width: 100%; max-height: calc(100dvh - 238px);',
+      '  width: auto; height: auto; object-fit: contain; object-position: top center;',
       '  display: block; border-radius: 0; margin: 0; filter: none;',
       '  opacity: 0; transition: opacity 0.22s ease-out; color: transparent; font-size: 0;',
       '}',
       '.sp15-frame img.loaded { opacity: 1; }',
       '.sp15-cta-bar {',
-      '  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;',
-      '  padding: 46px 20px 22px 20px; pointer-events: none;',
-      '  background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,0.74) 36%, rgba(248,250,252,0.97) 72%, #F8FAFC 100%);',
-      '  display: flex; align-items: center; gap: 10px; box-sizing: border-box;',
+      '  position: relative; flex-shrink: 0; width: 100%; z-index: 30;',
+      '  padding: 12px 20px max(20px, env(safe-area-inset-bottom)) 20px; pointer-events: auto;',
+      '  background: #F8FAFC;',
+      '  display: flex; align-items: center; gap: 8px; box-sizing: border-box;',
       '}',
       '.sp15-btn-prev {',
       '  flex: 0 0 76px; height: 52px; border-radius: 14px; border: 1px solid #CBD5E1;',
@@ -574,16 +576,34 @@ function hideOriginalLocationPromptB158() {
   }
 
   function buildFiveSlideSplash(splashRoot) {
-    if (document.getElementById('splash-v115-root')) return;
+    let wrap = document.getElementById('splash-v115-root');
+    if (wrap && wrap.dataset.sp15Hydrated === '1') return;
 
-    Array.from(splashRoot.children).forEach((child) => {
-      if (child.id !== 'splash-v115-root') {
-        setImp(child, 'display', 'none');
+    const isPreRendered = !!(wrap && wrap.dataset.sp15Ssr === '1');
+    if (isPreRendered) {
+      // ★ index.html에 이미 그려진 1번 슬라이드 DOM/로고 <img>를 전혀 건드리지 않고
+      //   2~5번 슬라이드(display:none)만 추가하고 이벤트만 바인딩 → 흔들림·잔상 0%
+      wrap.dataset.sp15Hydrated = '1';
+      const stageEl = wrap.querySelector('#sp15-stage');
+      if (stageEl) {
+        SPLASH_SLIDES.forEach((s, idx) => {
+          if (idx === 0 || stageEl.querySelector(`[data-sp15-slide="${idx}"]`)) return;
+          const slideDiv = document.createElement('div');
+          slideDiv.className = 'sp15-slide';
+          slideDiv.setAttribute('data-sp15-slide', String(idx));
+          slideDiv.innerHTML = `<div class="sp15-frame"><img data-sp15-img="${idx}" alt="" decoding="async" fetchpriority="high" style="object-position:${s.pos || 'top center'};" /></div>`;
+          stageEl.appendChild(slideDiv);
+        });
       }
-    });
-
-    const wrap = document.createElement('div');
-    wrap.id = 'splash-v115-root';
+    } else {
+      Array.from(splashRoot.children).forEach((child) => {
+        if (child.id !== 'splash-v115-root') {
+          setImp(child, 'display', 'none');
+        }
+      });
+      wrap = document.createElement('div');
+      wrap.id = 'splash-v115-root';
+      wrap.dataset.sp15Hydrated = '1';
 
     const dotsHtml = SPLASH_SLIDES.map((_, idx) =>
       `<button type="button" class="sp15-dot ${idx === 0 ? 'active' : ''}" data-sp15-dot="${idx}" aria-label="${idx + 1}번 화면"></button>`
@@ -654,7 +674,8 @@ function hideOriginalLocationPromptB158() {
       '</div>'
     ].join('');
 
-    splashRoot.appendChild(wrap);
+      splashRoot.appendChild(wrap);
+    }
 
     SPLASH_SLIDES.forEach((s, idx) => {
       if (s.type === 'image' && Array.isArray(s.sources)) {
@@ -778,7 +799,9 @@ function hideOriginalLocationPromptB158() {
       else if (dx > 55 && cur > 0) renderSlide(cur - 1);
     }, { passive: true });
 
-    renderSlide(0);
+    if (!isPreRendered) {
+      renderSlide(0);
+    }
   }
 
   function patchOnboardingUI() {
@@ -5220,17 +5243,17 @@ function hideOriginalLocationPromptB158() {
 
     const slides = [
       {
-sources: ['./lawyer-preview-1.png?v=1.0.0-b156'],
+sources: ['./lawyer-preview-1.png?v=1.1.0'],
         title: '관심 지역 소음 지도, 핵심 사건 카드',
         desc: '신뢰지수(NRI) 70점 이상 검증 사건만 표시'
       },
       {
-sources: ['./lawyer-preview-2.png?v=1.0.0-b156'],
+sources: ['./lawyer-preview-2.png?v=1.1.0'],
         title: '임계치 도달 사건 원클릭 수임',
         desc: 'NRI 90점 이상 사건에 수임하기 버튼 노출'
       },
       {
-sources: ['./lawyer-preview-3.png?v=1.0.0-b156'],
+sources: ['./lawyer-preview-3.png?v=1.1.0'],
         title: '임계치 사건 상세 정보',
         desc: 'NRI 점수, 24시간 소음패턴, 참여 임계치 정보'
       }
@@ -5536,9 +5559,9 @@ sources: ['./lawyer-preview-3.png?v=1.0.0-b156'],
 
   function neutralizeAllPurpleStylesheetsB153() {
     try {
-      // 1) 모든 <style> 태그 텍스트 치환 (동적 삽입된 태그 포함)
+      // 1) 동적 <style> 태그 중 보라색이 남은 경우만 치환 (index.html #app-main-style 재파싱 깜빡임 원천 차단)
       document.querySelectorAll('style').forEach((stEl) => {
-        if (stEl.id === 'blue-unify-b147-styles' || stEl.id === 'lawyer-map-b134-styles') return;
+        if (stEl.id === 'app-main-style' || stEl.id === 'blue-unify-b147-styles' || stEl.id === 'lawyer-map-b134-styles') return;
         const txt = stEl.textContent || '';
         if (!txt) return;
         const next = replaceAnyPurpleColorsInCssTextB153(txt);
@@ -7567,7 +7590,7 @@ window.switchAccountCleanlyB158 = switchAccountCleanlyB158;
       '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
       '  width: 100%; max-width: 480px; z-index: 960; background: #F2F4F6;',
       '  display: flex; flex-direction: column; box-sizing: border-box;',
-      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
       '  color: #191F28;',
       '}',
       '.b166-f-head { background: #FFFFFF; padding: 13px 16px 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #F2F4F6; flex-shrink: 0; }',
@@ -7806,7 +7829,7 @@ function ensureHomeLobbyB157Styles() {
   style.textContent = [
     /* 전역 폰트 선명도(안티앨리어싱) 및 Pretendard 적용 */
     'body, button, input, textarea, #home-lobby-b157 {',
-    '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif !important;',
+    '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif !important;',
     '  -webkit-font-smoothing: antialiased;',
     '  -moz-osx-font-smoothing: grayscale;',
     '  text-rendering: optimizeLegibility;',
@@ -7921,9 +7944,10 @@ function ensureHomeLobbyB157Styles() {
     '.hl60-sub-back { border: none; background: transparent; font-size: 24px; color: #191F28; cursor: pointer; padding: 0 6px; line-height: 1; }',
     '.hl60-sub-title { font-size: 16.5px; font-weight: 700; color: #191F28; letter-spacing: -0.02em; }',
     '.hl60-sub-body { flex: 1; overflow-y: auto; padding: 14px 16px 32px 16px; display: flex; flex-direction: column; gap: 14px; }',
-    '.hl60-addr-bar { display: flex; align-items: center; gap: 8px; background: #F2F4F6; border: none; border-radius: 11px; padding: 9px 12px; }',
-    '.hl60-addr-inp { flex: 1; border: none; background: transparent; outline: none; font-size: 13.5px; font-weight: 600; color: #191F28; }',
-'.hl60-addr-go { border: none; background: #1D4ED8; color: #FFFFFF; font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }',
+    '.hl60-addr-bar { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; background: #F2F4F6; border: none; border-radius: 11px; padding: 9px 12px; }',
+    '.hl60-addr-bar svg { flex: 0 0 16px; width: 16px; height: 16px; }',
+    '.hl60-addr-inp { flex: 1 1 0%; min-width: 0 !important; width: 0; max-width: 100%; border: none; background: transparent; outline: none; font-size: 13.5px; font-weight: 600; color: #191F28; box-sizing: border-box; }',
+    '.hl60-addr-go { flex: 0 0 auto; border: none; background: #1D4ED8; color: #FFFFFF; font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }',
     '#modal-112 { z-index: 9999 !important; }',
     '.hl60-pat-map { width: 100%; height: 175px; border-radius: 13px; border: 1px solid #E5E8EB; overflow: hidden; background: #F2F4F6; }',
     '.hl60-hm-wrap { background: #FFFFFF; border: 1px solid #E5E8EB; border-radius: 14px; padding: 13px 11px 11px 11px; }',
@@ -8226,7 +8250,7 @@ function openRecentViewsB157(onSelectAction) {
       '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
       '  width: 100%; max-width: 480px; z-index: 9985;',
       '  background: #FFFFFF; display: flex; flex-direction: column; box-sizing: border-box;',
-      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
       '}',
       '.b168-sheet-head {',
       '  height: 54px; flex-shrink: 0; padding: 0 16px; border-bottom: 1px solid #EEF1F4;',
@@ -8251,7 +8275,7 @@ function openRecentViewsB157(onSelectAction) {
       '  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);',
       '  width: 100%; max-width: 480px; z-index: 9980;',
       '  background: rgba(15, 23, 42, 0.45); display: flex; justify-content: flex-end;',
-      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;',
       '}',
       '.b168-drawer-panel {',
       '  width: min(82vw, 312px); height: 100%; background: #FFFFFF;',
@@ -9252,7 +9276,7 @@ function openRecentViewsB157(onSelectAction) {
       '  background: rgba(15, 23, 42, 0.46); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);',
       '  display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box;',
       '  animation: b173FadeIn 0.18s ease-out;',
-      '  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;',
       '}',
       '.b173-hd-sheet {',
       '  width: 100%; background: #FFFFFF; border-radius: 24px 24px 0 0;',
@@ -10386,8 +10410,8 @@ function openRecentViewsB157(onSelectAction) {
       '</div>' +
       '<div class="hl60-sub-body">' +
       '  <div class="hl60-addr-bar">' +
-      '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
-      '    <input type="text" class="hl60-addr-inp" id="b174-pat-inp" value="' + escB175(defaultAddr) + '" placeholder="동네명, 도로명 주소 또는 건물명 입력" />' +
+      '    <svg width="16" height="16" style="flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
+      '    <input type="text" size="1" class="hl60-addr-inp" id="b174-pat-inp" value="' + escB175(defaultAddr) + '" placeholder="동네명, 도로명 주소 또는 건물명 입력" />' +
       '    <button type="button" class="hl60-addr-go" id="b174-pat-go">조회</button>' +
       '  </div>' +
       '  <div id="b174-pat-map" class="hl60-pat-map"></div>' +
@@ -10619,8 +10643,9 @@ function openRecentViewsB157(onSelectAction) {
       '  font-weight: 700 !important;',
       '}',
       '#splash-v115-root .sp15-cta-bar, #b174-instant-splash .bi74-cta {',
-      '  padding: 40px 20px max(20px, env(safe-area-inset-bottom)) 20px !important;',
-      '  background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,0.86) 38%, #F8FAFC 76%) !important;',
+      '  position: relative !important; flex-shrink: 0 !important;',
+      '  padding: 12px 20px max(20px, env(safe-area-inset-bottom)) 20px !important;',
+      '  background: #F8FAFC !important;',
       '  gap: 8px !important;',
       '}',
       '#splash-v115-root .sp15-btn-prev {',
@@ -11504,14 +11529,14 @@ function openRecentViewsB157(onSelectAction) {
       '#comm-feed-list .comm-card .b179-dong { color: #191F28 !important; font-weight: 700 !important; font-size: 13px !important; }',
       '#comm-feed-list .comm-card .b179-dot { color: #CBD5E1 !important; font-weight: 600 !important; margin: 0 2px !important; font-size: 11.5px !important; }',
       '#comm-feed-list .comm-card .b179-who { color: #6B7684 !important; font-weight: 500 !important; font-size: 12px !important; margin-left: 4px !important; }',
-      '#comm-feed-list .comm-card .b179-db-soft {',
+      '#comm-feed-list .comm-card .sc-db-badge, #comm-feed-list .comm-card .b179-db-soft {',
       '  border-radius: 999px !important; padding: 2px 8px !important;',
       '  font-size: 11.5px !important; font-weight: 700 !important; border: none !important;',
-      '  letter-spacing: -0.02em !important;',
+      '  letter-spacing: -0.02em !important; line-height: 1.35 !important;',
       '}',
-      '#comm-feed-list .comm-card .b179-db-soft.lv1 { background: #EFF6FF !important; color: #1D4ED8 !important; }',
-      '#comm-feed-list .comm-card .b179-db-soft.lv2 { background: #FFF7ED !important; color: #C2410C !important; }',
-      '#comm-feed-list .comm-card .b179-db-soft.lv3 { background: #FEF2F2 !important; color: #DC2626 !important; }'
+      '#comm-feed-list .comm-card .sc-db-badge.lv-1, #comm-feed-list .comm-card .b179-db-soft.lv1 { background: #EFF6FF !important; color: #1D4ED8 !important; }',
+      '#comm-feed-list .comm-card .sc-db-badge.lv-2, #comm-feed-list .comm-card .b179-db-soft.lv2 { background: #FFF7ED !important; color: #C2410C !important; }',
+      '#comm-feed-list .comm-card .sc-db-badge.lv-3, #comm-feed-list .comm-card .b179-db-soft.lv3 { background: #FEF2F2 !important; color: #DC2626 !important; }'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -11560,8 +11585,9 @@ function openRecentViewsB157(onSelectAction) {
       const leaves = Array.from(card.querySelectorAll('span, div, strong, b')).filter((el) => el.children.length === 0);
 
       leaves.forEach((el) => {
+        if (el.classList.contains('sc-db-badge') || el.classList.contains('b179-db-soft')) return;
         const t = (el.textContent || '').trim();
-        if (/^\d{2,3}\s*dB$/i.test(t) && !el.classList.contains('b179-db-soft')) {
+        if (/^\d{2,3}\s*dB$/i.test(t)) {
           el.classList.add('b179-db-soft', lvCls);
         }
       });
@@ -11903,6 +11929,7 @@ function openRecentViewsB157(onSelectAction) {
   }
 
   function injectAllStaticStylesV110() {
+    ensureSplashV15Styles();
     ensureBlueThemeUnifyB147Styles();
     ensureHomeLobbyB157Styles();
     ensureRecentLoginBadgeB158Styles();
@@ -11950,7 +11977,7 @@ function openRecentViewsB157(onSelectAction) {
             if (tgt.closest && (
               tgt.closest('#kakao-map') ||
               tgt.closest('#lawyer-kakao-map') ||
-              tgt.closest('#b175-pat-map') ||
+              tgt.closest('#b174-pat-map') ||
               tgt.closest('#b173-dong-map') ||
               tgt.closest('#home-lobby-b157') ||
               tgt.closest('#hl58-bottom-nav')
@@ -12030,6 +12057,34 @@ function openRecentViewsB157(onSelectAction) {
   /* =========================================================================
      0-21. 통합 부트스트랩 (initPatchV110)
      ========================================================================= */
+  let feedRenderersWrappedV110 = false;
+  function wrapInstantFeedRenderersV110() {
+    if (feedRenderersWrappedV110) return;
+    feedRenderersWrappedV110 = true;
+    try {
+      if (typeof window.renderCommunityFeed === 'function' && !window.renderCommunityFeed._v110Wrapped) {
+        const origComm = window.renderCommunityFeed;
+        const wrappedComm = function () {
+          const r = origComm.apply(this, arguments);
+          try { patchCommCardsB179(); } catch (e) {}
+          return r;
+        };
+        wrappedComm._v110Wrapped = true;
+        window.renderCommunityFeed = wrappedComm;
+      }
+      if (typeof window.renderHome === 'function' && !window.renderHome._v110Wrapped) {
+        const origHome = window.renderHome;
+        const wrappedHome = function () {
+          const r = origHome.apply(this, arguments);
+          try { patchNoiseMapScreenB175(); } catch (e) {}
+          return r;
+        };
+        wrappedHome._v110Wrapped = true;
+        window.renderHome = wrappedHome;
+      }
+    } catch (e) {}
+  }
+
   function initPatchV110() {
     hookInnerHtmlAntiPurpleB153();
     neutralizeAllPurpleStylesheetsB153();
@@ -12037,6 +12092,7 @@ function openRecentViewsB157(onSelectAction) {
     sanitizeInlinePurplesFastB153(document);
     overrideOriginalKeywordExtractorB140();
     wrapLawyerDistrictCasesB141();
+    wrapInstantFeedRenderersV110();
     neutralizeQAMasterFlagsB137();
     unifyVersionAndSplashReplayB173();
     prewarmLocationIfGrantedB173();
@@ -12077,6 +12133,7 @@ function openRecentViewsB157(onSelectAction) {
     startDOMSchedulerV110();
 
     setTimeout(() => {
+      if (isSplashActiveB155()) return;
       renderLobbyV110(true);
       checkAndPromptHomeDongB173();
     }, 500);

@@ -14,7 +14,7 @@
   <meta http-equiv="Expires" content="0">
   <title>53데시벨 (v1.1.0)</title>
 <link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.0" as="script">
-<link rel="preload" href="./icon-192.png?v=1.0.0-b156" as="image" fetchpriority="high">
+<link rel="preload" href="./icon-192.png?v=1.1.0" as="image" fetchpriority="high">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
@@ -26,13 +26,14 @@
       });
     }
   </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=20b24a9df15474b70785b099967431b3&libraries=services,clusterer&autoload=false"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
-  <style>
+  <style id="app-main-style">
     :root {
       color-scheme: only light;
       --bg-page: #F1F5F9;
@@ -247,10 +248,10 @@
     }
     .sc-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .sc-cat-txt { font-size: 18px; font-weight: 900; color: var(--text-main); }
-    .sc-db-badge { font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 7px; color: #FFF; white-space: nowrap; }
-    .sc-db-badge.lv-1 { background: var(--lv1); }
-    .sc-db-badge.lv-2 { background: var(--lv2); }
-    .sc-db-badge.lv-3 { background: var(--lv3); }
+    .sc-db-badge { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; letter-spacing: -0.02em; }
+    .sc-db-badge.lv-1 { background: #EFF6FF; color: #1D4ED8; }
+    .sc-db-badge.lv-2 { background: #FFF7ED; color: #C2410C; }
+    .sc-db-badge.lv-3 { background: #FEF2F2; color: #DC2626; }
     .sc-loc-main { font-size: 16.5px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sc-desc { font-size: 15.5px; color: var(--text-sub); line-height: 1.46; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .sc-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1009,8 +1010,8 @@
     .lmap-kpi-box strong.blue { color: var(--primary); }
 
     /* 변호사 전용 맵 핀 컬러 구분 */
-    .nm-wrap.lm-ready .nm-label { color: #7C3AED; }
-    .nm-wrap.lm-ready.selected .nm-label { background: #7C3AED !important; color: #FFF !important; }
+    .nm-wrap.lm-ready .nm-label { color: #2563EB; }
+    .nm-wrap.lm-ready.selected .nm-label { background: #2563EB !important; color: #FFF !important; }
     .nm-wrap.lm-retained .nm-label { color: #1E3A8A; }
     .nm-wrap.lm-retained.selected .nm-label { background: #1E3A8A !important; color: #FFF !important; }
     .nm-wrap.lm-wait .nm-label { color: #64748B; }
@@ -1048,9 +1049,9 @@
        [v0.4.59] 변호사 메뉴 퍼플 컬러 통일 · 소음카드 우측 수임 배지 · 텍스트 분석 태그
        ========================================================================== */
     :root {
-      --lawyer-main: #7C3AED;
+      --lawyer-main: #2563EB;
       --lawyer-soft: #F5F3FF;
-      --lawyer-border: #DDD6FE;
+      --lawyer-border: #DBEAFE;
     }
 
     /* 메인 하단 소음카드 2단 분할 (좌: 제목·위치 / 우: 2줄 수임 배지 -> 세로 깨짐 원천 차단) */
@@ -1070,7 +1071,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .sc-retained-side span {
-      display: block; font-size: 11px; font-weight: 700; color: #5B21B6; opacity: 0.9;
+      display: block; font-size: 11px; font-weight: 700; color: #1E3A8A; opacity: 0.9;
     }
 
     /* 상세 화면 수임 배지도 퍼플 통일 */
@@ -1102,7 +1103,7 @@
     }
     #tab-view-legal .lp-dot.live {
       background: var(--lawyer-main) !important;
-      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22) !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22) !important;
     }
     .btn-nav-tab[data-tab="legal"].active {
       color: var(--lawyer-main) !important;
@@ -1150,7 +1151,7 @@
       border: 2px solid rgba(255, 255, 255, 0.28) !important;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
     }
-    .v2-trust-score-box.tier-high { background: #6D28D9 !important; }
+    .v2-trust-score-box.tier-high { background: #2563EB !important; }
     .v2-trust-score-box.tier-mid  { background: #1D4ED8 !important; }
     .v2-trust-score-box.tier-low  { background: #B45309 !important; }
     .v2-trust-score-box span {
@@ -1165,7 +1166,7 @@
       display: inline-block; font-size: 13px; font-weight: 900; padding: 4px 10px;
       border-radius: 8px; margin-bottom: 7px; letter-spacing: -0.01em;
     }
-    .v2-trust-stage-badge.retained { background: #7C3AED; color: #FFFFFF; }
+    .v2-trust-stage-badge.retained { background: #2563EB; color: #FFFFFF; }
     .v2-trust-stage-badge.ready    { background: #FACC15; color: #0F172A; }
     .v2-trust-stage-badge.voting   { background: #FDE68A; color: #0F172A; }
     .v2-trust-stage-badge.gather   { background: #E2E8F0; color: #0F172A; }
@@ -1233,7 +1234,7 @@
       overflow-y: auto; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .lmap-case-card.is-ready {
-      border-color: #C4B5FD;
+      border-color: #DBEAFE;
     }
     .lmap-case-card.is-retained {
       border-color: #BFDBFE;
@@ -1242,7 +1243,7 @@
       display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800;
       padding: 3px 8px; border-radius: 6px; white-space: nowrap;
     }
-    .lmap-status-chip.ready { background: #F3E8FF; color: #7C3AED; }
+    .lmap-status-chip.ready { background: #EFF6FF; color: #2563EB; }
     .lmap-status-chip.progress { background: #FEF3C7; color: #B45309; }
     .lmap-status-chip.retained { background: #DBEAFE; color: #1E3A8A; }
 
@@ -1347,17 +1348,17 @@
     /* 1) 임계치 달성 (수임 가능) - 진한 퍼플 */
     .nm-wrap.lm-ready .nm-label {
       background: #F5F3FF;
-      color: #6D28D9;
-      border: 1.5px solid #7C3AED;
+      color: #2563EB;
+      border: 1.5px solid #2563EB;
     }
     .nm-wrap.lm-ready.selected .nm-label {
-      background: #6D28D9 !important;
+      background: #2563EB !important;
       color: #FFFFFF !important;
-      border-color: #6D28D9 !important;
+      border-color: #2563EB !important;
     }
     .nm-wrap.lm-ready.selected::before {
-      border-color: #7C3AED;
-      background: rgba(124, 58, 237, 0.28);
+      border-color: #2563EB;
+      background: rgba(37, 99, 235, 0.28);
     }
 
     /* 2) 충족 진행 중 - 주황 제거, 고대비 크림슨 레드 */
@@ -1707,7 +1708,7 @@
     }
     .qa-secret-box {
       margin-top: 4px; padding: 12px; border-radius: 14px;
-      background: #F5F3FF; border: 1.5px solid #DDD6FE;
+      background: #F5F3FF; border: 1.5px solid #DBEAFE;
       display: flex; flex-direction: column; gap: 8px;
     }
     .qa-toggle-row {
@@ -2017,7 +2018,7 @@
       width: 34px; padding: 0; background: #EFF6FF; border-color: #BFDBFE; color: var(--primary);
     }
     .btn-top-profile.is-qa {
-      padding: 0 9px; background: #F5F3FF; border-color: #DDD6FE; color: #7C3AED;
+      padding: 0 9px; background: #F5F3FF; border-color: #DBEAFE; color: #2563EB;
     }
 
     .btn-more-dots {
@@ -2257,7 +2258,7 @@
     }
 
     /* ==========================================================================
-       [v1.1.0] 스플래시 1번 즉시 렌더 스타일 (#b174-instant-splash ↔ #splash-v115-root 일치)
+       [v1.1.0] 스플래시 5장 최종 단일 스타일 (#splash-v115-root · 0ms 즉시 렌더 / 교체 없음)
        ========================================================================== */
     #screen-splash {
       background: #F8FAFC !important;
@@ -2267,117 +2268,160 @@
       padding: 0 !important;
     }
     #screen-splash[hidden] { display: none !important; }
-    #b174-instant-splash {
+    #screen-splash:not([hidden]) ~ .sheet-backdrop,
+    #screen-splash:not([hidden]) ~ [id*="loc"] { display: none !important; }
+    #splash-v115-root {
       position: relative; width: 100%; height: 100%; max-width: 480px; margin: 0 auto;
       display: flex; flex-direction: column; background: #F8FAFC; overflow: hidden;
       font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
       box-sizing: border-box;
     }
-    #b174-instant-splash .bi74-top {
+    #splash-v115-root .sp15-topbar {
       display: flex; justify-content: space-between; align-items: center;
-      padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 6px 20px; flex-shrink: 0; z-index: 20;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 6px 20px;
+      flex-shrink: 0; z-index: 20;
     }
-    #b174-instant-splash .bi74-ver {
+    #splash-v115-root .sp15-ver {
       font-size: 11px; font-weight: 600; color: #1D4ED8; background: #EFF6FF;
-      padding: 3px 9px; border-radius: 999px; letter-spacing: -0.01em;
+      padding: 3px 9px; border-radius: 999px; letter-spacing: -0.01em; line-height: 1.4;
     }
-    #b174-instant-splash .bi74-skip {
-      font-size: 14px; font-weight: 500; color: #6B7684; letter-spacing: -0.02em;
-      padding: 10px 12px; min-height: 40px; margin: -6px -8px;
-      display: inline-flex; align-items: center;
+    #splash-v115-root .sp15-skip {
+      border: none; background: transparent; color: #6B7684; font-size: 14px;
+      font-weight: 500; cursor: pointer; padding: 10px 12px; min-height: 40px;
+      margin: -6px -8px; letter-spacing: -0.02em; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent; user-select: none; line-height: 1.2;
     }
-    #b174-instant-splash .bi74-head {
+    #splash-v115-root .sp15-header {
       text-align: center; padding: 10px 18px 6px 18px; flex-shrink: 0; z-index: 20;
     }
-    #b174-instant-splash .bi74-sub {
+    #splash-v115-root .sp15-sub {
       font-size: 13.5px; font-weight: 500; color: #6B7684; margin-bottom: 5px;
       letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      line-height: 1.4; min-height: 19px;
     }
-    #b174-instant-splash .bi74-title {
+    #splash-v115-root .sp15-title {
       font-size: clamp(20px, 5.4vw, 22.5px); font-weight: 700; color: #191F28;
       line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; min-height: 31px;
     }
-    #b174-instant-splash .bi74-dots {
+    #splash-v115-root .sp15-dots {
       display: flex; justify-content: center; align-items: center; gap: 6px;
       padding: 8px 0 12px 0; flex-shrink: 0; z-index: 20;
     }
-    #b174-instant-splash .bi74-dot {
+    #splash-v115-root .sp15-dot {
       width: 6px; height: 6px; border-radius: 999px; background: #DFE4EA;
+      border: none; padding: 0; cursor: pointer; transition: width 0.22s ease, background-color 0.22s ease;
     }
-    #b174-instant-splash .bi74-dot.on {
-      width: 20px; background: #2563EB;
+    #splash-v115-root .sp15-dot.active { width: 20px; background: #2563EB; }
+    #splash-v115-root .sp15-stage {
+      position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      padding: 2px 18px 6px 18px; box-sizing: border-box;
     }
-    #b174-instant-splash .bi74-stage {
-      position: relative; flex: 1; width: 100%; overflow: hidden;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding-bottom: 92px; box-sizing: border-box;
+    #splash-v115-root .sp15-slide {
+      display: none; width: 100%; height: 100%; min-height: 0; flex-direction: column;
+      align-items: center; justify-content: center; box-sizing: border-box;
     }
-    #b174-instant-splash .bi74-mid {
-      width: 100%; max-width: 336px; padding: 0 24px; box-sizing: border-box;
-      display: flex; flex-direction: column; align-items: center;
+    #splash-v115-root .sp15-slide.active { display: flex; }
+    #splash-v115-root .sp15-slide[data-sp15-slide="0"] {
+      justify-content: center; padding-bottom: 16px;
     }
-    #b174-instant-splash .bi74-logo {
+    #splash-v115-root .sp15-intro-wrap {
+      width: 100%; max-width: 312px; padding: 0 6px;
+      box-sizing: border-box; display: flex; flex-direction: column; align-items: center;
+    }
+    #splash-v115-root .sp15-logo-img {
       width: 86px; height: 86px; border-radius: 22px; display: block;
       box-shadow: 0 10px 26px rgba(11, 27, 68, 0.18); margin-bottom: 14px;
     }
-    #b174-instant-splash .bi74-brand {
-      font-size: 20px; font-weight: 800; color: #1D4ED8; letter-spacing: -0.03em; margin-bottom: 34px;
+    #splash-v115-root .sp15-brand-name {
+      font-size: 20px; font-weight: 800; color: #1D4ED8; letter-spacing: -0.03em;
+      margin-bottom: 34px; line-height: 1.3;
     }
-    #b174-instant-splash .bi74-who {
+    #splash-v115-root .sp15-who-wrap {
       width: 100%; text-align: left; background: #FFFFFF; border-radius: 16px;
       padding: 15px 16px; box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05); box-sizing: border-box;
     }
-    #b174-instant-splash .bi74-who-tag {
+    #splash-v115-root .sp15-who-badge {
       display: inline-block; font-size: 11.5px; font-weight: 700; color: #1D4ED8;
       background: #EFF6FF; padding: 4px 10px; border-radius: 999px; margin-bottom: 9px;
     }
-    #b174-instant-splash .bi74-who-desc {
+    #splash-v115-root .sp15-who-desc {
       font-size: 14px; font-weight: 400; line-height: 1.62; color: #333D4B;
       letter-spacing: -0.02em; word-break: keep-all; margin: 0;
     }
-    #b174-instant-splash .bi74-who-desc b { font-weight: 700; }
-    #b174-instant-splash .bi74-cta {
-      position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;
-      padding: 40px 20px max(20px, env(safe-area-inset-bottom)) 20px; pointer-events: none;
-      background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,0.86) 38%, #F8FAFC 76%);
-      display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+    #splash-v115-root .sp15-who-desc b { font-weight: 700; }
+    #splash-v115-root .sp15-frame {
+      max-width: 100%; max-height: 100%; margin: 0 auto; border-radius: 22px;
+      background: #FFFFFF; border: 1px solid #E2E8F0;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.10);
+      overflow: hidden; position: relative; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center;
     }
-    #b174-instant-splash .bi74-next {
+    #splash-v115-root .sp15-frame img {
+      max-width: 100%; max-height: calc(100dvh - 238px);
+      width: auto; height: auto; object-fit: contain; object-position: top center;
+      display: block; border-radius: 0; margin: 0; filter: none;
+      opacity: 0; transition: opacity 0.22s ease-out; color: transparent; font-size: 0;
+    }
+    #splash-v115-root .sp15-frame img.loaded { opacity: 1; }
+    #splash-v115-root .sp15-cta-bar {
+      position: relative; flex-shrink: 0; width: 100%; z-index: 30;
+      padding: 12px 20px max(20px, env(safe-area-inset-bottom)) 20px;
+      background: #F8FAFC; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+    }
+    #splash-v115-root .sp15-btn-prev {
+      flex: 0 0 74px; height: 50px; border-radius: 14px; border: none;
+      background: #EEF1F5; color: #4E5968; font-size: 14.5px; font-weight: 600;
+      letter-spacing: -0.02em; cursor: pointer; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent; user-select: none;
+    }
+    #splash-v115-root .sp15-btn-prev:active { background: #E2E8F0; }
+    #splash-v115-root .sp15-btn-next {
       flex: 1; height: 50px; border-radius: 14px; border: none;
       background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
       color: #FFFFFF; font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em;
-      box-shadow: 0 6px 16px rgba(30, 58, 138, 0.22);
-      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(30, 58, 138, 0.22); cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
     }
+    #splash-v115-root .sp15-btn-next:active { transform: scale(0.985); }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <!-- [화면 0] 휘슬 스타일 4단계 실화면 스플래시 온보딩 -->
     <section class="screen" id="screen-splash">
-      <div id="b174-instant-splash">
-        <div class="bi74-top">
-          <span class="bi74-ver">v1.1.0</span>
-          <span class="bi74-skip">건너뛰기</span>
+      <div id="splash-v115-root" data-sp15-ssr="1">
+        <div class="sp15-topbar">
+          <span class="sp15-ver">v1.1.0</span>
+          <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>
         </div>
-        <div class="bi74-head">
-          <div class="bi74-sub">소음 없는 쾌적한 우리 동네</div>
-          <div class="bi74-title">조용히 살 권리 지킴이</div>
+        <div class="sp15-header">
+          <div class="sp15-sub" id="sp15-sub">소음 없는 쾌적한 우리 동네</div>
+          <div class="sp15-title" id="sp15-title">조용히 살 권리 지킴이</div>
         </div>
-        <div class="bi74-dots">
-          <span class="bi74-dot on"></span><span class="bi74-dot"></span><span class="bi74-dot"></span><span class="bi74-dot"></span><span class="bi74-dot"></span>
+        <div class="sp15-dots">
+          <button type="button" class="sp15-dot active" data-sp15-dot="0" aria-label="1번 화면"></button>
+          <button type="button" class="sp15-dot" data-sp15-dot="1" aria-label="2번 화면"></button>
+          <button type="button" class="sp15-dot" data-sp15-dot="2" aria-label="3번 화면"></button>
+          <button type="button" class="sp15-dot" data-sp15-dot="3" aria-label="4번 화면"></button>
+          <button type="button" class="sp15-dot" data-sp15-dot="4" aria-label="5번 화면"></button>
         </div>
-        <div class="bi74-stage">
-          <div class="bi74-mid">
-            <img class="bi74-logo" src="./icon-192.png?v=1.0.0-b156" alt="53데시벨">
-            <div class="bi74-brand">53데시벨</div>
-            <div class="bi74-who">
-              <div class="bi74-who-tag">WHO 환경소음 가이드라인</div>
-              <p class="bi74-who-desc">세계보건기구(WHO)는 <b style="color:#DC2626;">53dB 이상의 소음</b>에 지속 노출될 경우 <b>수면장애, 만성 스트레스, 심혈관 질환 등 건강에 심각한 악영향</b>을 미친다고 경고합니다.</p>
+        <div class="sp15-stage" id="sp15-stage">
+          <div class="sp15-slide active" data-sp15-slide="0">
+            <div class="sp15-intro-wrap">
+              <img class="sp15-logo-img" src="./icon-192.png?v=1.1.0" width="86" height="86" alt="53데시벨" decoding="sync" fetchpriority="high" />
+              <div class="sp15-brand-name">53데시벨</div>
+              <div class="sp15-who-wrap">
+                <div class="sp15-who-badge">WHO 환경소음 가이드라인</div>
+                <p class="sp15-who-desc">세계보건기구(WHO)는 <b style="color:#DC2626;">53dB 이상의 소음</b>에 지속 노출될 경우 <b>수면장애, 만성 스트레스, 심혈관 질환 등 건강에 심각한 악영향</b>을 미친다고 경고합니다.</p>
+              </div>
             </div>
           </div>
         </div>
-        <div class="bi74-cta"><div class="bi74-next">다음</div></div>
+        <div class="sp15-cta-bar">
+          <button type="button" class="sp15-btn-prev" id="sp15-btn-prev" style="display:none;">이전</button>
+          <button type="button" class="sp15-btn-next" id="sp15-btn-next">다음</button>
+        </div>
       </div>
       <div hidden>
         <button type="button" id="btn-splash-skip">건너뛰기</button>
