@@ -12243,3 +12243,478 @@ function setupRecentLoginBadgeB158() {
     initB175();
   }
 })();
+
+
+/* =========================================================================
+   0-15. b176 독립 모듈: 스플래시(온보딩) 신 UI 통일 + '소음 정보 및 패턴 분석' 모달 전면 재설계
+         - 스플래시 5장 하단 버튼(브랜드 블루 그라데이션) · Pretendard 700/500/400 타이포 · 1번 WHO 카드 통일
+         - 소음 분석 모달 헤더 고정(잘림 방지) + 360px 화면 맞춤 컴팩트 카드(단어 중간 줄바꿈 완전 제거)
+   ========================================================================= */
+;(function () {
+  'use strict';
+
+  const B176_STYLE_ID = 'b176-splash-analysis-styles';
+
+  function escB176(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function injectStylesB176() {
+    if (document.getElementById(B176_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = B176_STYLE_ID;
+    style.textContent = [
+      /* 1. 스플래시(온보딩) 5장 — 53데시벨 신 UI 전면 통일 */
+      '#screen-splash, #splash-v115-root, #b174-instant-splash {',
+      '  background: #F8FAFC !important;',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif !important;',
+      '}',
+      '#splash-v115-root .sp15-topbar, #b174-instant-splash .bi74-top {',
+      '  padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 6px 20px !important;',
+      '}',
+      '#splash-v115-root .sp15-ver, #b174-instant-splash .bi74-ver {',
+      '  font-size: 11px !important; font-weight: 600 !important; color: #1D4ED8 !important;',
+      '  background: #EFF6FF !important; padding: 3px 9px !important; border-radius: 999px !important;',
+      '}',
+      '#splash-v115-root .sp15-skip, #b174-instant-splash .bi74-skip {',
+      '  font-size: 14px !important; font-weight: 500 !important; color: #6B7684 !important;',
+      '  letter-spacing: -0.02em !important;',
+      '}',
+      '#splash-v115-root .sp15-header, #b174-instant-splash .bi74-head {',
+      '  padding: 10px 18px 6px 18px !important;',
+      '}',
+      '#splash-v115-root .sp15-sub, #b174-instant-splash .bi74-sub {',
+      '  font-size: 13.5px !important; font-weight: 500 !important; color: #6B7684 !important;',
+      '  letter-spacing: -0.02em !important; margin-bottom: 5px !important;',
+      '}',
+      '#splash-v115-root .sp15-title, #b174-instant-splash .bi74-title {',
+      '  font-size: clamp(20px, 5.4vw, 22.5px) !important; font-weight: 700 !important;',
+      '  color: #191F28 !important; letter-spacing: -0.03em !important; line-height: 1.3 !important;',
+      '}',
+      '#splash-v115-root .sp15-dots, #b174-instant-splash .bi74-dots {',
+      '  gap: 6px !important; padding: 8px 0 12px 0 !important;',
+      '}',
+      '#splash-v115-root .sp15-dot, #b174-instant-splash .bi74-dot {',
+      '  width: 6px !important; height: 6px !important; background: #DFE4EA !important;',
+      '}',
+      '#splash-v115-root .sp15-dot.active, #b174-instant-splash .bi74-dot.on {',
+      '  width: 20px !important; background: #2563EB !important;',
+      '}',
+      '#splash-v115-root .sp15-brand-name, #b174-instant-splash .bi74-brand {',
+      '  font-size: 20px !important; font-weight: 800 !important; color: #1D4ED8 !important;',
+      '  letter-spacing: -0.03em !important; margin-bottom: 34px !important;',
+      '}',
+      '#splash-v115-root .sp15-who-wrap, #b174-instant-splash .bi74-who {',
+      '  border-left: none !important; background: #FFFFFF !important;',
+      '  border-radius: 16px !important; padding: 15px 16px !important;',
+      '  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important;',
+      '}',
+      '#splash-v115-root .sp15-who-badge, #b174-instant-splash .bi74-who-tag {',
+      '  font-size: 11.5px !important; font-weight: 700 !important; color: #1D4ED8 !important;',
+      '  background: #EFF6FF !important; padding: 4px 10px !important; margin-bottom: 9px !important;',
+      '}',
+      '#splash-v115-root .sp15-who-desc, #b174-instant-splash .bi74-who-desc {',
+      '  font-size: 14px !important; font-weight: 400 !important; line-height: 1.62 !important;',
+      '  color: #333D4B !important; letter-spacing: -0.02em !important; word-break: keep-all !important;',
+      '}',
+      '#splash-v115-root .sp15-who-desc b, #b174-instant-splash .bi74-who-desc b {',
+      '  font-weight: 700 !important;',
+      '}',
+      '#splash-v115-root .sp15-cta-bar, #b174-instant-splash .bi74-cta {',
+      '  padding: 40px 20px max(20px, env(safe-area-inset-bottom)) 20px !important;',
+      '  background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,0.86) 38%, #F8FAFC 76%) !important;',
+      '  gap: 8px !important;',
+      '}',
+      '#splash-v115-root .sp15-btn-prev {',
+      '  flex: 0 0 74px !important; height: 50px !important; border-radius: 14px !important;',
+      '  border: none !important; background: #EEF1F5 !important; color: #4E5968 !important;',
+      '  font-size: 14.5px !important; font-weight: 600 !important; letter-spacing: -0.02em !important;',
+      '  box-shadow: none !important;',
+      '}',
+      '#splash-v115-root .sp15-btn-prev:active { background: #E2E8F0 !important; }',
+      '#splash-v115-root .sp15-btn-next, #b174-instant-splash .bi74-next {',
+      '  height: 50px !important; border-radius: 14px !important; border: none !important;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;',
+      '  color: #FFFFFF !important; font-size: 15.5px !important; font-weight: 700 !important;',
+      '  letter-spacing: -0.02em !important;',
+      '  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.22) !important;',
+      '}',
+      '#splash-v115-root .sp15-btn-next:active { transform: scale(0.985) !important; }',
+
+      /* 2. 소음 정보 및 패턴 분석 모달 — 53데시벨 신 UI 전면 재설계 */
+      '#modal-analysis-overlay {',
+      '  background: rgba(15, 23, 42, 0.54) !important;',
+      '  backdrop-filter: blur(3px) !important; -webkit-backdrop-filter: blur(3px) !important;',
+      '  padding: 14px 12px !important; align-items: center !important; justify-content: center !important;',
+      '}',
+      '#modal-analysis-overlay .v2-analysis-panel {',
+      '  width: 100% !important; max-width: 396px !important; max-height: 88dvh !important;',
+      '  padding: 0 !important; border-radius: 22px !important; border: none !important;',
+      '  background: #F2F4F6 !important; overflow: hidden !important;',
+      '  display: flex !important; flex-direction: column !important; gap: 0 !important;',
+      '  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28) !important;',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif !important;',
+      '}',
+      '#modal-analysis-overlay .v2-an-head {',
+      '  flex-shrink: 0 !important; height: 52px !important; padding: 0 14px 0 18px !important;',
+      '  background: #FFFFFF !important; border-bottom: 1px solid #EEF1F4 !important;',
+      '  display: flex !important; align-items: center !important; justify-content: space-between !important;',
+      '}',
+      '#modal-analysis-overlay .v2-an-head h3 {',
+      '  font-size: 16px !important; font-weight: 700 !important; color: #191F28 !important;',
+      '  letter-spacing: -0.03em !important; margin: 0 !important; white-space: nowrap !important;',
+      '}',
+      '#modal-analysis-overlay #btn-close-analysis-overlay {',
+      '  width: 34px !important; height: 34px !important; padding: 0 !important;',
+      '  border: none !important; border-radius: 999px !important; background: #F2F4F6 !important;',
+      '  color: #4E5968 !important; font-size: 18px !important; font-weight: 500 !important;',
+      '  display: inline-flex !important; align-items: center !important; justify-content: center !important;',
+      '}',
+      '#modal-analysis-overlay #v2-analysis-content {',
+      '  flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important;',
+      '  -webkit-overflow-scrolling: touch !important; padding: 12px 12px 16px 12px !important;',
+      '  display: flex !important; flex-direction: column !important; gap: 10px !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+
+      '.b176-card {',
+      '  background: #FFFFFF; border-radius: 16px; padding: 13px 14px;',
+      '  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); box-sizing: border-box;',
+      '}',
+      '.b176-sum-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }',
+      '.b176-sum-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: nowrap; }',
+      '.b176-space-pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }',
+      '.b176-space-pill.in { background: #EFF6FF; color: #1D4ED8; }',
+      '.b176-space-pill.out { background: #FFF7ED; color: #C2410C; }',
+      '.b176-cat-name { font-size: 15px; font-weight: 700; color: #191F28; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.b176-db-pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }',
+      '.b176-st-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }',
+      '.b176-st-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }',
+      '.b176-kw-row {',
+      '  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;',
+      '  font-size: 12px; color: #4E5968; background: #F8FAFC; border-radius: 10px;',
+      '  padding: 7px 10px; margin-bottom: 10px; line-height: 1.4; word-break: keep-all;',
+      '}',
+      '.b176-kw-tag { font-weight: 700; color: #1D4ED8; background: #EFF6FF; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; }',
+      '.b176-kv-list { display: flex; flex-direction: column; gap: 6px; }',
+      '.b176-kv-row { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; line-height: 1.45; }',
+      '.b176-kv-k { flex: 0 0 38px; font-weight: 600; color: #8B95A1; white-space: nowrap; }',
+      '.b176-kv-v { flex: 1; min-width: 0; font-weight: 500; color: #191F28; word-break: keep-all; letter-spacing: -0.02em; }',
+      '.b176-kv-v.muted { color: #6B7684; font-size: 12px; }',
+
+      '.b176-nri-card {',
+      '  background: linear-gradient(155deg, #132347 0%, #1E3A8A 100%);',
+      '  border-radius: 16px; padding: 13px 14px; color: #FFFFFF; box-sizing: border-box;',
+      '}',
+      '.b176-nri-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }',
+      '.b176-nri-ttl { font-size: 13.5px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em; white-space: nowrap; }',
+      '.b176-nri-st { font-size: 11px; font-weight: 600; color: #DBEAFE; background: rgba(255,255,255,0.14); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }',
+      '.b176-nri-score-box { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 11px; margin-bottom: 9px; }',
+      '.b176-nri-score-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 8px; }',
+      '.b176-nri-num-wrap { display: flex; align-items: center; gap: 7px; }',
+      '.b176-nri-num { font-size: 24px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }',
+      '.b176-nri-stage { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }',
+      '.b176-nri-max { font-size: 11px; color: #93C5FD; font-weight: 500; white-space: nowrap; }',
+      '.b176-nri-bar { position: relative; height: 6px; border-radius: 999px; background: linear-gradient(90deg, #64748B 0%, #64748B 39%, #F59E0B 40%, #F59E0B 69%, #3B82F6 70%, #3B82F6 100%); margin-bottom: 5px; }',
+      '.b176-nri-pin { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6px rgba(255,255,255,0.8); }',
+      '.b176-nri-ticks { display: flex; justify-content: space-between; font-size: 10.5px; color: #94A3B8; font-weight: 500; }',
+      '.b176-nri-grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px; }',
+      '.b176-nri-m { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.08); border-radius: 9px; padding: 6px 10px; font-size: 12px; }',
+      '.b176-nri-m span:first-child { color: #CBD5E1; font-weight: 400; }',
+      '.b176-nri-m span:last-child { color: #FFFFFF; font-weight: 700; font-variant-numeric: tabular-nums; }',
+      '.b176-nri-live { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }',
+      '.b176-nri-lv { background: rgba(15,23,42,0.34); border-radius: 9px; padding: 6px 2px; text-align: center; }',
+      '.b176-nri-lv-k { font-size: 10.5px; color: #CBD5E1; margin-bottom: 2px; }',
+      '.b176-nri-lv-v { font-size: 13px; font-weight: 700; color: #FFFFFF; font-variant-numeric: tabular-nums; }',
+      '.b176-nri-cite { font-size: 10.5px; color: #93C5FD; opacity: 0.88; line-height: 1.4; text-align: center; letter-spacing: -0.02em; }',
+
+      '.b176-pat-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }',
+      '.b176-pat-ttl { font-size: 14px; font-weight: 700; color: #191F28; letter-spacing: -0.02em; }',
+      '.b176-pat-cnt { font-size: 11px; font-weight: 700; color: #1D4ED8; background: #EFF6FF; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }',
+      '.b176-pat-peak { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #F8FAFC; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-size: 12px; }',
+      '.b176-pat-peak-k { color: #6B7684; font-weight: 500; white-space: nowrap; }',
+      '.b176-pat-peak-v { color: #DC2626; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.b176-pat-bars { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 2px; height: 64px; padding: 6px 4px 4px; background: #F8FAFC; border-radius: 10px; box-sizing: border-box; }',
+      '.b176-pat-col { height: 100%; display: flex; flex-direction: column-reverse; align-items: stretch; justify-content: flex-start; gap: 2px; }',
+      '.b176-pat-empty { width: 100%; height: 2.5px; border-radius: 2px; background: #E2E8F0; flex-shrink: 0; }',
+      '.b176-pat-cell { width: 100%; border-radius: 2px; flex-shrink: 0; }',
+      '.b176-pat-cell.lv3 { background: #DC2626; }',
+      '.b176-pat-cell.lv2 { background: #F59E0B; }',
+      '.b176-pat-cell.lv1 { background: #2563EB; }',
+      '.b176-pat-axis { display: flex; justify-content: space-between; font-size: 10.5px; color: #8B95A1; margin-top: 4px; padding: 0 2px; }',
+      '.b176-pat-leg { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 10.5px; color: #6B7684; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  function getSelectedPostB176() {
+    try {
+      if (typeof state !== 'undefined' && Array.isArray(state.posts) && state.selectedPostId) {
+        return state.posts.find((p) => String(p.id) === String(state.selectedPostId)) || null;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function formatKoreanDateB176(ts) {
+    if (!ts) return '';
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '';
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + days[d.getDay()] + ')';
+  }
+
+  function formatHourB176(h) {
+    const hr = ((Number(h) % 24) + 24) % 24;
+    const p2 = String(hr).padStart(2, '0');
+    if (hr <= 5) return '새벽 ' + p2 + '시';
+    if (hr <= 11) return '오전 ' + p2 + '시';
+    if (hr <= 17) return '오후 ' + p2 + '시';
+    if (hr <= 21) return '저녁 ' + p2 + '시';
+    return '심야 ' + p2 + '시';
+  }
+
+  function getNriStageB176(score) {
+    if (score >= 90) return { label: '임계치 도달', fg: '#93C5FD', bg: 'rgba(59,130,246,0.28)' };
+    if (score >= 70) return { label: '높음 · 검증중', fg: '#93C5FD', bg: 'rgba(59,130,246,0.22)' };
+    if (score >= 40) return { label: '주의 단계', fg: '#FCD34D', bg: 'rgba(245,158,11,0.24)' };
+    return { label: '초기 기록', fg: '#CBD5E1', bg: 'rgba(148,163,184,0.24)' };
+  }
+
+  function buildCompact24hB176(post) {
+    const stacks = Array.from({ length: 24 }, () => []);
+    const baseLv = Number(post && post.whoLevel) || 2;
+    const mainH = (post && typeof post.hour === 'number' && post.hour >= 0 && post.hour < 24) ? post.hour : 22;
+    stacks[mainH].push(baseLv >= 3 ? 3 : (baseLv === 1 ? 1 : 2));
+
+    const extractH = (txt) => {
+      const m = String(txt || '').match(/(새벽|심야|오전|아침|오후|낮|저녁|밤)?\s*(\d{1,2})\s*시/);
+      if (m) {
+        let h = parseInt(m[2], 10);
+        if ((m[1] === '오후' || m[1] === '저녁' || m[1] === '밤') && h >= 1 && h <= 11) h += 12;
+        if ((m[1] === '새벽' || m[1] === '심야') && h === 12) h = 0;
+        if (h >= 0 && h < 24) return h;
+      }
+      if (/아침|출근/.test(txt)) return 8;
+      if (/낮|점심|오후/.test(txt)) return 14;
+      if (/저녁|퇴근/.test(txt)) return 19;
+      if (/밤|야간/.test(txt)) return 22;
+      return mainH;
+    };
+
+    if (post && Array.isArray(post.comments)) {
+      post.comments.forEach((c) => {
+        if (!c || c.isOppose || c.isOpposite) return;
+        const txt = String(c.text || c.content || '');
+        const h = extractH(txt);
+        const lv = /극심|고통|쇳덩이|굉음|미치|수면/.test(txt) ? 3 : (/심하|시끄|불편|반복|쿵/.test(txt) ? 2 : 1);
+        stacks[h].push(lv);
+      });
+    }
+
+    let total = 0, peakH = mainH, peakCnt = 0;
+    for (let h = 0; h < 24; h++) {
+      stacks[h].sort((a, b) => b - a);
+      total += stacks[h].length;
+      if (stacks[h].length > peakCnt) {
+        peakCnt = stacks[h].length;
+        peakH = h;
+      }
+    }
+    const maxS = Math.max(4, peakCnt);
+    const cellH = Math.min(11, Math.max(4, Math.floor((52 - (maxS - 1) * 2) / maxS)));
+    const colsHtml = stacks.map((arr, h) => {
+      if (!arr.length) return '<div class="b176-pat-col" title="' + h + '시: 0건"><div class="b176-pat-empty"></div></div>';
+      const cells = arr.map((lv) => '<div class="b176-pat-cell lv' + lv + '" style="height:' + cellH + 'px;"></div>').join('');
+      return '<div class="b176-pat-col" title="' + h + '시: ' + arr.length + '건">' + cells + '</div>';
+    }).join('');
+
+    const dayPrefix = (post && post.day) ? (post.day + ' · ') : '';
+    return {
+      total,
+      peakLabel: dayPrefix + formatHourB176(peakH) + ' (' + peakCnt + '건)',
+      colsHtml
+    };
+  }
+
+  function patchAnalysisModalB176() {
+    const modal = document.getElementById('modal-analysis-overlay');
+    if (!modal || modal.hidden) return;
+
+    const headH3 = modal.querySelector('.v2-an-head h3');
+    if (headH3 && headH3.textContent !== '소음 분석 리포트') {
+      headH3.textContent = '소음 분석 리포트';
+    }
+    const closeBtn = document.getElementById('btn-close-analysis-overlay');
+    if (closeBtn && closeBtn.textContent.trim() !== '×') {
+      closeBtn.textContent = '×';
+      closeBtn.setAttribute('aria-label', '닫기');
+    }
+
+    const content = document.getElementById('v2-analysis-content');
+    if (!content || content.querySelector('#b176-an-root')) return;
+
+    const post = getSelectedPostB176();
+    const rawText = (content.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!rawText && !post) return;
+
+    const pick = (re, fb) => {
+      const m = rawText.match(re);
+      return m ? m[1] : fb;
+    };
+
+    const isOut = post ? post.space === 'outdoor' : false;
+    const catName = (post && post.category) || '생활소음';
+    const lv = Number(post && post.whoLevel) || 2;
+    const dbMeta = lv >= 3
+      ? { db: '102dB', desc: '열차 통과 수준 · 즉각 고통', bg: '#FEF2F2', fg: '#DC2626' }
+      : (lv === 1
+        ? { db: '58dB', desc: '대화 수준 · 휴식 방해', bg: '#EFF6FF', fg: '#1D4ED8' }
+        : { db: '82dB', desc: '청소기 수준 · 매우 시끄러움', bg: '#FFF7ED', fg: '#C2410C' });
+
+    const stInfo = (post && post.status === 'resolved')
+      ? { label: '해결됨', color: '#16A34A' }
+      : ((post && post.status === 'chronic')
+        ? { label: '만성·재발', color: '#334155' }
+        : { label: '발생 중', color: '#DC2626' });
+
+    let kw = pick(/추출\s*키워드\s*[:：]\s*([^\s·•]+)/, '');
+    if (!kw && post && typeof extractAutoPinKeyword === 'function') {
+      try { kw = extractAutoPinKeyword(post); } catch (e) {}
+    }
+
+    const dong = (post && (post.adminDong || post.dong)) || pick(/위치\s*확인\s*[·•]\s*([^\s]+)/, '') || '';
+    const bldg = (post && post.bldgName) || '';
+    const floorTxt = (post && post.space === 'indoor')
+      ? (post.floor && Number(post.floor) > 0 ? (post.floor + '층') : '층수 미상')
+      : '실외·도로';
+    const locSummary = [dong, bldg, floorTxt].filter(Boolean).join(' · ') || '위치 확인됨';
+
+    const jibun = (post && (post.jibunAddr || post.roadAddr)) || pick(/\[지번\]\s*([^발생]+)/, '').trim();
+    const dateStr = (post && post.timestamp) ? formatKoreanDateB176(post.timestamp) : '';
+    const freqStr = (post && post.day) || '';
+    const hrStr = (post && typeof post.hour === 'number') ? formatHourB176(post.hour) : '';
+    const whenSummary = [dateStr, freqStr, hrStr].filter(Boolean).join(' · ');
+
+    const bldgRefRaw = pick(/건물\s*참고\s*[:：]\s*([^신뢰]+)/, '').trim();
+    const bldgRefClean = bldgRefRaw.replace(/철근콘크리트구조/g, '철근콘크리트').replace(/\s+/g, ' ').trim();
+
+    const scoreNum = Math.min(100, Math.max(0, parseInt(pick(/신뢰지수[^\d]{0,16}(\d+)\s*(?:점|%)/, '0'), 10) || 0));
+    const nriStatus = pick(/(이웃 참여 모집 중|변호사 법률대응 진행 중|임계치 달성|임계치 근접|수임 완료|검증 진행 중)/, '이웃 참여 모집 중');
+    const vShock = pick(/충격[·.\s]*진동\s*(\d+)/, '0');
+    const vNight = pick(/심야교란\s*(\d+)/, '0');
+    const vRepeat = pick(/반복성\s*(\d+)/, '0');
+    const vNeighbor = pick(/이웃검증\s*(\d+)/, '0');
+    const cntPart = pick(/참여\s*(\d+)\s*명/, '1');
+    const cntEmp = pick(/공감\s*(\d+)\s*명/, String((post && post.empathyCount) || 0));
+    const cntCmt = pick(/댓글\s*(\d+)\s*건/, String((post && Array.isArray(post.comments) ? post.comments.length : 0)));
+    const pctLegal = pick(/법적\s*(?:대응\s*)?찬성\s*(\d+%)/, '0%');
+
+    const stage = getNriStageB176(scoreNum);
+    const pinLeft = Math.max(4, Math.min(96, scoreNum));
+    const pat = buildCompact24hB176(post);
+
+    content.innerHTML =
+      '<div id="b176-an-root" data-nri-redesigned-v12="1" style="display:flex;flex-direction:column;gap:10px;">' +
+      '  <div class="b176-card">' +
+      '    <div class="b176-sum-top">' +
+      '      <div class="b176-sum-left">' +
+      '        <span class="b176-space-pill ' + (isOut ? 'out' : 'in') + '">' + (isOut ? '실외' : '실내') + '</span>' +
+      '        <span class="b176-cat-name">' + escB176(catName) + '</span>' +
+      '        <span class="b176-db-pill" style="background:' + dbMeta.bg + ';color:' + dbMeta.fg + ';">' + dbMeta.db + '</span>' +
+      '      </div>' +
+      '      <span class="b176-st-pill" style="color:' + stInfo.color + ';"><span class="b176-st-dot" style="background:' + stInfo.color + ';"></span>' + stInfo.label + '</span>' +
+      '    </div>' +
+      '    <div class="b176-kw-row">' +
+      (kw ? '      <span class="b176-kw-tag">#' + escB176(kw) + '</span>' : '') +
+      '      <span>' + escB176(dbMeta.desc) + '</span>' +
+      '    </div>' +
+      '    <div class="b176-kv-list">' +
+      '      <div class="b176-kv-row"><span class="b176-kv-k">위치</span><span class="b176-kv-v">' + escB176(locSummary) + (post && post.space === 'indoor' ? ' <span style="color:#8B95A1;font-size:11px;">(호수 비공개)</span>' : '') + '</span></div>' +
+      (jibun ? '      <div class="b176-kv-row"><span class="b176-kv-k">주소</span><span class="b176-kv-v muted">' + escB176(jibun) + '</span></div>' : '') +
+      (whenSummary ? '      <div class="b176-kv-row"><span class="b176-kv-k">발생</span><span class="b176-kv-v">' + escB176(whenSummary) + '</span></div>' : '') +
+      (bldgRefClean ? '      <div class="b176-kv-row"><span class="b176-kv-k">건물</span><span class="b176-kv-v muted">' + escB176(bldgRefClean) + '</span></div>' : '') +
+      '    </div>' +
+      '  </div>' +
+
+      '  <div class="b176-nri-card">' +
+      '    <div class="b176-nri-top">' +
+      '      <span class="b176-nri-ttl">신뢰지수 (NRI)</span>' +
+      '      <span class="b176-nri-st">' + escB176(nriStatus) + '</span>' +
+      '    </div>' +
+      '    <div class="b176-nri-score-box">' +
+      '      <div class="b176-nri-score-row">' +
+      '        <div class="b176-nri-num-wrap">' +
+      '          <span class="b176-nri-num" style="color:' + stage.fg + ';">' + scoreNum + '<span style="font-size:13px;font-weight:600;margin-left:1px;">점</span></span>' +
+      '          <span class="b176-nri-stage" style="color:' + stage.fg + ';background:' + stage.bg + ';">' + stage.label + '</span>' +
+      '        </div>' +
+      '        <span class="b176-nri-max">' + (dong ? escB176(dong) + ' · ' : '') + '100점 만점</span>' +
+      '      </div>' +
+      '      <div class="b176-nri-bar"><div class="b176-nri-pin" style="left:' + pinLeft + '%;border:2.5px solid ' + stage.fg + ';"></div></div>' +
+      '      <div class="b176-nri-ticks"><span>0 초기</span><span>40 주의</span><span>70 높음</span><span style="color:#93C5FD;">90+ 임계</span></div>' +
+      '    </div>' +
+      '    <div class="b176-nri-grid4">' +
+      '      <div class="b176-nri-m"><span>충격·진동</span><span>' + escB176(vShock) + '</span></div>' +
+      '      <div class="b176-nri-m"><span>심야교란</span><span>' + escB176(vNight) + '</span></div>' +
+      '      <div class="b176-nri-m"><span>반복성</span><span>' + escB176(vRepeat) + '</span></div>' +
+      '      <div class="b176-nri-m"><span>이웃검증</span><span>' + escB176(vNeighbor) + '</span></div>' +
+      '    </div>' +
+      '    <div class="b176-nri-live">' +
+      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">참여</div><div class="b176-nri-lv-v">' + escB176(cntPart) + '명</div></div>' +
+      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">공감</div><div class="b176-nri-lv-v">' + escB176(cntEmp) + '명</div></div>' +
+      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">댓글</div><div class="b176-nri-lv-v">' + escB176(cntCmt) + '건</div></div>' +
+      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">법적찬성</div><div class="b176-nri-lv-v" style="color:#93C5FD;">' + escB176(pctLegal) + '</div></div>' +
+      '    </div>' +
+      '    <div class="b176-nri-cite">산출 기준: WHO 53dB 야간 · ISO 1996-1 충격보정 · 환경부 기준</div>' +
+      '  </div>' +
+
+      '  <div class="b176-card">' +
+      '    <div class="b176-pat-head">' +
+      '      <span class="b176-pat-ttl">24시간 소음 발생 패턴</span>' +
+      '      <span class="b176-pat-cnt">누적 ' + pat.total + '건</span>' +
+      '    </div>' +
+      '    <div class="b176-pat-peak">' +
+      '      <span class="b176-pat-peak-k">최다 집중 시간</span>' +
+      '      <span class="b176-pat-peak-v">' + escB176(pat.peakLabel) + '</span>' +
+      '    </div>' +
+      '    <div class="b176-pat-bars">' + pat.colsHtml + '</div>' +
+      '    <div class="b176-pat-axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>' +
+      '    <div class="b176-pat-leg">' +
+      '      <span>제보·댓글 분석 기준</span>' +
+      '      <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#DC2626;margin-right:3px;"></i>심각 <i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F59E0B;margin:0 3px 0 6px;"></i>주의 <i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2563EB;margin:0 3px 0 6px;"></i>일반</span>' +
+      '    </div>' +
+      '  </div>' +
+      '</div>';
+
+    content.scrollTop = 0;
+  }
+
+  let debB176 = null;
+  function runB176() {
+    injectStylesB176();
+    patchAnalysisModalB176();
+  }
+
+  function initB176() {
+    runB176();
+    const modal = document.getElementById('modal-analysis-overlay');
+    if (modal) {
+      new MutationObserver(() => {
+        if (debB176) clearTimeout(debB176);
+        debB176 = setTimeout(runB176, 30);
+      }).observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    }
+    document.addEventListener('click', (e) => {
+      if (e && e.target && e.target.closest && e.target.closest('#btn-open-analysis-overlay')) {
+        setTimeout(runB176, 40);
+        setTimeout(runB176, 180);
+      }
+    }, true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initB176);
+  } else {
+    initB176();
+  }
+})();
