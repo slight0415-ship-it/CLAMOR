@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.0';
-  const PATCH_BUILD_ID = 'v1.1.0';
+  const DISPLAY_APP_VERSION = 'v1.1.1';
+  const PATCH_BUILD_ID = 'v1.1.1';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -8492,7 +8492,7 @@ function openRecentViewsB157(onSelectAction) {
         '      <button type="button" class="b168-menu-item" data-b168-act="policy"><span>개인정보처리방침 · 위치기반 약관</span><span class="chev">›</span></button>' +
         '    </div>' +
         '  </div>' +
-        '  <div class="b168-drawer-foot">53데시벨 v1.1.0</div>' +
+        '  <div class="b168-drawer-foot">53데시벨 v1.1.1</div>' +
         '</div>';
       document.body.appendChild(el);
 
@@ -9175,12 +9175,12 @@ function openRecentViewsB157(onSelectAction) {
   /* ---- 0) 구버전(v0.9.6 / v1.0.0) 문구 통일 + 스플래시 다시 보기 정상화 ---- */
   function unifyVersionAndSplashReplayB173() {
     try {
-      if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
-        document.title = '53데시벨 (v1.1.0)';
+if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
+        document.title = '53데시벨 (' + DISPLAY_APP_VERSION + ')';
       }
       document.querySelectorAll('.sp-ver-pill, .ver-mini-tag, .mp-ver-tag').forEach((el) => {
         const t = (el.textContent || '').trim();
-        if (/^v(?:0\.\d+\.\d+|1\.0\.0)$/.test(t)) el.textContent = 'v1.1.0';
+        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.0)$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
       });
       const replayBtn = document.getElementById('btn-replay-splash');
       if (replayBtn && replayBtn.dataset.b173ReplayBound !== '1') {
