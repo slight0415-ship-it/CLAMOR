@@ -12006,12 +12006,14 @@ function openRecentViewsB157(onSelectAction) {
             const tgt = m.target;
             if (!tgt) continue;
 
-            // 지도 캔버스 내부 타일/핀 변이 및 로비 내부 단순 클릭 변이 무시
+// 지도 캔버스 내부 타일/핀 변이 및 로비 내부 단순 클릭 변이 무시
             if (tgt.closest && (
               tgt.closest('#kakao-map') ||
               tgt.closest('#lawyer-kakao-map') ||
+              tgt.closest('#detail-mini-map') ||
+              tgt.closest('#picker-kakao-map') ||
               tgt.closest('#b174-pat-map') ||
-              tgt.closest('#b173-dong-map') ||
+              tgt.closest('#b173-hd-map') ||
               tgt.closest('#home-lobby-b157') ||
               tgt.closest('#hl58-bottom-nav')
             )) {
