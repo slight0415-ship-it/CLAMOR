@@ -7581,15 +7581,18 @@ window.switchAccountCleanlyB158 = switchAccountCleanlyB158;
     return cat.keywords.some((kw) => haystack.includes(kw));
   }
 
-  function getPostCountsB166(p) {
-    const heard = Array.isArray(p && p.empathies) ? p.empathies.length
+function getPostCountsB166(p) {
+    const heard = Array.isArray(p && p.empathyRecords) ? p.empathyRecords.length
+      : Array.isArray(p && p.empathies) ? p.empathies.length
       : Array.isArray(p && p.heardUsers) ? p.heardUsers.length
       : Number((p && (p.empathyCount || p.heardCount || p.likes || p.meTooCount)) || 0);
-    const legal = Array.isArray(p && p.legalVotes) ? p.legalVotes.length
+    const legal = Array.isArray(p && p.lawyerVoteUids) ? p.lawyerVoteUids.length
+      : Array.isArray(p && p.legalVotes) ? p.legalVotes.length
       : Array.isArray(p && p.agreeUsers) ? p.agreeUsers.length
-      : Number((p && (p.legalCount || p.agreeCount || p.lawsuitAgreeCount)) || 0);
-    const comments = Array.isArray(p && p.comments) ? p.comments.length
-      : Number((p && p.commentCount) || 0);
+      : Number((p && (p.lawyerVotes || p.legalCount || p.agreeCount || p.lawsuitAgreeCount)) || 0);
+    const comments = (typeof getTotalCommentCount === 'function')
+      ? getTotalCommentCount(p)
+      : (Array.isArray(p && p.comments) ? p.comments.length : Number((p && p.commentCount) || 0));
     return { heard: heard, legal: legal, comments: comments };
   }
 
