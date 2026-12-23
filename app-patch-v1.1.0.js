@@ -3213,10 +3213,11 @@ try {
       };
     }
 
-    const accBtn = overlay.querySelector('#lm121-act-accept');
+const accBtn = overlay.querySelector('#lm121-act-accept');
     if (accBtn && !acceptDisabled) {
       accBtn.onclick = async () => {
         const myDoc = lawyerAuthCache.myLawyerDoc || {};
+        const myDocId = String(myDoc._id || myDoc.id || '');
         const myLawyerName = myDoc.name || myDoc.lawyerName || '담당 변호사';
 
         if (data.claimState === 'mine') {
@@ -3225,7 +3226,7 @@ try {
             closed: true,
             closedAt: Date.now(),
             lawyerName: myLawyerName,
-            lawyerDocId: myDoc._id || ''
+            lawyerDocId: myDocId
           });
           const st = getAppState();
           const pObj = st && Array.isArray(st.posts) ? st.posts.find((p) => String(p.id) === String(data.caseKey)) : null;
@@ -3233,6 +3234,7 @@ try {
             pObj.caseClosed = true;
             pObj.status = 'closed';
             pObj.claimedLawyerName = myLawyerName;
+            pObj.claimedLawyerDocId = myDocId;
           }
           try {
             if (typeof firebase !== 'undefined' && firebase.firestore && data.caseKey) {
@@ -3242,7 +3244,7 @@ try {
                 closedAt: new Date().toISOString(),
                 claimedBy: data.myLawyerId,
                 claimedLawyerName: myLawyerName,
-                claimedLawyerDocId: myDoc._id || ''
+                claimedLawyerDocId: myDocId
               }, { merge: true });
             }
           } catch (e) {}
@@ -3255,14 +3257,22 @@ try {
         saveLocalClaim(data.caseKey, data.myLawyerId, {
           closed: false,
           lawyerName: myLawyerName,
-          lawyerDocId: myDoc._id || ''
+          lawyerDocId: myDocId
         });
+        const stClaim = getAppState();
+        const pClaim = stClaim && Array.isArray(stClaim.posts) ? stClaim.posts.find((p) => String(p.id) === String(data.caseKey)) : null;
+        if (pClaim) {
+          pClaim.claimedBy = data.myLawyerId;
+          pClaim.claimedLawyerName = myLawyerName;
+          pClaim.claimedLawyerDocId = myDocId;
+          pClaim.status = 'claimed';
+        }
         try {
           if (typeof firebase !== 'undefined' && firebase.firestore && data.caseKey) {
             await firebase.firestore().collection('posts').doc(String(data.caseKey)).set({
               claimedBy: data.myLawyerId,
               claimedLawyerName: myLawyerName,
-              claimedLawyerDocId: myDoc._id || '',
+              claimedLawyerDocId: myDocId,
               status: 'claimed'
             }, { merge: true });
           }
