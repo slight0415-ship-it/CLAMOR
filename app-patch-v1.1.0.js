@@ -2928,9 +2928,15 @@ function buildNriBreakdown(post, nriVal) {
     const localClaims = loadLocalClaims();
     const localClaim = localClaims[caseKey] || null;
 
-    let claimedBy = null;
-    if (matchedPost && (matchedPost.claimedBy || matchedPost.lawyerId || matchedPost.claimedLawyerId || matchedPost.status === 'claimed')) {
-      claimedBy = String(matchedPost.claimedBy || matchedPost.lawyerId || matchedPost.claimedLawyerId || 'other_lawyer');
+let claimedBy = null;
+    const curUid = (getActiveAuthAccountV131().uid || '');
+    const retainedOwner = matchedPost && matchedPost.retainedBy
+      ? String(matchedPost.retainedBy.id || matchedPost.retainedBy.ownerUid || '')
+      : '';
+    if (matchedPost && (retainedOwner || matchedPost.claimedBy || matchedPost.lawyerId || matchedPost.claimedLawyerId || matchedPost.status === 'claimed')) {
+      const rawClaimer = String(retainedOwner || matchedPost.claimedBy || matchedPost.lawyerId || matchedPost.claimedLawyerId || 'other_lawyer');
+      const isMeByRetained = !!(matchedPost.retainedBy && curUid && String(matchedPost.retainedBy.ownerUid || '') === curUid);
+      claimedBy = isMeByRetained ? myLawyerId : rawClaimer;
     } else if (localClaim) {
       claimedBy = String(localClaim.lawyerId);
     } else if (cleanBadgeLine.includes('수임 완료') || cleanBadgeLine.includes('수임 중') || (acceptBtn && acceptBtn.disabled && (acceptBtn.textContent || '').includes('수임'))) {
