@@ -3881,9 +3881,11 @@ const accBtn = overlay.querySelector('#lm121-act-accept');
       summary = `${post.category || '생활소음'} 피해가 지속적으로 발생하고 있습니다.`;
     }
 
-    const partCnt = metrics ? Math.max(1, metrics.uniqueCnt || 1) : 1;
-    const cis = metrics && typeof metrics.cis === 'number' ? metrics.cis : null;
-    const dataNote = cis ? ` (인근 ${partCnt}세대 참여 · 신뢰지수 ${cis}점)` : '';
+const partCnt = metrics ? Math.max(1, metrics.participatingHouseholds || metrics.uniqueCnt || 1) : 1;
+    const nriScore = metrics
+      ? (typeof metrics.nri === 'number' ? metrics.nri : (typeof metrics.cis === 'number' ? metrics.cis : null))
+      : null;
+    const dataNote = nriScore ? ` (인근 ${partCnt}세대 참여 · 신뢰지수 ${nriScore}점)` : '';
     const closing = post.space === 'outdoor'
       ? '야간·생활 소음 피해가 심각하여 현장 확인 및 조치 부탁드립니다.'
       : '수면 방해 등 피해가 심각하여 현장 확인 및 계도 부탁드립니다.';
