@@ -1408,17 +1408,17 @@ function hideOriginalLocationPromptB158() {
     return false;
   }
 
-  function checkUserAlreadyInPostArrayB137(post, uid, kind) {
+function checkUserAlreadyInPostArrayB137(post, uid, kind) {
     if (!post || !uid) return false;
     const lists = kind === 'legal'
-      ? [post.legalUsers, post.legalAgreeUsers, post.agreeUsers, post.legalVoters, post.legalBy]
-      : [post.empathyUsers, post.heardUsers, post.likes, post.heardBy, post.empathyBy];
+      ? [post.lawyerVoteUids, post.legalUsers, post.legalAgreeUsers, post.agreeUsers, post.legalVoters, post.legalBy]
+      : [post.empathyRecords, post.empathyUsers, post.heardUsers, post.likes, post.heardBy, post.empathyBy];
     for (let i = 0; i < lists.length; i++) {
       const arr = lists[i];
       if (!Array.isArray(arr)) continue;
       const hit = arr.some((item) => {
         if (typeof item === 'string') return item === uid;
-        return item && (item.uid === uid || item.id === uid);
+        return item && (item.actorId === uid || item.uid === uid || item.id === uid);
       });
       if (hit) return true;
     }
@@ -1430,7 +1430,7 @@ function hideOriginalLocationPromptB158() {
     const acc = getActiveAuthAccountV131();
     const user = getCurrentUserInfo();
     const myUids = [acc.uid, user.uid].filter((v) => v && !String(v).startsWith('anon_')).map((v) => String(v).trim());
-    const postUids = [post.uid, post.authorUid, post.userId, post.writerUid].filter(Boolean).map((v) => String(v).trim());
+    const postUids = [post.authorAccountId, post.uid, post.authorUid, post.userId, post.writerUid].filter(Boolean).map((v) => String(v).trim());
 
     for (let i = 0; i < myUids.length; i++) {
       if (postUids.includes(myUids[i])) return true;
