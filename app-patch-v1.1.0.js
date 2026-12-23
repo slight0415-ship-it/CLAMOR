@@ -2990,14 +2990,25 @@ let claimedBy = null;
     const partNumM = String(partVal || '').match(/^(\d+)/);
     if (partNumM) cntPart = parseInt(partNumM[1], 10);
     if (matchedPost) {
-      try {
+try {
         if (typeof computePostMetrics === 'function') {
           const m = computePostMetrics(matchedPost);
           if (m) {
             if (typeof m.uniqueCnt === 'number') cntPart = Math.max(cntPart, m.uniqueCnt);
-            if (typeof m.empathyCnt === 'number') cntEmpathy = m.empathyCnt;
+            if (typeof m.empCount === 'number') cntEmpathy = m.empCount;
+            else if (typeof m.empathyCnt === 'number') cntEmpathy = m.empathyCnt;
             else if (typeof m.heardCnt === 'number') cntEmpathy = m.heardCnt;
           }
+        }
+      } catch (e) {}
+      if (!cntEmpathy) {
+        if (typeof matchedPost.empathyCount === 'number') cntEmpathy = matchedPost.empathyCount;
+        else if (Array.isArray(matchedPost.empathyRecords)) cntEmpathy = matchedPost.empathyRecords.length;
+        else if (Array.isArray(matchedPost.empathyUsers)) cntEmpathy = matchedPost.empathyUsers.length;
+        else if (Array.isArray(matchedPost.heardUsers)) cntEmpathy = matchedPost.heardUsers.length;
+        else if (typeof matchedPost.likes === 'number') cntEmpathy = matchedPost.likes;
+        else if (typeof matchedPost.empathy === 'number') cntEmpathy = matchedPost.empathy;
+      }
         }
       } catch (e) {}
       if (!cntEmpathy) {
