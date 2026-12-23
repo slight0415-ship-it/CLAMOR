@@ -906,10 +906,10 @@ function hideOriginalLocationPromptB158() {
       }
     } catch (e) {}
 
-    // 데이터 배열 기준 판별
+// 데이터 배열 기준 판별
     const user = getCurrentUserInfo();
     if (post && user.uid) {
-      const lists = [post.legalUsers, post.legalAgreeUsers, post.agreeUsers, post.legalVoters, post.legalBy];
+      const lists = [post.lawyerVoteUids, post.legalUsers, post.legalAgreeUsers, post.agreeUsers, post.legalVoters, post.legalBy];
       for (let i = 0; i < lists.length; i++) {
         const arr = lists[i];
         if (Array.isArray(arr)) {
