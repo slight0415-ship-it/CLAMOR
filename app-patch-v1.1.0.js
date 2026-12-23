@@ -6828,11 +6828,12 @@ sources: ['./lawyer-preview-3.png?v=1.1.0'],
         st.user.adminDong = dong;
       }
 
-      try {
-        if (typeof firebase !== 'undefined' && firebase.firestore && acc.uid) {
-          await firebase.firestore().collection('users').doc(acc.uid).set(updated, { merge: true });
-        }
-      } catch (err) {
+try {
+          const lawyerDocId = String(myLawyerDoc._id || myLawyerDoc.id || '');
+          if (typeof firebase !== 'undefined' && firebase.firestore && lawyerDocId) {
+            await firebase.firestore().collection('lawyers').doc(lawyerDocId).set(patchObj, { merge: true });
+          }
+        } catch (err) {
         console.warn('[53dB v1.0.0+b156] user save warning:', err);
       }
 
