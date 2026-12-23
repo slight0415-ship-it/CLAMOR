@@ -3009,14 +3009,6 @@ try {
         else if (typeof matchedPost.likes === 'number') cntEmpathy = matchedPost.likes;
         else if (typeof matchedPost.empathy === 'number') cntEmpathy = matchedPost.empathy;
       }
-        }
-      } catch (e) {}
-      if (!cntEmpathy) {
-        if (Array.isArray(matchedPost.empathyUsers)) cntEmpathy = matchedPost.empathyUsers.length;
-        else if (Array.isArray(matchedPost.heardUsers)) cntEmpathy = matchedPost.heardUsers.length;
-        else if (typeof matchedPost.likes === 'number') cntEmpathy = matchedPost.likes;
-        else if (typeof matchedPost.empathy === 'number') cntEmpathy = matchedPost.empathy;
-      }
       if (Array.isArray(matchedPost.comments)) {
         cntComment = matchedPost.comments.filter((c) => c && !c.isOppose).length;
       }
