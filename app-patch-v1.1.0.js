@@ -2792,16 +2792,16 @@ function checkUserAlreadyInPostArrayB137(post, uid, kind) {
     return { counts, hourStacks, total, peakHour, peakCount, peakLabel };
   }
 
-  function buildNriBreakdown(post, nriVal) {
+function buildNriBreakdown(post, nriVal) {
     const score = parseInt(String(nriVal || '0').replace(/[^0-9]/g, ''), 10) || 0;
     if (post && typeof computePostMetrics === 'function') {
       try {
         const m = computePostMetrics(post);
         if (m) {
-          const shock = m.shockScore ?? m.kShock ?? Math.round(score * 0.30);
-          const night = m.nightScore ?? m.kNight ?? Math.round(score * 0.25);
-          const repeat = m.repeatScore ?? m.kRepeat ?? Math.round(score * 0.25);
-          const neighbor = m.neighborScore ?? m.kNeighbor ?? Math.max(0, score - shock - night - repeat);
+          const shock = m.sPhys ?? m.shockScore ?? m.kShock ?? Math.round(score * 0.30);
+          const night = m.sNight ?? m.nightScore ?? m.kNight ?? Math.round(score * 0.25);
+          const repeat = m.sRep ?? m.repeatScore ?? m.kRepeat ?? Math.round(score * 0.25);
+          const neighbor = m.sPeer ?? m.neighborScore ?? m.kNeighbor ?? Math.max(0, score - shock - night - repeat);
           return { shock, night, repeat, neighbor };
         }
       } catch (e) {}
