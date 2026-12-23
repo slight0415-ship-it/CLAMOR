@@ -4671,8 +4671,8 @@ const partCnt = metrics ? Math.max(1, metrics.participatingHouseholds || metrics
 
     const claims = loadLocalClaims();
     const lc = claims[String(post.id)] || null;
-    const isClosed = !!(post.caseClosed === true || post.status === 'closed' || (lc && lc.closed === true));
-    const isClaimed = !!(post.claimedBy || post.lawyerId || post.status === 'claimed' || lc);
+const isClosed = !!(post.caseClosed === true || post.status === 'closed' || (lc && lc.closed === true));
+    const isClaimed = !!(post.retainedBy || post.claimedBy || post.lawyerId || post.status === 'claimed' || lc);
 
     const legalBtn = findLegalActionBtn();
     const anchorRow = legalBtn ? legalBtn.parentElement : null;
@@ -4691,7 +4691,7 @@ const partCnt = metrics ? Math.max(1, metrics.participatingHouseholds || metrics
       anchorRow.insertAdjacentElement('afterend', caseBtn);
     }
 
-    const lawyerName = post.claimedLawyerName || (lc && lc.lawyerName) || '담당 변호사';
+    const lawyerName = (post.retainedBy && post.retainedBy.name) || post.claimedLawyerName || (lc && lc.lawyerName) || '담당 변호사';
 
     if (isClosed) {
       caseBtn.textContent = `✓ 수임 종료 · ${lawyerName} 만족도 남기기 →`;
