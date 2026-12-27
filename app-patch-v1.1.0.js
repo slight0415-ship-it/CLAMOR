@@ -9567,22 +9567,31 @@ if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
       try { localStorage.setItem(B173_MANUAL_LOC_KEY, JSON.stringify({ lat, lng, ts: Date.now() })); } catch (e) {}
     }
 
-    try {
-      if (typeof state !== 'undefined' && state) {
-        if (state.user) {
-          state.user.homeDong = dong;
-          state.user.dong = dong;
-          state.user.adminDong = dong;
-        }
-        state.viewportDong = dong;
-        const lbl = document.getElementById('current-dong-label');
-        if (lbl) lbl.textContent = dong;
-        if (lat && lng) {
-          state.centerLat = lat;
-          state.centerLng = lng;
-          if (state.map && typeof kakao !== 'undefined' && kakao.maps) {
-            state.map.setCenter(new kakao.maps.LatLng(lat, lng));
-          }
+try {
+      if (uid) {
+        const extraLoc = (lat && lng) ? { lat, lng } : {};
+        const userEmail = (getAuthB173 && getAuthB173().email) || '';
+        if (typeof window.assignDongResidentSeq === 'function') {
+          window.assignDongResidentSeq(uid, userEmail, sido, sigungu, dong, extraLoc).then((assignedSeq) => {
+            if (assignedSeq > 0) {
+              if (userDongStateB173[uid]) userDongStateB173[uid].residentSeq = assignedSeq;
+              if (myInfoCache && myInfoCache.uid === uid && myInfoCache.profile) {
+                myInfoCache.profile.residentSeq = assignedSeq;
+              }
+              patchMyPageB173();
+            }
+          }).catch(() => {});
+        } else if (typeof firebase !== 'undefined' && firebase.firestore) {
+          const payload = Object.assign({
+            homeDong: dong,
+            dong,
+            adminDong: dong,
+            sigungu,
+            sido,
+            homeDongConfirmed: true,
+            updatedAt: Date.now()
+          }, extraLoc);
+          firebase.firestore().collection('users').doc(uid).set(payload, { merge: true }).catch(() => {});
         }
       }
     } catch (e) {}
