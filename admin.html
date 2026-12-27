@@ -653,11 +653,14 @@
           <div id="inquiries-list-wrap"></div>
         </section>
 
-        <!-- TAB 5: 가입 회원 관리 -->
+<!-- TAB 5: 가입 회원 관리 -->
         <section id="view-users" hidden>
           <div class="filter-bar">
             <input type="text" id="input-user-search" class="input" style="max-width:300px;" placeholder="이메일 · 행정동 · 주민번호 · UID 검색">
-            <a href="https://console.firebase.google.com/project/decibel-6f819/authentication/users" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">Firebase Auth 계정 정지/삭제 ↗</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-reseq-by-dong" class="btn btn-primary btn-sm">🔄 행정동별 주민번호 재정렬</button>
+              <a href="https://console.firebase.google.com/project/decibel-6f819/authentication/users" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">Firebase Auth 계정 정지/삭제 ↗</a>
+            </div>
           </div>
           <div class="panel">
             <div class="tbl-wrap" id="users-table-wrap"></div>
