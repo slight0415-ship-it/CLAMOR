@@ -5623,7 +5623,10 @@ if (st === kakao.maps.services.Status.OK && res.length) {
       } catch (e) {}
     }
 
-    document.getElementById('btn-submit-post').onclick = () => {
+document.getElementById('btn-submit-post').onclick = async () => {
+      const submitBtnEl = document.getElementById('btn-submit-post');
+      if (submitBtnEl.disabled) return;
+      submitBtnEl.disabled = true;
       const isIndoor = state.writeDraft.space === 'indoor';
       const rawBldgInput = document.getElementById('input-write-bldg').value.trim();
       const bldgMasked = maskUnitNumbers(rawBldgInput);
@@ -5636,6 +5639,24 @@ if (st === kakao.maps.services.Status.OK && res.length) {
       const wasUnitMasked = Boolean(contentMasked.masked || bldgMasked.masked);
       const dong = state.draftLoc.adminDong || state.viewportDong || '만수2동';
 
+      try {
+        if (!isMasterVirtualMode() && state.user && state.user.uid && !(Number(state.user.residentSeq) > 0)) {
+          const targetDong = (state.user.homeDong && !['내 동네', '현위치', '미설정', '우리동네'].includes(String(state.user.homeDong).trim()))
+            ? state.user.homeDong
+            : dong;
+          await assignDongResidentSeq(
+            state.user.uid,
+            state.user.email || '',
+            state.user.sido || state.draftLoc.sido || '',
+            state.user.sigungu || state.draftLoc.sigungu || '',
+            targetDong,
+            { lat: Number(state.draftLoc.lat), lng: Number(state.draftLoc.lng) }
+          );
+        }
+      } finally {
+        submitBtnEl.disabled = false;
+      }
+
       const newPost = {
         id: 'p-' + Date.now(),
         space: state.writeDraft.space,
@@ -5643,6 +5664,7 @@ if (st === kakao.maps.services.Status.OK && res.length) {
         group: state.writeDraft.group,
         lat: Number(state.draftLoc.lat),
         lng: Number(state.draftLoc.lng),
+        sido: state.draftLoc.sido || '',
         sigungu: state.draftLoc.sigungu || '',
         adminDong: dong,
         roadAddr: state.draftLoc.roadAddr || dong,
