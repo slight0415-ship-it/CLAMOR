@@ -1527,9 +1527,115 @@ function fmtDate(ts) {
     });
     document.getElementById('input-lawyer-search').oninput = () => renderLawyers();
     document.getElementById('input-post-search').oninput = () => renderPosts();
-    document.getElementById('input-user-search').oninput = () => renderUsers();
-    document.getElementById('btn-refresh-all').onclick = () => { startListeners(); showToast('실시간 데이터를 새로고침했습니다.'); };
+document.getElementById('input-user-search').oninput = () => renderUsers();
+    document.getElementById('btn-reseq-by-dong').onclick = async () => {
+      if (!confirm('기존 가입 회원과 제보 글의 주민번호를 행정동별 1번부터 재정렬하시겠습니까?\n(예: 자양4동 주민4 → 자양4동 주민1, 미설정 계정 번호 회수)')) return;
+      const placeholders = ['내 동네', '현위치', '미설정', '우리동네'];
+      const cleanTok = (s) => String(s || '').trim().replace(/[/.#$\[\]\s]+/g, '');
+      const normSido = (s) => {
+        const t = cleanTok(s);
+        const rules = [
+          [/^서울/, '서울'], [/^부산/, '부산'], [/^대구/, '대구'], [/^인천/, '인천'],
+          [/^광주/, '광주'], [/^대전/, '대전'], [/^울산/, '울산'], [/^세종/, '세종'],
+          [/^경기/, '경기'], [/^강원/, '강원'],
+          [/^(충청북도|충북)/, '충북'], [/^(충청남도|충남)/, '충남'],
+          [/^(전북|전라북도)/, '전북'], [/^(전라남도|전남)/, '전남'],
+          [/^(경상북도|경북)/, '경북'], [/^(경상남도|경남)/, '경남'],
+          [/^제주/, '제주']
+        ];
+        for (const [re, rep] of rules) { if (re.test(t)) return rep; }
+        return t.replace(/(특별자치시|특별자치도|광역시|특별시|도)$/, '');
+      };
+      const buildKey = (sido, sigungu, dong) => [normSido(sido), cleanTok(sigungu), cleanTok(dong)].filter(Boolean).join('_');
 
+      const groups = new Map();
+      const unsetUsers = [];
+      adminState.users.forEach((u) => {
+        const dong = String(u.homeDong || u.dong || '').trim();
+        if (!dong || placeholders.includes(dong)) {
+          unsetUsers.push(u);
+          return;
+        }
+        let sido = u.sido || '';
+        let sigungu = u.sigungu || '';
+        if (!sido || !sigungu) {
+          const refPost = adminState.posts.find(p => p.authorAccountId === u.uid || p.adminDong === dong);
+          if (refPost) {
+            const addrPool = `${refPost.sido || ''} ${refPost.roadAddr || ''} ${refPost.jibunAddr || ''}`.trim();
+            if (!sigungu) {
+              if (refPost.sigungu) {
+                sigungu = refPost.sigungu;
+              } else {
+                const mGu = addrPool.match(/(?:^|\s)([가-힣]{2,6}(?:시|군|구))(?=\s|$)/g);
+                if (mGu) {
+                  const foundGu = mGu.map(x => x.trim()).find(tok => !/특별시|광역시|특별자치시|특별자치도/.test(tok));
+                  if (foundGu) sigungu = foundGu;
+                }
+              }
+            }
+            if (!sido) {
+              if (refPost.sido) {
+                sido = refPost.sido;
+              } else {
+                const mSido = addrPool.match(/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|[가-힣]+(?:특별시|광역시|특별자치시|특별자치도|도))/);
+                if (mSido) sido = mSido[1];
+              }
+            }
+          }
+        }
+        const key = buildKey(sido, sigungu, dong);
+        if (!groups.has(key)) groups.set(key, { key, dong, sido, sigungu, users: [] });
+        groups.get(key).users.push(u);
+      });
+
+      try {
+        for (const u of unsetUsers) {
+          await db.collection('users').doc(u.uid).set({
+            residentSeq: firebase.firestore.FieldValue.delete(),
+            residentDongKey: '',
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+        let updatedPosts = 0;
+        for (const grp of groups.values()) {
+          grp.users.sort((a, b) => (Number(a.residentSeq) || 999999) - (Number(b.residentSeq) || 999999));
+          for (let i = 0; i < grp.users.length; i++) {
+            const u = grp.users[i];
+            const newSeq = i + 1;
+            const seqMap = Object.assign({}, (u.dongSeqMap || {}), { [grp.key]: newSeq });
+            await db.collection('users').doc(u.uid).set({
+              residentSeq: newSeq,
+              residentDongKey: grp.key,
+              dongSeqMap: seqMap,
+              sido: u.sido || grp.sido || '',
+              sigungu: u.sigungu || grp.sigungu || '',
+              updatedAt: Date.now()
+            }, { merge: true });
+
+            const userPosts = adminState.posts.filter(p => p.authorAccountId === u.uid);
+            for (const p of userPosts) {
+              const nextAuthor = /주민\s*\d+/.test(p.author || '')
+                ? String(p.author).replace(/주민\s*\d+/, `주민${newSeq}`)
+                : `${p.adminDong || grp.dong} 주민${newSeq}`;
+              if (nextAuthor !== p.author) {
+                await db.collection('posts').doc(p.id).set({ author: nextAuthor }, { merge: true });
+                updatedPosts++;
+              }
+            }
+          }
+          await db.collection('dong_counters').doc(grp.key).set({
+            nextSeq: grp.users.length + 1,
+            dong: grp.dong,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+        showToast(`✓ 재정렬 완료! (${groups.size}개 행정동 카운터 생성 · 제보 ${updatedPosts}건 보정)`);
+      } catch (err) {
+        console.error(err);
+        showToast('재정렬 실패: Firestore 규칙 게시 여부를 확인해 주세요.');
+      }
+    };
+    document.getElementById('btn-refresh-all').onclick = () => { startListeners(); showToast('실시간 데이터를 새로고침했습니다.'); };
     /* 관리자 로그인 처리 */
     function showAuthErr(msg) {
       const el = document.getElementById('auth-err');
