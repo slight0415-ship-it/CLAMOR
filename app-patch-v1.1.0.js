@@ -6785,7 +6785,7 @@ sources: ['./lawyer-preview-3.png?v=1.1.0'],
     document.body.appendChild(page);
     page.querySelector('#mp132-prof-back').onclick = () => page.remove();
 
-    const saveBtn = page.querySelector('#mi132-btn-save');
+const saveBtn = page.querySelector('#mi132-btn-save');
     saveBtn.onclick = async () => {
       const dong = (page.querySelector('#mi132-inp-dong').value || '').trim();
       const phone = (page.querySelector('#mi132-inp-phone').value || '').trim();
@@ -6793,15 +6793,41 @@ sources: ['./lawyer-preview-3.png?v=1.1.0'],
       saveBtn.disabled = true;
       saveBtn.textContent = '저장 중...';
 
-      const residentSeq = (profile && profile.residentSeq) || (myInfoCache.profile && myInfoCache.profile.residentSeq) || '';
-      const nextAutoLabel = buildAutoDisplayNameB134(dong, residentSeq);
+      let residentSeq = (profile && profile.residentSeq) || (myInfoCache.profile && myInfoCache.profile.residentSeq) || '';
 
+      try {
+        if (acc.uid && isValidDongB173(dong) && typeof window.assignDongResidentSeq === 'function') {
+          const assignedSeq = await window.assignDongResidentSeq(acc.uid, acc.email || '', '', '', dong, {
+            phone,
+            contact: phone
+          });
+          if (assignedSeq > 0) {
+            residentSeq = assignedSeq;
+            if (userDongStateB173[acc.uid]) {
+              userDongStateB173[acc.uid].dong = dong;
+              userDongStateB173[acc.uid].confirmed = true;
+              userDongStateB173[acc.uid].residentSeq = assignedSeq;
+            }
+          }
+        } else if (typeof firebase !== 'undefined' && firebase.firestore && acc.uid) {
+          await firebase.firestore().collection('users').doc(acc.uid).set({
+            phone,
+            contact: phone,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+      } catch (err) {
+        console.warn('[53dB v1.1.2] user save warning:', err);
+      }
+
+      const nextAutoLabel = buildAutoDisplayNameB134(dong, residentSeq);
       const updated = {
         dong,
         adminDong: dong,
+        homeDong: dong,
         phone,
         contact: phone,
-        updatedAt: new Date().toISOString()
+        updatedAt: Date.now()
       };
 
       saveLocalMyInfo(acc.uid, Object.assign({}, updated, { residentSeq, autoLabel: nextAutoLabel }));
@@ -6816,17 +6842,10 @@ sources: ['./lawyer-preview-3.png?v=1.1.0'],
 
       const st = getAppState();
       if (st && st.user && dong) {
+        st.user.homeDong = dong;
         st.user.dong = dong;
         st.user.adminDong = dong;
-      }
-
-try {
-          const lawyerDocId = String(myLawyerDoc._id || myLawyerDoc.id || '');
-          if (typeof firebase !== 'undefined' && firebase.firestore && lawyerDocId) {
-            await firebase.firestore().collection('lawyers').doc(lawyerDocId).set(patchObj, { merge: true });
-          }
-        } catch (err) {
-        console.warn('[53dB v1.0.0+b156] user save warning:', err);
+        if (residentSeq) st.user.residentSeq = residentSeq;
       }
 
       saveBtn.disabled = false;
