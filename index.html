@@ -12,8 +12,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-<title>53데시벨 (v1.1.2)</title>
-<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.2" as="script">
+<title>53데시벨 (v1.1.3)</title>
+<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.3" as="script">
 <link rel="preload" href="./icon-192.png?v=1.1.0" as="image" fetchpriority="high">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -2384,6 +2384,24 @@
       touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
     }
     #splash-v115-root .sp15-btn-next:active { transform: scale(0.985); }
+
+    /* [v1.1.3] 실제 행정동 표기(같은 동네 블루 강조 · 동네 미설정 · 전국 함께합니다 배너) */
+    .author-local-dong { color: #1D4ED8 !important; font-weight: 800 !important; }
+    .author-unset { color: #94A3B8 !important; font-weight: 600 !important; }
+    .v2-support-strip {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 11px; border-radius: 10px;
+      background: #EFF6FF; border: 1px solid #DBEAFE;
+      font-size: 12.5px; font-weight: 600; color: #1E40AF; line-height: 1.4;
+    }
+    .v2-reply-actions-left { display: inline-flex; align-items: center; gap: 12px; }
+    .v2-opp-ai-box {
+      margin-top: 6px; padding: 8px 10px; border-radius: 9px;
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);
+      font-size: 12px; font-weight: 600; color: #E2E8F0; line-height: 1.45;
+    }
+    .v2-opp-ai-box strong { color: #FDE68A; font-weight: 800; }
+    .v2-opp-ai-box.rebutted strong { color: #86EFAC; }
   </style>
 </head>
 <body>
@@ -2392,7 +2410,7 @@
     <section class="screen" id="screen-splash">
       <div id="splash-v115-root" data-sp15-ssr="1">
         <div class="sp15-topbar">
-          <span class="sp15-ver">v1.1.1</span>
+          <span class="sp15-ver">v1.1.3</span>
           <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>
         </div>
         <div class="sp15-header">
@@ -2437,7 +2455,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.1</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.3</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -2527,7 +2545,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v1.1.1</span>
+              <span class="ver-mini-tag">v1.1.3</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -2650,7 +2668,7 @@
         <div class="v2-comments-wrap">
           <div class="v2-comments-head">
             <span>이웃 댓글 <strong id="v2-comment-cnt" style="color:var(--primary);">0</strong></span>
-            <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">행정동 실거주민 자동표기</span>
+            <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">작성자 실제 행정동 자동표기</span>
           </div>
           <div id="v2-comments-list"></div>
         </div>
@@ -2963,7 +2981,7 @@
               <span style="color:#E2E8F0;">|</span>
               <button type="button" class="mp-link-btn danger" id="btn-acc-delete">회원 탈퇴</button>
             </div>
-            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.1</span>
+            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.3</span>
           </div>
         </div>
 
@@ -3206,7 +3224,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.1.1';
+    const APP_VERSION = 'v1.1.3';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -4126,7 +4144,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
 
     function nextVirtualNick(dong) {
-const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? state.viewportDong : '') || '우리동네').replace(/\s+/g, '');
+      const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? state.viewportDong : '') || '우리동네').replace(/\s+/g, '');
       if (isMasterVirtualMode()) {
         const n = Math.max(1, Number(state.qaSeq) || 1);
         state.qaSeq = n + 1;
@@ -4135,6 +4153,263 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       }
       const seq = Number(state.user.residentSeq) || 1;
       return `${d} 주민${seq}`;
+    }
+
+    /* ========================================================================
+       [v1.1.3] 실제 행정동 표기 · 동네 미설정 · 타지역 0점 판별 · 반대의견 AI 분석
+       ======================================================================== */
+    function isValidDongNameV113(d) {
+      const s = String(d || '').trim();
+      return Boolean(s && !['내 동네', '내동네', '현위치', '미설정', '우리동네', '동네 미설정'].includes(s));
+    }
+
+    function shortenSidoV113(s) {
+      const t = String(s || '').trim();
+      const rules = [
+        [/^서울/, '서울'], [/^부산/, '부산'], [/^대구/, '대구'], [/^인천/, '인천'],
+        [/^광주/, '광주'], [/^대전/, '대전'], [/^울산/, '울산'], [/^세종/, '세종'],
+        [/^경기/, '경기'], [/^강원/, '강원'],
+        [/^(충청북도|충북)/, '충북'], [/^(충청남도|충남)/, '충남'],
+        [/^(전북|전라북도)/, '전북'], [/^(전라남도|전남)/, '전남'],
+        [/^(경상북도|경북)/, '경북'], [/^(경상남도|경남)/, '경남'],
+        [/^제주/, '제주']
+      ];
+      for (let i = 0; i < rules.length; i++) {
+        if (rules[i][0].test(t)) return rules[i][1];
+      }
+      return t.replace(/(특별자치시|특별자치도|광역시|특별시|도)$/, '');
+    }
+
+    function getCurrentUserRegionMeta() {
+      const u = (state && state.user) || {};
+      const uid = u.uid || u.accountId || '';
+      let dong = isValidDongNameV113(u.homeDong) ? String(u.homeDong).trim() : '';
+      let sido = String(u.sido || '').trim();
+      let sigungu = String(u.sigungu || '').trim();
+      let seq = Number(u.residentSeq) || 0;
+
+      if (uid && (!dong || !sido || !sigungu || !seq)) {
+        try {
+          const b173 = JSON.parse(localStorage.getItem('53db_user_dong_profile_v1') || '{}');
+          const p = b173 && b173[uid];
+          if (p) {
+            if (!dong && isValidDongNameV113(p.homeDong || p.dong || p.adminDong)) dong = String(p.homeDong || p.dong || p.adminDong).trim();
+            if (!sido && p.sido) sido = String(p.sido).trim();
+            if (!sigungu && p.sigungu) sigungu = String(p.sigungu).trim();
+          }
+        } catch (e) {}
+        try {
+          const mi = JSON.parse(localStorage.getItem('53db_myinfo_profile_v1') || '{}');
+          const mp = mi && mi[uid];
+          if (mp) {
+            if (!dong && isValidDongNameV113(mp.homeDong || mp.dong)) dong = String(mp.homeDong || mp.dong).trim();
+            if (!seq && Number(mp.residentSeq) > 0) seq = Number(mp.residentSeq);
+          }
+        } catch (e) {}
+        try {
+          const hd = JSON.parse(localStorage.getItem('53db_home_dong_' + uid) || 'null');
+          if (hd && !dong && isValidDongNameV113(hd.dong)) dong = String(hd.dong).trim();
+          if (hd && !sido && hd.sido) sido = String(hd.sido).trim();
+          if (hd && !sigungu && hd.sigungu) sigungu = String(hd.sigungu).trim();
+        } catch (e) {}
+        try {
+          if (!seq) {
+            const lsSeq = Number(localStorage.getItem('53db_res_seq_' + uid) || 0);
+            if (lsSeq > 0) seq = lsSeq;
+          }
+        } catch (e) {}
+      }
+
+      const confirmed = Boolean(dong);
+      return {
+        uid,
+        confirmed,
+        sido: shortenSidoV113(sido),
+        sigungu,
+        dong,
+        seq: seq || 1
+      };
+    }
+    window.getCurrentUserRegionMeta = getCurrentUserRegionMeta;
+
+    function isUserLocalToPost(post, userMeta) {
+      if (!post) return false;
+      const meta = userMeta || getCurrentUserRegionMeta();
+      if (!meta || !meta.confirmed || !meta.dong) return false;
+
+      const clean = (s) => String(s || '').replace(/\s+/g, '');
+      const uDong = clean(meta.dong);
+      const uGu = clean(meta.sigungu);
+      const pDong = clean(post.adminDong || post.dong || '');
+      let pGu = clean(post.sigungu || '');
+      if (!pGu) {
+        const mGu = String(post.roadAddr || post.jibunAddr || '').match(/(?:^|\s)([가-힣]{2,6}(?:시|군|구))(?=\s|$)/);
+        if (mGu) pGu = clean(mGu[1]);
+      }
+
+      if (pDong && uDong && pDong === uDong) {
+        if (pGu && uGu && pGu !== uGu) return false;
+        return true;
+      }
+      if (post.space === 'outdoor' && pGu && uGu && pGu === uGu) {
+        return true;
+      }
+      return false;
+    }
+    window.isUserLocalToPost = isUserLocalToPost;
+
+    function buildCurrentUserAuthorMetaV113(post) {
+      if (isMasterVirtualMode()) {
+        const d = (post && post.adminDong) || (state.viewportDong && state.viewportDong !== '현위치' ? state.viewportDong : '우리동네');
+        return {
+          author: nextVirtualNick(d),
+          authorSido: shortenSidoV113((post && post.sido) || ''),
+          authorSigungu: (post && post.sigungu) || '',
+          authorDong: d,
+          isUnsetDong: false,
+          isLocal: true
+        };
+      }
+      const meta = getCurrentUserRegionMeta();
+      if (!meta.confirmed || !meta.dong) {
+        return {
+          author: '동네 미설정',
+          authorSido: '',
+          authorSigungu: '',
+          authorDong: '',
+          isUnsetDong: true,
+          isLocal: false
+        };
+      }
+      const regionParts = [meta.sido, meta.sigungu, meta.dong].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+      const label = `${regionParts.join(' · ')} 주민${meta.seq}`;
+      return {
+        author: label,
+        authorSido: meta.sido,
+        authorSigungu: meta.sigungu,
+        authorDong: meta.dong,
+        isUnsetDong: false,
+        isLocal: isUserLocalToPost(post, meta)
+      };
+    }
+
+    function isRecordLocalV113(rec, post) {
+      if (!rec) return false;
+      if (rec.isLocal === false || rec.isUnsetDong === true) return false;
+      if (rec.author === '동네 미설정') return false;
+      if (rec.isLocal === true) return true;
+      const clean = (s) => String(s || '').replace(/\s+/g, '');
+      const pDong = clean((post && (post.adminDong || post.dong)) || '');
+      const rDong = clean(rec.authorDong || '');
+      if (rDong && pDong) {
+        if (rDong === pDong) return true;
+        if (post && post.space === 'outdoor' && rec.authorSigungu && post.sigungu) {
+          return clean(rec.authorSigungu) === clean(post.sigungu);
+        }
+        return false;
+      }
+      const rawAuth = String(rec.author || '');
+      const mDong = rawAuth.match(/([가-힣0-9]+(?:동|읍|면|가))\s*주민/);
+      if (mDong && pDong) return clean(mDong[1]) === pDong;
+      return true;
+    }
+    window.isRecordLocalV113 = isRecordLocalV113;
+
+    function renderStyledAuthorHtmlV113(item, post) {
+      const rawAuth = String((item && item.author) || '이웃');
+      if ((item && item.isUnsetDong) || rawAuth === '동네 미설정') {
+        return '<span class="author-unset">동네 미설정</span>';
+      }
+      const safe = rawAuth.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const pDong = String((post && (post.adminDong || post.dong)) || '').replace(/\s+/g, '');
+      const itemDong = String((item && item.authorDong) || '').replace(/\s+/g, '');
+      const isSameDong = Boolean(
+        (pDong && itemDong && pDong === itemDong) ||
+        (item && item.isLocal === true && pDong && safe.includes(pDong)) ||
+        (item && item.isLocal === undefined && pDong && safe.includes(pDong))
+      );
+      if (isSameDong && pDong) {
+        const safeDong = pDong.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return safe.replace(safeDong, `<span class="author-local-dong">${safeDong}</span>`);
+      }
+      return safe;
+    }
+
+    function analyzeOppositeOpinionsV113(post) {
+      const excuseRe = /(죄송|미안|양해|부탁|이사|가구|배치|설치|수리|배송|인테리어\s*하루|한번|한\s*번|이번만|이번\s*한|단발|일시적|잠깐|잠시|오늘만|어제만|오해|조심하겠|주의하겠|실수|처음|부득이)/;
+      const rebutRe = /(거짓말|뻥|구라|둘러대|핑계|책임\s*회피|변명|계속|매일|맨날|매번|일주일|며칠째|몇\s*주|몇\s*달|수개월|한두\s*번이|어제도|그제도|지속|상습|반복|증거|녹음|거짓|아니거든요|무슨\s*소리)/;
+      let penalty = 0, bonus = 0;
+      let excuseCount = 0, generalOppCount = 0, rebuttedCount = 0;
+
+      const evalOpp = (opp, followUps) => {
+        if (!opp || !isRecordLocalV113(opp, post)) return;
+        const txt = String(opp.text || opp.content || '');
+        const hasRebut = (followUps || []).some(f =>
+          f && !f.isOpposite && !f.isOppose && isRecordLocalV113(f, post) && rebutRe.test(String(f.text || f.content || ''))
+        );
+        if (hasRebut) {
+          rebuttedCount++;
+          bonus += 3;
+        } else if (excuseRe.test(txt)) {
+          excuseCount++;
+          penalty += 10;
+        } else {
+          generalOppCount++;
+          penalty += 5;
+        }
+      };
+
+      const oReps = post.originReplies || [];
+      oReps.forEach((r, idx) => {
+        if (r && (r.isOpposite || r.isOppose)) evalOpp(r, oReps.slice(idx + 1));
+      });
+      (post.comments || []).forEach(c => {
+        const reps = c.replies || [];
+        if (c && (c.isOpposite || c.isOppose)) evalOpp(c, reps);
+        reps.forEach((r, idx) => {
+          if (r && (r.isOpposite || r.isOppose)) evalOpp(r, reps.slice(idx + 1));
+        });
+      });
+
+      penalty = Math.min(15, penalty);
+      bonus = Math.min(6, bonus);
+      const netAdj = bonus - penalty;
+      let summaryLabel = '';
+      if (rebuttedCount > 0 && excuseCount === 0 && generalOppCount === 0) {
+        summaryLabel = `반대의견 소명 반박됨 (이웃 상습성 반박 ${rebuttedCount}건 · +${bonus}점 보정)`;
+      } else if (excuseCount > 0 && rebuttedCount > 0) {
+        summaryLabel = `정상참작 소명 ${excuseCount}건(-${penalty}점) · 소명 반박 ${rebuttedCount}건(+${bonus}점)`;
+      } else if (excuseCount > 0) {
+        summaryLabel = `단발성·양해 소명(정상참작) 감지 ${excuseCount}건 · 신뢰지수 -${penalty}점 반영`;
+      } else if (generalOppCount > 0) {
+        summaryLabel = `동일 권역 반대의견 ${generalOppCount}건 감지 · 신뢰지수 -${penalty}점 반영`;
+      }
+      return { penalty, bonus, netAdj, excuseCount, generalOppCount, rebuttedCount, summaryLabel };
+    }
+
+    function emitPostActivityNotifV113(payload) {
+      if (!payload || !payload.recipientUid || !payload.postId) return;
+      const myUid = (state.user && (state.user.uid || state.user.accountId)) || '';
+      if (!myUid || myUid === payload.recipientUid || String(payload.recipientUid).startsWith('qa-')) return;
+      if (typeof window.sendActivityNotifV113 === 'function') {
+        window.sendActivityNotifV113(payload);
+        return;
+      }
+      if (fbDb) {
+        const nid = 'ntf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+        fbDb.collection('notifications').doc(nid).set({
+          id: nid,
+          recipientUid: String(payload.recipientUid),
+          actorUid: String(myUid),
+          actorName: String(payload.actorName || '이웃 주민'),
+          type: String(payload.type || 'comment'),
+          postId: String(payload.postId),
+          postTitle: String(payload.postTitle || '소음 제보'),
+          snippet: String(payload.snippet || '').slice(0, 80),
+          read: false,
+          createdAt: Date.now()
+        }).catch(() => {});
+      }
     }
 
     function showToast(msg) {
@@ -4479,7 +4754,7 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
             <div class="sc-actions">
               <span class="sc-author-meta">${p.author} · ${relTime(p.timestamp)}</span>
               <div class="sc-actions-btns">
-                <button type="button" class="btn-card-act ${p.userEmpathized || p.empathyCount > 0 ? 'active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">공감 ${p.empathyCount || 0}</button>
+                <button type="button" class="btn-card-act ${p.userEmpathized ? 'active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${isUserLocalToPost(p) ? '저도 들었어요' : '함께합니다'} ${p.empathyCount || 0}</button>
                 <span class="btn-card-act">댓글 ${getTotalCommentCount(p)}</span>
               </div>
             </div>
@@ -4550,7 +4825,7 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       }
     }
 
-    function setReplyTarget(commentId, authorName, targetType = 'comment', nextDepth = 1) {
+    function setReplyTarget(commentId, authorName, targetType = 'comment', nextDepth = 1, targetActorId = '') {
       const banner = document.getElementById('v2-reply-banner');
       const bText = document.getElementById('v2-reply-banner-text');
       const inp = document.getElementById('input-v2-comment');
@@ -4559,13 +4834,13 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         if (banner) banner.hidden = true;
       } else if (targetType === 'origin') {
         const d = Math.max(1, Number(nextDepth) || 1);
-        state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName, depth: d };
+        state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName, actorId: targetActorId || '', depth: d };
         if (bText) bText.textContent = `↳ @${authorName}님에게 답글 작성 중`;
         if (banner) banner.hidden = false;
         if (inp) inp.focus();
       } else {
         const d = Math.max(1, Number(nextDepth) || 1);
-        state.replyTarget = { type: 'comment', commentId, author: authorName, depth: d };
+        state.replyTarget = { type: 'comment', commentId, author: authorName, actorId: targetActorId || '', depth: d };
         if (bText) bText.textContent = `↳ @${authorName}님에게 답글 작성 중`;
         if (banner) banner.hidden = false;
         if (inp) inp.focus();
@@ -4719,26 +4994,38 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       const comments = post.comments || [];
       const originReplies = post.originReplies || [];
       const totalCmtAll = getTotalCommentCount(post);
+      const myUid = (state.user && (state.user.uid || state.user.accountId)) || '';
+      const isLocalViewer = isUserLocalToPost(post);
       const safeOriginAuth = String(post.author || '제보자').replace(/'/g, '');
+      const safeOriginUid = String(post.authorAccountId || '').replace(/'/g, '');
+
       const renderReplyCards = (list, parentId, targetType) => list.map(r => {
-        const d = Math.min(3, Math.max(1, Number(r.depth) || 1));
-        const oppCls = r.isOpposite ? ' is-opposite' : '';
-        const oppBadge = r.isOpposite ? '<span class="opp-badge">반대의견</span>' : '';
+        const realD = Math.max(1, Number(r.depth) || 1);
+        const cssD = Math.min(3, realD);
+        const oppCls = (r.isOpposite || r.isOppose) ? ' is-opposite' : '';
+        const oppBadge = (r.isOpposite || r.isOppose) ? '<span class="opp-badge">반대의견</span>' : '';
         const mention = r.replyToAuthor ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
         const safeRepAuth = String(r.author || '이웃').replace(/'/g, '');
-        const nextD = Math.min(3, d + 1);
+        const safeRepUid = String(r.actorId || '').replace(/'/g, '');
+        const safeRepId = String(r.id || '').replace(/'/g, '');
+        const likedByMe = Boolean(myUid && Array.isArray(r.likedBy) && r.likedBy.includes(myUid));
+        const likeCnt = Number(r.likes || 0);
+        const nextD = realD + 1;
         return `
-          <div class="v2-reply-item depth-${d}${oppCls}">
+          <div class="v2-reply-item depth-${cssD}${oppCls}">
             <div class="v2-reply-meta">
-              <strong>${oppBadge}↳ ${r.author}</strong>
+              <strong>${oppBadge}↳ ${renderStyledAuthorHtmlV113(r, post)}</strong>
               <div style="display:flex; align-items:center; gap:4px;">
                 <span>${relTime(r.timestamp)}</span>
-                <button type="button" class="btn-more-dots" style="width:22px; height:22px; font-size:14px;" onclick="openReportModal('답글','${post.id}','${r.id || ''}')" aria-label="검토 접수">⋮</button>
+                <button type="button" class="btn-more-dots" style="width:22px; height:22px; font-size:14px;" onclick="openReportModal('답글','${post.id}','${safeRepId}')" aria-label="검토 접수">⋮</button>
               </div>
             </div>
             <div class="v2-reply-body">${mention}${safeDisplayText(r.text)}</div>
             <div class="v2-reply-actions">
-              <button type="button" class="btn-c-act" onclick="setReplyTarget('${parentId}','${safeRepAuth}','${targetType}',${nextD})">↳ 답글·반론 쓰기</button>
+              <div class="v2-reply-actions-left">
+                <button type="button" class="btn-c-act ${likedByMe ? 'active' : ''}" onclick="likeReply('${post.id}','${targetType}','${parentId}','${safeRepId}')">👍 공감 ${likeCnt}</button>
+                <button type="button" class="btn-c-act" onclick="setReplyTarget('${parentId}','${safeRepAuth}','${targetType}',${nextD},'${safeRepUid}')">↳ 답글·반론 쓰기</button>
+              </div>
             </div>
           </div>
         `;
@@ -4749,6 +5036,10 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
           ${renderReplyCards(originReplies, 'origin', 'origin')}
         </div>
       ` : '';
+
+      const supportStripHtml = (m.supportEmpCount > 0)
+        ? `<div class="v2-support-strip">💙 <span>전국에서 <strong>${m.supportEmpCount}명</strong>이 이 현장을 함께하고 있어요</span></div>`
+        : '';
 
       document.getElementById('v2-origin-card').innerHTML = `
         <div class="v2-origin-head">
@@ -4763,15 +5054,21 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
           <span>${post.day} · ${formatKoreanHour(post.hour)} 발생 · ${post.category}</span>
           <span>${relTime(post.timestamp)}</span>
         </div>
+        ${supportStripHtml}
         <div class="v2-origin-actions">
-          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1)">↳ 이 제보에 답글 쓰기${originReplies.length ? ' ' + originReplies.length : ''}</button>
+          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1,'${safeOriginUid}')">↳ 이 제보에 답글 쓰기${originReplies.length ? ' ' + originReplies.length : ''}</button>
         </div>
         ${originRepHtml}
       `;
 
-      document.getElementById('v2-emp-cnt').textContent = emp;
+      const empBtn = document.getElementById('btn-v2-empathy');
+      if (empBtn) {
+        const btnLabel = isLocalViewer ? '저도 들었어요' : '함께합니다';
+        const btnCnt = isLocalViewer ? m.localEmpCount : m.supportEmpCount;
+        empBtn.innerHTML = `${btnLabel} <span id="v2-emp-cnt">${btnCnt}</span>`;
+        empBtn.classList.toggle('active', Boolean(post.userEmpathized));
+      }
       document.getElementById('v2-law-cnt').textContent = post.lawyerVotes || 0;
-      document.getElementById('btn-v2-empathy').classList.toggle('active', Boolean(post.userEmpathized));
       document.getElementById('btn-v2-lawyer').classList.toggle('active', Boolean(post.userLawyerVoted));
 
       document.getElementById('v2-comment-cnt').textContent = totalCmtAll;
@@ -4789,12 +5086,14 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
             </div>
           ` : '';
           const safeAuth = String(c.author || '이웃').replace(/'/g, '');
-          const oppCls = c.isOpposite ? ' is-opposite' : '';
-          const oppBadge = c.isOpposite ? '<span class="opp-badge">반대의견</span>' : '';
+          const safeCmtUid = String(c.actorId || '').replace(/'/g, '');
+          const oppCls = (c.isOpposite || c.isOppose) ? ' is-opposite' : '';
+          const oppBadge = (c.isOpposite || c.isOppose) ? '<span class="opp-badge">반대의견</span>' : '';
+          const likedByMe = Boolean(myUid && Array.isArray(c.likedBy) && c.likedBy.includes(myUid));
           return `
             <div class="v2-comment-item${oppCls}">
               <div class="v2-c-meta">
-                <strong>${oppBadge}${c.author}</strong>
+                <strong>${oppBadge}${renderStyledAuthorHtmlV113(c, post)}</strong>
                 <div style="display:flex; align-items:center; gap:4px;">
                   <span>${relTime(c.timestamp)}</span>
                   <button type="button" class="btn-more-dots" style="width:24px; height:24px; font-size:15px;" onclick="openReportModal('댓글','${post.id}','${c.id}')" aria-label="검토 접수">⋮</button>
@@ -4802,8 +5101,8 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
               </div>
               <div class="v2-c-body">${safeDisplayText(c.text)}</div>
               <div class="v2-c-actions">
-                <button type="button" class="btn-c-act ${c.likes > 0 ? 'active' : ''}" onclick="likeComment('${post.id}','${c.id}')">👍 공감 ${c.likes || 0}</button>
-                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}','comment',1)">↳ 답글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
+                <button type="button" class="btn-c-act ${likedByMe ? 'active' : ''}" onclick="likeComment('${post.id}','${c.id}')">👍 공감 ${c.likes || 0}</button>
+                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}','comment',1,'${safeCmtUid}')">↳ 답글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
               </div>
               ${repHtml}
             </div>
@@ -4812,22 +5111,23 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       }
     }
 
-    /* [v0.4.52] 고유 참여자 기준 신뢰도 점수 및 24시간 스택 계산 (동일인 공감+댓글 중복 뻥튀기 방지) */
+    /* [v1.1.3] 타지역 0점 분리 · 반대의견 AI 정상참작/반박 묵살 · 실내(19층+인접동)/실외 3차원 입체 전파 계산 */
     function computePostMetrics(post) {
       const baseHour = ((Number(post.hour) % 24) + 24) % 24;
       const comments = post.comments || [];
       const empCount = post.empathyCount || 0;
       const empRecords = Array.isArray(post.empathyRecords) ? post.empathyRecords : null;
 
-      // 고유 참여자 집합 (공감 + 댓글을 같은 사람이 해도 1명으로 집계)
       const uniqueParticipants = new Set();
-      // (참여자, 시간) 쌍 중복 제거용
       const seenActorHour = new Set();
       const hourCounts = new Array(24).fill(0);
-
       const textDetectedHours = new Set();
+      const localTexts = [post.content || ''];
+      let localWitnessCmts = 0;
+      let localEmpCount = 0;
+      let supportEmpCount = 0;
 
-      // 1) 최초 제보: 선택 시각(baseHour) + 제보 본문 텍스트에서 추가 감지된 시간대(예: "대낮" -> 14시) 모두 반영
+      // 1) 최초 제보
       const originActor = post.authorAccountId || ('origin-' + post.id);
       const originTextHrs = extractHoursFromText(post.content, null);
       const originHrs = new Set([baseHour, ...originTextHrs]);
@@ -4840,10 +5140,13 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         }
       });
 
-      // 1-B) 최초 제보 바로 아래 답글(originReplies) 텍스트 분석 반영
+      // 1-B) 최초 제보 답글 (동일 권역 + 비반대의견만 반영)
       (post.originReplies || []).forEach((r, i) => {
+        if (!r || r.isOpposite || r.isOppose || !isRecordLocalV113(r, post)) return;
         const aid = r.actorId || r.author || `or-${i}`;
         uniqueParticipants.add(aid);
+        localWitnessCmts++;
+        if (r.text) localTexts.push(r.text);
         const rTextHrs = extractHoursFromText(r.text, null);
         rTextHrs.forEach(h => textDetectedHours.add(h));
         const hrs = rTextHrs.length ? rTextHrs : [baseHour];
@@ -4856,9 +5159,15 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         });
       });
 
-      // 2) 저도 들었어요(공감)
+      // 2) 저도 들었어요(동일 권역) vs 함께합니다(타지역 · 0점 분리)
       if (empRecords) {
         empRecords.forEach((rec, i) => {
+          if (!rec) return;
+          if (!isRecordLocalV113(rec, post)) {
+            supportEmpCount++;
+            return;
+          }
+          localEmpCount++;
           const aid = rec.actorId || `emp-${i}`;
           const hr = ((Number(rec.hour ?? baseHour) % 24) + 24) % 24;
           uniqueParticipants.add(aid);
@@ -4869,6 +5178,7 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
           }
         });
       } else if (empCount > 0) {
+        localEmpCount = empCount;
         for (let i = 0; i < empCount; i++) {
           const aid = `legacy-emp-${i}`;
           const hr = Array.isArray(post.empathyHours) && post.empathyHours[i] != null
@@ -4879,24 +5189,31 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         }
       }
 
-      // 3) 이웃 댓글(증언) & 대댓글(replies) 텍스트 실시간 재분석 반영
+      // 3) 동일 권역 댓글 & 대댓글 (타지역·반대의견 완전 분리)
       comments.forEach((c, i) => {
-        const aid = c.actorId || c.author || `cmt-${i}`;
-        uniqueParticipants.add(aid);
-        const cTextHrs = extractHoursFromText(c.text, null);
-        cTextHrs.forEach(h => textDetectedHours.add(h));
-        const hrs = cTextHrs.length ? cTextHrs : [baseHour];
-        hrs.forEach(hr => {
-          const key = `${aid}_${hr}`;
-          if (!seenActorHour.has(key)) {
-            seenActorHour.add(key);
-            hourCounts[hr] += 1;
-          }
-        });
+        if (c && !c.isOpposite && !c.isOppose && isRecordLocalV113(c, post)) {
+          const aid = c.actorId || c.author || `cmt-${i}`;
+          uniqueParticipants.add(aid);
+          localWitnessCmts++;
+          if (c.text) localTexts.push(c.text);
+          const cTextHrs = extractHoursFromText(c.text, null);
+          cTextHrs.forEach(h => textDetectedHours.add(h));
+          const hrs = cTextHrs.length ? cTextHrs : [baseHour];
+          hrs.forEach(hr => {
+            const key = `${aid}_${hr}`;
+            if (!seenActorHour.has(key)) {
+              seenActorHour.add(key);
+              hourCounts[hr] += 1;
+            }
+          });
+        }
 
         (c.replies || []).forEach((r, ri) => {
+          if (!r || r.isOpposite || r.isOppose || !isRecordLocalV113(r, post)) return;
           const raid = r.actorId || r.author || `rep-${i}-${ri}`;
           uniqueParticipants.add(raid);
+          localWitnessCmts++;
+          if (r.text) localTexts.push(r.text);
           const rTextHrs = extractHoursFromText(r.text, null);
           rTextHrs.forEach(h => textDetectedHours.add(h));
           const rHrs = rTextHrs.length ? rTextHrs : [baseHour];
@@ -4911,27 +5228,23 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       });
 
       const uniqueCnt = uniqueParticipants.size;
-      /* [v0.9.4] 0점 기준 과학적 위해·신뢰지수 산출식 (총 0~100점)
-         - WHO 환경소음 가이드라인(Lden 53dB / 야간 Lnight 45dB)
-         - ISO 1996-1 충격성·돌발성 소음 보정(KI)
-         - 환경부·국토부 공동주택 층간소음 야간·직접충격 기준 */
       const lvScoreMap = { 1: 10, 2: 18, 3: 25 };
       const sDb = lvScoreMap[Number(post.whoLevel)] || 18;
-      const allNarrative = [post.content || '', ...(post.comments || []).map(c => c.text || '')].join(' ');
+      const allNarrative = localTexts.join(' ');
       const isImpulseShock = /(물건충격|발망치|뛰는|공사|바이크|차량)/.test(post.category || '') ||
         /(쇳덩이|쇠구슬|망치|아령|덤벨|쿠웅|쿵쿵|진동|울림|심장|철렁|놀라|깜짝|충격|드릴|굉음|폭발|천장|벽이)/.test(allNarrative);
       const sImpulse = isImpulseShock ? 10 : 5;
-      const sPhys = sDb + sImpulse; // 물리·생리적 충격도 (최대 35점)
+      const sPhys = sDb + sImpulse;
 
-      const sNight = (baseHour >= 22 || baseHour <= 5) ? 20 : ((baseHour <= 7 || baseHour >= 20) ? 12 : 6); // 야간·수면 교란 가중치 (최대 20점)
-
+      const sNight = (baseHour >= 22 || baseHour <= 5) ? 20 : ((baseHour <= 7 || baseHour >= 20) ? 12 : 6);
       const dayStr = String(post.day || '');
-      const sRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5)); // 반복·만성화 계수 (최대 15점)
+      const sRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5));
+      const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, localWitnessCmts * 3));
 
-      const totalWitnessCmts = getTotalCommentCount(post);
-      const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, totalWitnessCmts * 3)); // 이웃 교차검증 (최대 30점)
+      // [v1.1.3] 반대의견 AI 정밀 분석 (단발성 정상참작 감점 / 이웃 반박 시 묵살·복구)
+      const oppAnalysis = analyzeOppositeOpinionsV113(post);
+      const nri = Math.max(0, Math.min(100, sPhys + sNight + sRep + sPeer + oppAnalysis.netAdj));
 
-      const nri = Math.min(100, sPhys + sNight + sRep + sPeer); // NRI (Noise Risk & Reliability Index)
       const totalSignals = hourCounts.reduce((a, b) => a + b, 0);
       let peakHour = baseHour;
       let peakVal = 0;
@@ -4939,31 +5252,95 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         if (cnt > peakVal) { peakVal = cnt; peakHour = h; }
       });
 
-      /* [v0.4.55] 동적 임계치 & 90% 이상 법적 대응 찬성 기준 산출 */
+      /* [v1.1.3] 실내(카테고리별 3차원 · 19층+인접동 거리 계산) & 실외(기존 3차원 6~30세대 유지) */
       const bldgText = `${post.bldgName || ''} ${post.bldgSummary || ''} ${post.roadAddr || ''}`;
       const isApt = /아파트|단지|주공|래미안|휴먼시아|자이|푸르지오|힐스테이트|캐슬|아이파크|더샵|포레시안/.test(bldgText);
-      const isSpreadCat = /반려동물|고성|싸움|노래|음악/.test(post.category || '');
+      const cat = String(post.category || '');
+      const isSpreadCat = /반려동물|고성|싸움|노래|음악/.test(cat);
+      const isPipeCat = /화장실|배관|가전/.test(cat);
+      const isNightTime = (baseHour >= 22 || baseHour <= 5);
+      const whoLv = Number(post.whoLevel) || 2;
+      const hasHeavyAmp = /(스피커|우퍼|노래|음악|고성|욕설|싸움|짖|강아지|반려견|망치|쇳덩이|아령|진동|쿵쿵)/.test(post.content || '');
+      const isChronicRep = /매일|주\s*2|주\s*3/.test(dayStr);
+
       let threshold = 3;
       let scopeDesc = '인접 피해권 3세대';
+      let estimatedPoolHouseholds = 3;
+      let propagationRadiusM = 20;
+      let propagationVertFloors = 3;
 
       if (post.space === 'indoor') {
-        if (isApt && isSpreadCat) {
-          threshold = 6;
-          scopeDesc = '공동주택 확산권 (다수 세대)';
-        } else if (isApt) {
-          threshold = 4;
-          scopeDesc = '인접 피해권 4세대 (직하·측면)';
+        const bldgFloors = Number(post.bldgFloors) || (isApt ? 20 : 4);
+        const bldgHouseholds = Number(post.bldgHouseholds) || (isApt ? bldgFloors * 4 : bldgFloors * 2);
+        const unitsPerFloor = Math.max(2, Math.round(bldgHouseholds / Math.max(1, bldgFloors)));
+        const srcFloor = Number(post.floor) || Math.ceil(bldgFloors / 2);
+        const floorsAbove = Math.max(0, bldgFloors - srcFloor);
+        const floorsBelow = Math.max(0, srcFloor - 1);
+
+        if (isSpreadCat) {
+          // 공기전달·외벽반사 확산음 (고성·싸움·노래·반려동물짖음): 야간 최대 19층 + 인접동 거리 계산
+          const vertReach = isApt
+            ? (isNightTime ? Math.min(bldgFloors, 19) : Math.min(bldgFloors, (whoLv >= 3 || hasHeavyAmp) ? 14 : 12))
+            : Math.min(bldgFloors, isNightTime ? 6 : 4);
+          propagationVertFloors = vertReach;
+          const sameBldgUnits = Math.min(bldgHouseholds, Math.max(4, vertReach * Math.min(unitsPerFloor, isNightTime ? 4 : 3)));
+
+          let adjDistM = isApt ? 24 : 15;
+          let adjUnits = 0;
+          if (isApt) {
+            const nearbyOther = (state.posts || []).filter(p => {
+              if (!p || p.id === post.id || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return false;
+              const dKm = Math.sqrt(calcDistSq(post.lat, post.lng, p.lat, p.lng));
+              return dKm >= 0.012 && dKm <= 0.065;
+            });
+            if (nearbyOther.length > 0) {
+              const dists = nearbyOther.map(p => Math.round(Math.sqrt(calcDistSq(post.lat, post.lng, p.lat, p.lng)) * 1000));
+              adjDistM = Math.max(12, Math.min(...dists));
+            }
+            const distFactor = adjDistM <= 25 ? 1.0 : (adjDistM <= 40 ? 0.72 : 0.45);
+            const isPetChronic = /반려동물/.test(cat) && (isChronicRep || isNightTime);
+            const adjBldgCnt = isPetChronic ? 3 : ((isNightTime || isChronicRep || whoLv >= 3) ? 2 : 1);
+            adjUnits = Math.round(adjBldgCnt * Math.min(19, vertReach) * (isPetChronic ? 2.5 : 2) * distFactor);
+            propagationRadiusM = Math.max(45, adjDistM + 20);
+          } else {
+            propagationRadiusM = isNightTime ? 30 : 20;
+          }
+
+          estimatedPoolHouseholds = sameBldgUnits + adjUnits;
+          // 실내 확산 소음 법적대응 임계치 상한: 5~6세대 (넓은 피해권 내 시민은 모두 신뢰도·임계치 반영)
+          threshold = isApt ? (estimatedPoolHouseholds >= 60 ? 6 : 5) : 4;
+          scopeDesc = isApt
+            ? `실내 3차원 확산권 · 수직 ${vertReach}층·인접동 ${adjDistM}m (추정 ${estimatedPoolHouseholds}세대)`
+            : `실내 공기전달 확산권 · 수직 ${vertReach}층 (추정 ${estimatedPoolHouseholds}세대)`;
+        } else if (isPipeCat) {
+          // 수직 배관·설비음
+          const shaftDown = Math.min(floorsBelow, isNightTime ? 3 : 2);
+          const shaftUp = Math.min(floorsAbove, isNightTime ? 2 : 1);
+          propagationVertFloors = shaftDown + shaftUp + 1;
+          propagationRadiusM = 20;
+          estimatedPoolHouseholds = Math.max(3, Math.min(bldgHouseholds, shaftDown + shaftUp + 1));
+          threshold = isApt ? Math.max(3, Math.min(4, Math.ceil(estimatedPoolHouseholds * 0.5))) : 3;
+          scopeDesc = `실내 배관·설비 수직 전파권 · 상하 ${propagationVertFloors}개층 (추정 ${estimatedPoolHouseholds}세대)`;
         } else {
-          threshold = 3;
-          scopeDesc = '소규모 인접 3세대 (직하·옆집)';
+          // 고체전달 충격음 (발망치·물건충격·가구끄는소리)
+          const downF = Math.min(floorsBelow, (whoLv >= 3 || isNightTime) ? 2 : 1);
+          const upF = Math.min(floorsAbove, (whoLv >= 3 || isNightTime || /물건충격/.test(cat)) ? 1 : 0);
+          const sideU = Math.min(2, Math.max(1, unitsPerFloor - 1));
+          const diagU = (downF >= 1 ? Math.min(2, sideU) : 0) + (upF >= 1 && whoLv >= 3 ? 1 : 0);
+          propagationVertFloors = downF + upF + 1;
+          propagationRadiusM = 25;
+          estimatedPoolHouseholds = Math.max(3, Math.min(bldgHouseholds, downF + upF + sideU + diagU));
+          threshold = isApt ? Math.max(3, Math.min(5, Math.ceil(estimatedPoolHouseholds * 0.5))) : 3;
+          scopeDesc = `실내 충격음 3차원 전파권 · 상하·측면·대각선 (추정 ${estimatedPoolHouseholds}세대)`;
         }
       } else {
-        /* [특허 동기화] 실외 소음 3차원 음향 전파 영역(수평 반경 + 수직 도달 층수) 및 인접 건축물 세대 밀도 연동 동적 임계치 */
-        const isNightTime = (baseHour >= 22 || baseHour <= 5);
-        const vertMaxFloor = isNightTime ? 16 : 8; // 야간 외벽 반사·울림 반영(15~16층), 주간 8층
-        const isWideOutdoor = /바이크|차량|공사|기계/.test(post.category || '');
+        /* 실외 소음 3차원 음향 전파 영역 및 임계치 6~30세대 유지 */
+        const vertMaxFloor = isNightTime ? 16 : 8;
+        const isWideOutdoor = /바이크|차량|공사|기계/.test(cat);
         const horizRadiusM = isWideOutdoor ? 100 : (isNightTime ? 30 : 50);
         const minThreshold = isWideOutdoor ? 8 : 6;
+        propagationRadiusM = horizRadiusM;
+        propagationVertFloors = vertMaxFloor;
 
         const radiusKmSq = Math.pow(horizRadiusM / 1000, 2);
         const nearbyBldgPosts = (state.posts || []).filter(p => {
@@ -4972,7 +5349,7 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
           return calcDistSq(post.lat, post.lng, p.lat, p.lng) <= radiusKmSq;
         });
 
-        let estimatedPoolHouseholds = 0;
+        estimatedPoolHouseholds = 0;
         if (nearbyBldgPosts.length > 0) {
           const seenBldgs = new Set();
           nearbyBldgPosts.forEach(p => {
@@ -4994,9 +5371,8 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         scopeDesc = `실외 반경 ${horizRadiusM}m · 수직 ${vertMaxFloor}층 영향권 (추정 ${estimatedPoolHouseholds}세대)`;
       }
 
-      // 3세대가 임계치인 경우 2세대 이상, 그 외에는 임계치의 90% 이상 찬성 필수
       const requiredLawyerVotes = threshold <= 3 ? 2 : Math.ceil(threshold * 0.9);
-      const participatingHouseholds = 1 + uniqueCnt; // 최초 제보자(1세대) + 고유 참여 이웃
+      const participatingHouseholds = 1 + uniqueCnt;
       const lawyerVotes = post.lawyerVotes || 0;
       const lawyerAgreeRate = Math.min(100, Math.round((lawyerVotes / threshold) * 100));
       const isThresholdMet = participatingHouseholds >= threshold;
@@ -5004,7 +5380,10 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       const isLawyerReady = isThresholdMet && isVoteMet;
 
       return {
-        nri, sPhys, sDb, sImpulse, isImpulseShock, sNight, sRep, sPeer, uniqueCnt, participatingHouseholds, empCount, commentCount: comments.length,
+        nri, sPhys, sDb, sImpulse, isImpulseShock, sNight, sRep, sPeer,
+        uniqueCnt, participatingHouseholds, empCount, localEmpCount, supportEmpCount,
+        localWitnessCmts, commentCount: comments.length,
+        oppAnalysis, estimatedPoolHouseholds, propagationRadiusM, propagationVertFloors,
         hourCounts, totalSignals, peakHour, peakVal,
         threshold, scopeDesc, requiredLawyerVotes, lawyerVotes, lawyerAgreeRate,
         isThresholdMet, isVoteMet, isLawyerReady,
@@ -5102,8 +5481,10 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
           </div>
           <div class="v2-trust-peer-bar">
             <span>이웃 교차검증 · 참여 ${m.uniqueCnt}명</span>
-            <span style="color:#CBD5E1; font-weight:600;">공감 ${empCount}명 · 댓글 ${getTotalCommentCount(post)}건</span>
+            <span style="color:#CBD5E1; font-weight:600;">들었어요 ${m.localEmpCount} · 증언 ${m.localWitnessCmts}건</span>
           </div>
+          ${m.supportEmpCount > 0 ? `<div class="v2-opp-ai-box">💙 전국 <strong>함께합니다 ${m.supportEmpCount}명</strong> (심리적 지지 · 신뢰지수 미반영)</div>` : ''}
+          ${m.oppAnalysis && m.oppAnalysis.summaryLabel ? `<div class="v2-opp-ai-box ${m.oppAnalysis.rebuttedCount > 0 ? 'rebutted' : ''}">⚖️ <strong>반대의견 AI 분석:</strong> ${m.oppAnalysis.summaryLabel}</div>` : ''}
           <div class="v2-trust-foot-meta">
             <span>위치 확인 · ${post.adminDong}</span>
             <span>법적대응 찬성 ${m.lawyerAgreeRate}%</span>
@@ -5149,34 +5530,69 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
     };
 
     window.togglePostEmpathy = function(postId) {
-      if (!requireLoginForAction('소음 공감')) return;
+      if (!requireLoginForAction('소음 참여')) return;
       const post = state.posts.find(p => p.id === postId);
       if (!post) return;
       if (!Array.isArray(post.empathyRecords)) post.empathyRecords = [];
       if (!Array.isArray(post.empathyHours)) post.empathyHours = [];
 
+      const myId = state.user.uid || state.user.accountId;
+      if (!isMasterVirtualMode() && post.authorAccountId && myId && post.authorAccountId === myId) {
+        showToast('본인이 제보한 소음에는 참여할 수 없습니다.');
+        return;
+      }
+
+      const authorMeta = buildCurrentUserAuthorMetaV113(post);
       let toastMsg = '';
       if (isMasterVirtualMode()) {
         const qaActor = 'qa-emp-' + Date.now();
-        post.empathyRecords.push({ actorId: qaActor, hour: Number(post.hour) });
-        post.empathyCount = (post.empathyCount || 0) + 1;
+        post.empathyRecords.push({
+          actorId: qaActor,
+          hour: Number(post.hour),
+          isLocal: true,
+          author: authorMeta.author,
+          authorDong: authorMeta.authorDong,
+          timestamp: Date.now()
+        });
+        post.empathyCount = post.empathyRecords.length;
         post.empathyHours.push(Number(post.hour));
         post.userEmpathized = true;
-        toastMsg = '저도 들었어요! (QA 가상 이웃 공감 누적)';
+        toastMsg = '저도 들었어요! (QA 가상 이웃 누적)';
       } else {
-        const myId = state.user.uid || state.user.accountId;
-        const existIdx = post.empathyRecords.findIndex(r => r.actorId === myId);
+        const existIdx = post.empathyRecords.findIndex(r => r && r.actorId === myId);
         if (existIdx !== -1) {
+          const prevWasLocal = isRecordLocalV113(post.empathyRecords[existIdx], post);
           post.empathyRecords.splice(existIdx, 1);
-          post.empathyCount = Math.max(0, (post.empathyCount || 1) - 1);
+          post.empathyCount = post.empathyRecords.length;
           post.userEmpathized = false;
-          toastMsg = '공감을 취소했습니다.';
+          toastMsg = prevWasLocal ? '저도 들었어요 참여를 취소했습니다.' : '함께합니다를 취소했습니다.';
         } else {
-          post.empathyRecords.push({ actorId: myId, hour: Number(post.hour) });
-          post.empathyCount = (post.empathyCount || 0) + 1;
-          post.empathyHours.push(Number(post.hour));
+          post.empathyRecords.push({
+            actorId: myId,
+            hour: Number(post.hour),
+            isLocal: authorMeta.isLocal,
+            author: authorMeta.author,
+            authorSido: authorMeta.authorSido,
+            authorSigungu: authorMeta.authorSigungu,
+            authorDong: authorMeta.authorDong,
+            isUnsetDong: authorMeta.isUnsetDong,
+            timestamp: Date.now()
+          });
+          post.empathyCount = post.empathyRecords.length;
+          if (authorMeta.isLocal) post.empathyHours.push(Number(post.hour));
           post.userEmpathized = true;
-          toastMsg = '저도 들었어요! 이웃 공감이 반영되었습니다.';
+          toastMsg = authorMeta.isLocal
+            ? '저도 들었어요! 동일 권역 피해 증언으로 반영되었습니다.'
+            : '함께합니다! 제보자에게 따뜻한 지지가 전달되었습니다. (신뢰지수 미반영)';
+
+          emitPostActivityNotifV113({
+            recipientUid: post.authorAccountId,
+            type: authorMeta.isLocal ? 'empathy' : 'support',
+            postId: post.id,
+            postTitle: `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`,
+            actorName: authorMeta.author,
+            snippet: authorMeta.isLocal ? '회원님의 제보에 [저도 들었어요]를 눌렀습니다.' : '회원님의 제보에 [함께합니다]로 응원했습니다.'
+          });
         }
       }
       saveData();
@@ -5203,7 +5619,7 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
 
       if (isMasterVirtualMode()) {
         post.lawyerVoteUids.push('qa-lv-' + Date.now());
-        post.lawyerVotes = (post.lawyerVotes || 0) + 1;
+        post.lawyerVotes = post.lawyerVoteUids.length;
         post.userLawyerVoted = true;
         saveData();
         fbSavePost(post);
@@ -5212,11 +5628,21 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         return;
       }
 
+      const userMeta = getCurrentUserRegionMeta();
+      if (!isUserLocalToPost(post, userMeta)) {
+        if (!userMeta.confirmed) {
+          showToast('법적 대응 찬성은 실거주 동네 주민만 가능합니다. 마이페이지에서 우리 동네를 먼저 설정해 주세요.');
+        } else {
+          showToast('법적 대응 찬성은 해당 피해 권역 주민만 참여할 수 있습니다. 타지역에서는 [함께합니다]로 응원해 주세요.');
+        }
+        return;
+      }
+
       const myId = state.user.uid || state.user.accountId;
       const idx = post.lawyerVoteUids.indexOf(myId);
       if (idx !== -1) {
         post.lawyerVoteUids.splice(idx, 1);
-        post.lawyerVotes = Math.max(0, (post.lawyerVotes || 1) - 1);
+        post.lawyerVotes = post.lawyerVoteUids.length;
         post.userLawyerVoted = false;
         saveData();
         fbSavePost(post);
@@ -5224,15 +5650,25 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         showToast('법적 대응 찬성을 취소했습니다.');
       } else {
         post.lawyerVoteUids.push(myId);
-        post.lawyerVotes = (post.lawyerVotes || 0) + 1;
+        post.lawyerVotes = post.lawyerVoteUids.length;
         post.userLawyerVoted = true;
         saveData();
         fbSavePost(post);
         renderDetailV2Content(post);
-        showToast('법적 대응 찬성이 반영되었습니다.');
+        const authorMeta = buildCurrentUserAuthorMetaV113(post);
+        emitPostActivityNotifV113({
+          recipientUid: post.authorAccountId,
+          type: 'lawyer',
+          postId: post.id,
+          postTitle: `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`,
+          actorName: authorMeta.author,
+          snippet: '회원님의 제보에 [법적 대응 찬성]을 눌렀습니다.'
+        });
+        showToast('법적 대응 찬성이 반영되었습니다. 본인 확인 및 실거주지를 등록해 주세요.');
       }
     };
 
+    /* [v1.1.3] 웹툰형 전 단계 댓글·대댓글 공감 (모든 계정 1계정 1표 엄격 제한) */
     window.likeComment = function(postId, commentId) {
       if (!requireLoginForAction('댓글 공감')) return;
       const post = state.posts.find(p => p.id === postId);
@@ -5241,17 +5677,63 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       if (!c) return;
       if (!Array.isArray(c.likedBy)) c.likedBy = [];
       const myId = state.user.uid || state.user.accountId;
-      if (!isMasterVirtualMode()) {
-        const idx = c.likedBy.indexOf(myId);
-        if (idx !== -1) {
-          c.likedBy.splice(idx, 1);
-          c.likes = Math.max(0, (c.likes || 1) - 1);
-        } else {
-          c.likedBy.push(myId);
-          c.likes = (c.likes || 0) + 1;
-        }
+      if (!myId) return;
+
+      const idx = c.likedBy.indexOf(myId);
+      if (idx !== -1) {
+        c.likedBy.splice(idx, 1);
+        c.likes = c.likedBy.length;
       } else {
-        c.likes = (c.likes || 0) + 1;
+        c.likedBy.push(myId);
+        c.likes = c.likedBy.length;
+        const authorMeta = buildCurrentUserAuthorMetaV113(post);
+        emitPostActivityNotifV113({
+          recipientUid: c.actorId,
+          type: 'like',
+          postId: post.id,
+          postTitle: `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`,
+          actorName: authorMeta.author,
+          snippet: `회원님의 댓글에 공감했습니다: "${String(c.text || '').slice(0, 42)}"`
+        });
+      }
+      saveData();
+      fbSavePost(post);
+      renderDetailV2Content(post);
+    };
+
+    window.likeReply = function(postId, targetType, parentId, replyId) {
+      if (!requireLoginForAction('답글 공감')) return;
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      let list = null;
+      if (targetType === 'origin') {
+        list = post.originReplies || [];
+      } else {
+        const parent = (post.comments || []).find(x => x.id === parentId);
+        list = parent ? (parent.replies || []) : [];
+      }
+      const r = list.find(x => x && x.id === replyId);
+      if (!r) return;
+      if (!Array.isArray(r.likedBy)) r.likedBy = [];
+      const myId = state.user.uid || state.user.accountId;
+      if (!myId) return;
+
+      const idx = r.likedBy.indexOf(myId);
+      if (idx !== -1) {
+        r.likedBy.splice(idx, 1);
+        r.likes = r.likedBy.length;
+      } else {
+        r.likedBy.push(myId);
+        r.likes = r.likedBy.length;
+        const authorMeta = buildCurrentUserAuthorMetaV113(post);
+        emitPostActivityNotifV113({
+          recipientUid: r.actorId,
+          type: 'like',
+          postId: post.id,
+          postTitle: `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`,
+          actorName: authorMeta.author,
+          snippet: `회원님의 답글에 공감했습니다: "${String(r.text || '').slice(0, 42)}"`
+        });
       }
       saveData();
       fbSavePost(post);
@@ -5272,19 +5754,31 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       const txt = maskedRes.text;
       const isOpp = Boolean(state.oppositeMode);
       const cmtActorId = isMasterVirtualMode() ? ('qa-cmt-' + Date.now()) : (state.user.uid || state.user.accountId);
-      const maskNoticeMsg = '🔒 본인 보호와 법적 분쟁 예방을 위해 호수 표기는 자동 비공개(***호) 처리되었습니다.';
+      const authorMeta = buildCurrentUserAuthorMetaV113(post);
+      const maskNoticeMsg = '🔒 공개 댓글 내 호수 표기는 자동 비공개(***호) 처리되었습니다.';
+      const postTitleStr = `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`;
 
       if (state.replyTarget && state.replyTarget.type === 'origin') {
         if (!Array.isArray(post.originReplies)) post.originReplies = [];
-        const d = Math.min(3, Math.max(1, Number(state.replyTarget.depth) || 1));
+        const d = Math.max(1, Number(state.replyTarget.depth) || 1);
+        const replyToAuthor = d >= 2 ? state.replyTarget.author : '';
+        const replyToActorId = state.replyTarget.actorId || post.authorAccountId || '';
         post.originReplies.push({
           id: 'or-' + Date.now(),
-          author: nextVirtualNick(post.adminDong),
+          author: authorMeta.author,
+          authorSido: authorMeta.authorSido,
+          authorSigungu: authorMeta.authorSigungu,
+          authorDong: authorMeta.authorDong,
+          isUnsetDong: authorMeta.isUnsetDong,
+          isLocal: authorMeta.isLocal,
           actorId: cmtActorId,
           text: txt,
           depth: d,
-          replyToAuthor: d >= 2 ? state.replyTarget.author : '',
+          replyToAuthor,
+          replyToActorId,
           isOpposite: isOpp,
+          likes: 0,
+          likedBy: [],
           timestamp: Date.now()
         });
         inp.value = '';
@@ -5295,6 +5789,24 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         renderDetailV2Content(post);
         const sc = document.getElementById('v2-detail-scroll');
         if (sc) sc.scrollTop = 180;
+        if (replyToActorId && replyToActorId !== post.authorAccountId) {
+          emitPostActivityNotifV113({
+            recipientUid: replyToActorId,
+            type: 'reply',
+            postId: post.id,
+            postTitle: postTitleStr,
+            actorName: authorMeta.author,
+            snippet: txt
+          });
+        }
+        emitPostActivityNotifV113({
+          recipientUid: post.authorAccountId,
+          type: 'comment',
+          postId: post.id,
+          postTitle: postTitleStr,
+          actorName: authorMeta.author,
+          snippet: txt
+        });
         showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 답글이 등록되었습니다.' : '최초 제보 아래에 답글이 등록되었습니다.'));
         return;
       }
@@ -5303,15 +5815,25 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
         const target = post.comments.find(c => c.id === state.replyTarget.commentId);
         if (target) {
           if (!Array.isArray(target.replies)) target.replies = [];
-          const d = Math.min(3, Math.max(1, Number(state.replyTarget.depth) || 1));
+          const d = Math.max(1, Number(state.replyTarget.depth) || 1);
+          const replyToAuthor = d >= 2 ? state.replyTarget.author : '';
+          const replyToActorId = state.replyTarget.actorId || target.actorId || '';
           target.replies.push({
             id: 'r-' + Date.now(),
-            author: nextVirtualNick(post.adminDong),
+            author: authorMeta.author,
+            authorSido: authorMeta.authorSido,
+            authorSigungu: authorMeta.authorSigungu,
+            authorDong: authorMeta.authorDong,
+            isUnsetDong: authorMeta.isUnsetDong,
+            isLocal: authorMeta.isLocal,
             actorId: cmtActorId,
             text: txt,
             depth: d,
-            replyToAuthor: d >= 2 ? state.replyTarget.author : '',
+            replyToAuthor,
+            replyToActorId,
             isOpposite: isOpp,
+            likes: 0,
+            likedBy: [],
             timestamp: Date.now()
           });
           inp.value = '';
@@ -5320,6 +5842,39 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
           saveData();
           fbSavePost(post);
           renderDetailV2Content(post);
+          const notified = new Set();
+          if (replyToActorId) {
+            notified.add(replyToActorId);
+            emitPostActivityNotifV113({
+              recipientUid: replyToActorId,
+              type: 'reply',
+              postId: post.id,
+              postTitle: postTitleStr,
+              actorName: authorMeta.author,
+              snippet: txt
+            });
+          }
+          if (target.actorId && !notified.has(target.actorId)) {
+            notified.add(target.actorId);
+            emitPostActivityNotifV113({
+              recipientUid: target.actorId,
+              type: 'reply',
+              postId: post.id,
+              postTitle: postTitleStr,
+              actorName: authorMeta.author,
+              snippet: txt
+            });
+          }
+          if (post.authorAccountId && !notified.has(post.authorAccountId)) {
+            emitPostActivityNotifV113({
+              recipientUid: post.authorAccountId,
+              type: 'comment',
+              postId: post.id,
+              postTitle: postTitleStr,
+              actorName: authorMeta.author,
+              snippet: txt
+            });
+          }
           showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 답글이 등록되었습니다.' : '답글이 등록되었습니다.'));
           return;
         }
@@ -5327,11 +5882,17 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
 
       post.comments.push({
         id: 'c-' + Date.now(),
-        author: nextVirtualNick(post.adminDong),
+        author: authorMeta.author,
+        authorSido: authorMeta.authorSido,
+        authorSigungu: authorMeta.authorSigungu,
+        authorDong: authorMeta.authorDong,
+        isUnsetDong: authorMeta.isUnsetDong,
+        isLocal: authorMeta.isLocal,
         actorId: cmtActorId,
         text: txt,
         isOpposite: isOpp,
         likes: 0,
+        likedBy: [],
         replies: [],
         hour: extractHourFromComment(txt, post.hour),
         timestamp: Date.now()
@@ -5343,6 +5904,14 @@ const d = (dong || (state.viewportDong && state.viewportDong !== '현위치' ? s
       renderDetailV2Content(post);
       initDetailMiniMap(post);
       renderPins();
+      emitPostActivityNotifV113({
+        recipientUid: post.authorAccountId,
+        type: 'comment',
+        postId: post.id,
+        postTitle: postTitleStr,
+        actorName: authorMeta.author,
+        snippet: txt
+      });
       showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견이 등록되었습니다.' : '댓글이 등록되었습니다.'));
     };
 
@@ -5368,12 +5937,12 @@ function renderCommunityFeed() {
         // 최초 제보 답글 + 이웃 댓글 + 대댓글 스레드 전부 수집해 표시
         const threadItems = [];
         (p.originReplies || []).forEach(r => {
-          threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite) });
+          threadItems.push({ authorHtml: `↳ ${renderStyledAuthorHtmlV113(r, p)}`, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite || r.isOppose) });
         });
         (p.comments || []).forEach(c => {
-          threadItems.push({ author: c.author, text: c.text, timestamp: c.timestamp, isSub: false, isOpposite: Boolean(c.isOpposite) });
+          threadItems.push({ authorHtml: renderStyledAuthorHtmlV113(c, p), text: c.text, timestamp: c.timestamp, isSub: false, isOpposite: Boolean(c.isOpposite || c.isOppose) });
           (c.replies || []).forEach(r => {
-            threadItems.push({ author: `↳ ${r.author}`, text: r.text, timestamp: r.timestamp, isSub: true, isOpposite: Boolean(r.isOpposite) });
+            threadItems.push({ authorHtml: `↳ ${renderStyledAuthorHtmlV113(r, p)}`, text: r.text, timestamp: r.timestamp, isSub: true, isOpposite: Boolean(r.isOpposite || r.isOppose) });
           });
         });
 
@@ -5382,7 +5951,7 @@ function renderCommunityFeed() {
             ${threadItems.map(it => `
               <div class="comm-thread-item ${it.isSub ? 'is-sub' : ''}" ${it.isOpposite ? 'style="background:#FFF5F7; padding:6px 8px; border-radius:8px; border-left:2.5px solid #E11D48;"' : ''}>
                 <div class="comm-thread-meta">
-                  <strong>${it.isOpposite ? '<span class="opp-badge">반대의견</span>' : ''}${it.author}</strong>
+                  <strong>${it.isOpposite ? '<span class="opp-badge">반대의견</span>' : ''}${it.authorHtml}</strong>
                   <span>${relTime(it.timestamp)}</span>
                 </div>
                 <div class="comm-thread-body">${safeDisplayText(it.text)}</div>
@@ -5407,7 +5976,7 @@ function renderCommunityFeed() {
             <span class="comm-time-txt">${p.day} · ${formatKoreanHour(p.hour)}</span>
           </div>
           <div class="comm-card-actions">
-            <button type="button" class="btn-inline-act ${p.userEmpathized ? 'emp-active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">👍 공감 ${p.empathyCount || 0}</button>
+            <button type="button" class="btn-inline-act ${p.userEmpathized ? 'emp-active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${isUserLocalToPost(p) ? '저도 들었어요' : '함께합니다'} ${p.empathyCount || 0}</button>
             <button type="button" class="btn-inline-act primary" onclick="event.stopPropagation(); openDetailV2('${p.id}', true);">💬 댓글·답글 쓰기 (${totalCmt})</button>
           </div>
           ${threadHtml}
@@ -6440,10 +7009,13 @@ document.getElementById('btn-submit-post').onclick = async () => {
           isMaster: qa,
           qaVirtualMode: qa ? (savedVirtual !== '0') : false,
           nickname: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : '회원'),
-          homeDong: state.viewportDong || '만수2동'
+          homeDong: '',
+          sido: '',
+          sigungu: '',
+          homeDongConfirmed: false
         };
       } else {
-        state.user = { loggedIn: false, uid: '', accountId: '', email: '', isMaster: false, qaVirtualMode: false, nickname: '게스트', homeDong: '만수2동' };
+        state.user = { loggedIn: false, uid: '', accountId: '', email: '', isMaster: false, qaVirtualMode: false, nickname: '게스트', homeDong: '', sido: '', sigungu: '', homeDongConfirmed: false };
       }
       updateAccountHeaderBtn();
       hydratePostUserFlags();
@@ -6475,8 +7047,11 @@ document.getElementById('btn-submit-post').onclick = async () => {
             const doc = await fbDb.collection('users').doc(fbUser.uid).get();
             if (doc.exists && doc.data() && doc.data().lat && doc.data().lng) {
               const u = doc.data();
-              localStorage.setItem(localKey, JSON.stringify({ dong: u.homeDong, lat: u.lat, lng: u.lng }));
-              state.user.homeDong = u.homeDong;
+              localStorage.setItem(localKey, JSON.stringify({ dong: u.homeDong, sido: u.sido || '', sigungu: u.sigungu || '', lat: u.lat, lng: u.lng }));
+              state.user.homeDong = isValidDongNameV113(u.homeDong) ? u.homeDong : '';
+              state.user.sido = u.sido || '';
+              state.user.sigungu = u.sigungu || '';
+              state.user.homeDongConfirmed = Boolean(state.user.homeDong);
               state.centerLat = u.lat;
               state.centerLng = u.lng;
               if (state.map && typeof kakao !== 'undefined') {
@@ -7343,7 +7918,7 @@ assignDongResidentSeq(
     pushNavGuard('root');
     goScreen('screen-splash', true);
   </script>
-<script src="./social-auth.js"></script>
-<script src="./app-patch-v1.1.0.js?v=1.1.2"></script>
+<script src="./social-auth.js?v=1.1.3"></script>
+<script src="./app-patch-v1.1.0.js?v=1.1.3"></script>
 </body>
 </html>

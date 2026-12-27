@@ -486,7 +486,7 @@
         <div class="brand-logo">53dB</div>
         <div class="brand-meta">
           <strong>53데시벨 Admin</strong>
-          <span>플랫폼 통합 관제 · v1.0</span>
+          <span>플랫폼 통합 관제 · v1.1.3</span>
         </div>
       </div>
 
@@ -760,26 +760,97 @@ function fmtDate(ts) {
       return orCnt + cmts.length + repCnt;
     }
 
-    /* 53데시벨 본앱과 100% 동일한 NRI 및 3차원 동적 임계치 계산 */
+    /* [v1.1.3] 53데시벨 본앱과 100% 동일한 NRI(타지역 0점·반대의견 분석) 및 실내/실외 3차원 동적 임계치 계산 */
+    function isRecordLocalAdmin(rec, post) {
+      if (!rec) return false;
+      if (rec.isLocal === false || rec.isUnsetDong === true) return false;
+      if (rec.author === '동네 미설정') return false;
+      if (rec.isLocal === true) return true;
+      const pDong = String((post && post.adminDong) || '').replace(/\s+/g, '');
+      const rDong = String(rec.authorDong || '').replace(/\s+/g, '');
+      if (rDong && pDong) return rDong === pDong;
+      return true;
+    }
+
+    function analyzeOppositeAdmin(post) {
+      const excuseRe = /(죄송|미안|양해|부탁|이사|가구|배치|설치|수리|배송|한번|한\s*번|이번만|이번\s*한|단발|일시적|잠깐|잠시|오늘만|어제만|오해|조심하겠|주의하겠|실수|처음|부득이)/;
+      const rebutRe = /(거짓말|뻥|구라|둘러대|핑계|책임\s*회피|변명|계속|매일|맨날|매번|일주일|며칠째|몇\s*주|몇\s*달|수개월|한두\s*번이|어제도|그제도|지속|상습|반복|증거|녹음|거짓|아니거든요|무슨\s*소리)/;
+      let penalty = 0, bonus = 0, excuseCount = 0, generalOppCount = 0, rebuttedCount = 0;
+
+      const evalOpp = (opp, followUps) => {
+        if (!opp || !isRecordLocalAdmin(opp, post)) return;
+        const txt = String(opp.text || opp.content || '');
+        const hasRebut = (followUps || []).some(f => f && !f.isOpposite && !f.isOppose && isRecordLocalAdmin(f, post) && rebutRe.test(String(f.text || f.content || '')));
+        if (hasRebut) {
+          rebuttedCount++;
+          bonus += 3;
+        } else if (excuseRe.test(txt)) {
+          excuseCount++;
+          penalty += 10;
+        } else {
+          generalOppCount++;
+          penalty += 5;
+        }
+      };
+
+      const oReps = post.originReplies || [];
+      oReps.forEach((r, idx) => {
+        if (r && (r.isOpposite || r.isOppose)) evalOpp(r, oReps.slice(idx + 1));
+      });
+      (post.comments || []).forEach(c => {
+        const reps = c.replies || [];
+        if (c && (c.isOpposite || c.isOppose)) evalOpp(c, reps);
+        reps.forEach((r, idx) => {
+          if (r && (r.isOpposite || r.isOppose)) evalOpp(r, reps.slice(idx + 1));
+        });
+      });
+
+      penalty = Math.min(15, penalty);
+      bonus = Math.min(6, bonus);
+      return { penalty, bonus, netAdj: bonus - penalty, excuseCount, generalOppCount, rebuttedCount };
+    }
+
     function computePostMetrics(post) {
       const baseHour = ((Number(post.hour) % 24) + 24) % 24;
       const comments = post.comments || [];
       const empCount = post.empathyCount || 0;
       const empRecords = Array.isArray(post.empathyRecords) ? post.empathyRecords : null;
       const uniqueParticipants = new Set();
+      let localWitnessCmts = 0;
+      const localTexts = [post.content || ''];
 
-      (post.originReplies || []).forEach((r, i) => uniqueParticipants.add(r.actorId || r.author || `or-${i}`));
-      if (empRecords) empRecords.forEach((r, i) => uniqueParticipants.add(r.actorId || `emp-${i}`));
-      else for (let i = 0; i < empCount; i++) uniqueParticipants.add(`legacy-emp-${i}`);
+      (post.originReplies || []).forEach((r, i) => {
+        if (!r || r.isOpposite || r.isOppose || !isRecordLocalAdmin(r, post)) return;
+        uniqueParticipants.add(r.actorId || r.author || `or-${i}`);
+        localWitnessCmts++;
+        if (r.text) localTexts.push(r.text);
+      });
+      if (empRecords) {
+        empRecords.forEach((r, i) => {
+          if (!r || !isRecordLocalAdmin(r, post)) return;
+          uniqueParticipants.add(r.actorId || `emp-${i}`);
+        });
+      } else {
+        for (let i = 0; i < empCount; i++) uniqueParticipants.add(`legacy-emp-${i}`);
+      }
       comments.forEach((c, i) => {
-        uniqueParticipants.add(c.actorId || c.author || `cmt-${i}`);
-        (c.replies || []).forEach((r, ri) => uniqueParticipants.add(r.actorId || r.author || `rep-${i}-${ri}`));
+        if (c && !c.isOpposite && !c.isOppose && isRecordLocalAdmin(c, post)) {
+          uniqueParticipants.add(c.actorId || c.author || `cmt-${i}`);
+          localWitnessCmts++;
+          if (c.text) localTexts.push(c.text);
+        }
+        (c.replies || []).forEach((r, ri) => {
+          if (!r || r.isOpposite || r.isOppose || !isRecordLocalAdmin(r, post)) return;
+          uniqueParticipants.add(r.actorId || r.author || `rep-${i}-${ri}`);
+          localWitnessCmts++;
+          if (r.text) localTexts.push(r.text);
+        });
       });
 
       const uniqueCnt = uniqueParticipants.size;
       const lvScoreMap = { 1: 10, 2: 18, 3: 25 };
       const sDb = lvScoreMap[Number(post.whoLevel)] || 18;
-      const allNarrative = [post.content || '', ...comments.map(c => c.text || '')].join(' ');
+      const allNarrative = localTexts.join(' ');
       const isImpulseShock = /(물건충격|발망치|뛰는|공사|바이크|차량)/.test(post.category || '') ||
         /(쇳덩이|쇠구슬|망치|아령|덤벨|쿠웅|쿵쿵|진동|울림|심장|철렁|놀라|깜짝|충격|드릴|굉음|폭발|천장|벽이)/.test(allNarrative);
       const sPhys = sDb + (isImpulseShock ? 10 : 5);
@@ -787,23 +858,61 @@ function fmtDate(ts) {
       const dayStr = String(post.day || '');
       const sRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5));
       const totalCmt = getTotalCommentCount(post);
-      const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, totalCmt * 3));
-      const nri = Math.min(100, sPhys + sNight + sRep + sPeer);
+      const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, localWitnessCmts * 3));
+      const oppAnalysis = analyzeOppositeAdmin(post);
+      const nri = Math.max(0, Math.min(100, sPhys + sNight + sRep + sPeer + oppAnalysis.netAdj));
 
       const bldgText = `${post.bldgName || ''} ${post.bldgSummary || ''} ${post.roadAddr || ''}`;
       const isApt = /아파트|단지|주공|래미안|휴먼시아|자이|푸르지오|힐스테이트|캐슬|아이파크|더샵|포레시안/.test(bldgText);
-      const isSpreadCat = /반려동물|고성|싸움|노래|음악/.test(post.category || '');
+      const cat = String(post.category || '');
+      const isSpreadCat = /반려동물|고성|싸움|노래|음악/.test(cat);
+      const isPipeCat = /화장실|배관|가전/.test(cat);
+      const isNightTime = (baseHour >= 22 || baseHour <= 5);
+      const whoLv = Number(post.whoLevel) || 2;
       let threshold = 3;
       let scopeDesc = '인접 피해권 3세대';
 
       if (post.space === 'indoor') {
-        if (isApt && isSpreadCat) { threshold = 6; scopeDesc = '공동주택 확산권'; }
-        else if (isApt) { threshold = 4; scopeDesc = '인접 4세대'; }
-        else { threshold = 3; scopeDesc = '소규모 3세대'; }
+        const bldgFloors = Number(post.bldgFloors) || (isApt ? 20 : 4);
+        const bldgHouseholds = Number(post.bldgHouseholds) || (isApt ? bldgFloors * 4 : bldgFloors * 2);
+        const unitsPerFloor = Math.max(2, Math.round(bldgHouseholds / Math.max(1, bldgFloors)));
+        const srcFloor = Number(post.floor) || Math.ceil(bldgFloors / 2);
+        const floorsAbove = Math.max(0, bldgFloors - srcFloor);
+        const floorsBelow = Math.max(0, srcFloor - 1);
+
+        if (isSpreadCat) {
+          const vertReach = isApt
+            ? (isNightTime ? Math.min(bldgFloors, 19) : Math.min(bldgFloors, whoLv >= 3 ? 14 : 12))
+            : Math.min(bldgFloors, isNightTime ? 6 : 4);
+          const sameBldgUnits = Math.min(bldgHouseholds, Math.max(4, vertReach * Math.min(unitsPerFloor, isNightTime ? 4 : 3)));
+          let adjUnits = 0;
+          let adjDistM = isApt ? 24 : 15;
+          if (isApt) {
+            const isChronicRep = /매일|주\s*2|주\s*3/.test(dayStr);
+            const adjBldgCnt = (isNightTime || isChronicRep || /반려동물/.test(cat)) ? 2 : 1;
+            adjUnits = Math.round(adjBldgCnt * Math.min(19, vertReach) * 2);
+          }
+          const estPool = sameBldgUnits + adjUnits;
+          threshold = isApt ? (estPool >= 60 ? 6 : 5) : 4;
+          scopeDesc = isApt
+            ? `실내 3D 확산권 · 수직 ${vertReach}층·인접동 ${adjDistM}m (추정 ${estPool}세대)`
+            : `실내 공기전달 확산권 · 수직 ${vertReach}층 (추정 ${estPool}세대)`;
+        } else if (isPipeCat) {
+          const estPool = Math.max(3, Math.min(bldgHouseholds, Math.min(floorsBelow, isNightTime ? 3 : 2) + Math.min(floorsAbove, isNightTime ? 2 : 1) + 1));
+          threshold = isApt ? Math.max(3, Math.min(4, Math.ceil(estPool * 0.5))) : 3;
+          scopeDesc = `실내 배관·설비 수직 전파권 (추정 ${estPool}세대)`;
+        } else {
+          const downF = Math.min(floorsBelow, (whoLv >= 3 || isNightTime) ? 2 : 1);
+          const upF = Math.min(floorsAbove, (whoLv >= 3 || isNightTime || /물건충격/.test(cat)) ? 1 : 0);
+          const sideU = Math.min(2, Math.max(1, unitsPerFloor - 1));
+          const diagU = (downF >= 1 ? Math.min(2, sideU) : 0) + (upF >= 1 && whoLv >= 3 ? 1 : 0);
+          const estPool = Math.max(3, Math.min(bldgHouseholds, downF + upF + sideU + diagU));
+          threshold = isApt ? Math.max(3, Math.min(5, Math.ceil(estPool * 0.5))) : 3;
+          scopeDesc = `실내 충격음 3D 전파권 (추정 ${estPool}세대)`;
+        }
       } else {
-        const isNightTime = (baseHour >= 22 || baseHour <= 5);
         const vertMaxFloor = isNightTime ? 16 : 8;
-        const isWideOutdoor = /바이크|차량|공사|기계/.test(post.category || '');
+        const isWideOutdoor = /바이크|차량|공사|기계/.test(cat);
         const horizRadiusM = isWideOutdoor ? 100 : (isNightTime ? 30 : 50);
         const minThreshold = isWideOutdoor ? 8 : 6;
         const radiusKmSq = Math.pow(horizRadiusM / 1000, 2);
@@ -836,7 +945,7 @@ function fmtDate(ts) {
       const lawyerAgreeRate = Math.min(100, Math.round((lawyerVotes / threshold) * 100));
       const isLawyerReady = participatingHouseholds >= threshold && lawyerVotes >= requiredLawyerVotes;
 
-      return { nri, threshold, scopeDesc, participatingHouseholds, lawyerVotes, requiredLawyerVotes, lawyerAgreeRate, isLawyerReady, totalCmt };
+      return { nri, threshold, scopeDesc, participatingHouseholds, lawyerVotes, requiredLawyerVotes, lawyerAgreeRate, isLawyerReady, totalCmt, oppAnalysis };
     }
 
     function getLawyerStatus(l) {

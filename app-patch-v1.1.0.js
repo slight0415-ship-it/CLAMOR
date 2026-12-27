@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.2';
-  const PATCH_BUILD_ID = 'v1.1.2';
+  const DISPLAY_APP_VERSION = 'v1.1.3';
+  const PATCH_BUILD_ID = 'v1.1.3';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -138,6 +138,15 @@
   const getDbBadgeInfoB175 = getDbBadgeInfoV110;
   function getPostDbLabelB169(p) {
     return getDbBadgeInfoV110(p).db;
+  }
+
+  function isRecordLocalPatchV113(rec, post) {
+    if (typeof window.isRecordLocalV113 === 'function') {
+      try { return window.isRecordLocalV113(rec, post); } catch (e) {}
+    }
+    if (!rec) return false;
+    if (rec.isLocal === false || rec.isUnsetDong === true || rec.author === '동네 미설정') return false;
+    return true;
   }
 
   /* =========================================================================
@@ -1009,6 +1018,36 @@ function hideOriginalLocationPromptB158() {
     return { uid, name };
   }
 
+  function calcDistMetersV113(lat1, lng1, lat2, lng2) {
+    const a1 = Number(lat1), o1 = Number(lng1), a2 = Number(lat2), o2 = Number(lng2);
+    if (!Number.isFinite(a1) || !Number.isFinite(o1) || !Number.isFinite(a2) || !Number.isFinite(o2)) return null;
+    const dLat = (a1 - a2) * 111320;
+    const dLng = (o1 - o2) * 88800;
+    return Math.round(Math.sqrt(dLat * dLat + dLng * dLng));
+  }
+
+  function evaluatePropagationZoneV113(post, resLat, resLng, resFloor) {
+    const distM = calcDistMetersV113(post && post.lat, post && post.lng, resLat, resLng);
+    let maxRadM = 100;
+    let maxVertF = 19;
+    try {
+      if (typeof computePostMetrics === 'function' && post) {
+        const m = computePostMetrics(post);
+        if (m && Number(m.propagationRadiusM) > 0) maxRadM = Number(m.propagationRadiusM);
+        if (m && Number(m.propagationVertFloors) > 0) maxVertF = Number(m.propagationVertFloors);
+      }
+    } catch (e) {}
+    let inZone = null;
+    if (distM !== null) {
+      const horizOk = distM <= Math.max(maxRadM, 40);
+      const srcFloor = Number(post && post.floor) || 0;
+      const myFloor = Number(resFloor) || 0;
+      const vertOk = (!srcFloor || !myFloor) ? true : (Math.abs(myFloor - srcFloor) <= maxVertF);
+      inZone = horizOk && vertOk;
+    }
+    return { distM, inZone, maxRadM, maxVertF };
+  }
+
   function ensureConsentModal() {
     let modal = document.getElementById('modal-lawyer-consent');
     if (modal) return modal;
@@ -1018,34 +1057,210 @@ function hideOriginalLocationPromptB158() {
     modal.style.cssText = [
       'position:fixed', 'inset:0', 'z-index:99999', 'display:none',
       'align-items:flex-end', 'justify-content:center',
-      'background:rgba(15, 23, 42, 0.55)', 'padding:16px', 'box-sizing:border-box'
+      'background:rgba(15, 23, 42, 0.58)', 'padding:12px', 'box-sizing:border-box'
     ].join(';');
 
     modal.innerHTML = [
-      '<div style="width:100%; max-width:440px; background:#FFFFFF; border-radius:20px; padding:22px 20px 20px; box-shadow:0 12px 36px rgba(15,23,42,0.22); font-family:inherit;">',
-      '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">',
-      '    <div style="font-size:17px; font-weight:800; color:#0F172A;">변호사 매칭 시 연락처 제공 동의</div>',
+      '<div style="width:100%; max-width:440px; max-height:92dvh; overflow-y:auto; background:#FFFFFF; border-radius:20px; padding:20px 18px 18px; box-shadow:0 12px 36px rgba(15,23,42,0.24); font-family:inherit; box-sizing:border-box;">',
+      '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">',
+      '    <div style="font-size:16.5px; font-weight:800; color:#0F172A;">법적 대응 본인확인 · 실거주지 등록</div>',
       '    <button type="button" id="btn-consent-close" style="border:none; background:transparent; font-size:20px; color:#64748B; cursor:pointer; padding:2px 6px;">✕</button>',
       '  </div>',
-      '  <div style="font-size:13.5px; line-height:1.55; color:#475569; background:#F8FAFC; border-radius:12px; padding:12px; margin-bottom:14px;">',
-      '    누적된 소음 기록이 임계치에 도달해 <b>담당 변호사가 수임을 결정</b>할 경우, 변호사가 피해 주민분께 직접 연락드릴 수 있도록 연락처를 안전하게 보관합니다.<br>',
-      '    <span style="color:#1E3A8A; font-weight:600;">※ 53데시벨 변호사 매칭 외 용도 사용 금지</span>',
+      '  <div style="font-size:12.5px; line-height:1.5; color:#475569; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:11px; padding:10px 11px; margin-bottom:12px;">',
+      '    피해 세대 입체 범위 판정과 변호사 수임 연결을 위해 <b>비공개로만 보관</b>됩니다. 지도·게시글에는 절대 노출되지 않습니다.<br>',
+      '    <span style="color:#1E3A8A; font-weight:700;">※ 53데시벨 변호사 매칭 외 용도 사용 금지</span>',
       '  </div>',
-      '  <label style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:6px;">연락처 (휴대폰 번호 또는 이메일)</label>',
-      '  <input id="input-consent-contact" type="text" placeholder="예: 010-1234-5678 또는 email@example.com" style="width:100%; box-sizing:border-box; padding:11px 12px; border:1.5px solid #CBD5E1; border-radius:10px; font-size:14px; color:#0F172A; outline:none; margin-bottom:12px;" />',
-      '  <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; line-height:1.45; color:#334155; cursor:pointer; margin-bottom:16px;">',
-      '    <input id="chk-consent-agree" type="checkbox" style="margin-top:3px; width:16px; height:16px; accent-color:#1E3A8A;" />',
-      '    <span><b>[필수]</b> 임계치 도달 및 변호사 수임 시, 담당 변호사에게 위 연락처를 제3자 제공하는 데 동의합니다.</span>',
+
+      '  <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:12px; padding:11px; margin-bottom:11px;">',
+      '    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">',
+      '      <label style="font-size:12.5px; font-weight:800; color:#1E3A8A;">1. 이메일 본인인증 (무료 6자리)</label>',
+      '      <span id="consent-otp-badge" style="font-size:11px; font-weight:800; color:#64748B;">미인증</span>',
+      '    </div>',
+      '    <div style="display:flex; gap:6px; margin-bottom:7px;">',
+      '      <input id="input-consent-email" type="email" placeholder="인증받을 이메일 주소" style="flex:1; min-width:0; box-sizing:border-box; padding:9px 10px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13.5px; background:#FFFFFF; color:#0F172A; outline:none;" />',
+      '      <button type="button" id="btn-consent-send-otp" style="padding:0 11px; border:none; border-radius:9px; background:#1E3A8A; color:#FFFFFF; font-size:12.5px; font-weight:800; white-space:nowrap; cursor:pointer;">인증번호 발송</button>',
+      '    </div>',
+      '    <div id="consent-otp-row" style="display:none; gap:6px;">',
+      '      <input id="input-consent-otp" type="text" inputmode="numeric" maxlength="6" placeholder="메일로 받은 6자리 숫자" style="flex:1; min-width:0; box-sizing:border-box; padding:9px 10px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:14px; font-weight:800; letter-spacing:3px; background:#FFFFFF; color:#0F172A; outline:none;" />',
+      '      <button type="button" id="btn-consent-verify-otp" style="padding:0 14px; border:none; border-radius:9px; background:#0F766E; color:#FFFFFF; font-size:12.5px; font-weight:800; white-space:nowrap; cursor:pointer;">확인</button>',
+      '    </div>',
+      '  </div>',
+
+      '  <div style="display:grid; grid-template-columns:1fr 1.35fr; gap:8px; margin-bottom:10px;">',
+      '    <div>',
+      '      <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:4px;">2. 실명 (성함)</label>',
+      '      <input id="input-consent-name" type="text" placeholder="홍길동" style="width:100%; box-sizing:border-box; padding:9px 10px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13.5px; color:#0F172A; outline:none;" />',
+      '    </div>',
+      '    <div>',
+      '      <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:4px;">연락처 (휴대폰)</label>',
+      '      <input id="input-consent-contact" type="tel" placeholder="010-1234-5678" style="width:100%; box-sizing:border-box; padding:9px 10px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13.5px; color:#0F172A; outline:none;" />',
+      '    </div>',
+      '  </div>',
+
+      '  <div style="margin-bottom:10px;">',
+      '    <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:4px;">3. 실제 거주 주소 (비공개 · 피해 범위 판정용)</label>',
+      '    <div style="display:flex; gap:6px; margin-bottom:6px;">',
+      '      <input id="input-consent-addr" type="text" placeholder="도로명/지번 또는 아파트명 입력 후 검색" style="flex:1; min-width:0; box-sizing:border-box; padding:9px 10px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13.5px; color:#0F172A; outline:none;" />',
+      '      <button type="button" id="btn-consent-addr-search" style="padding:0 11px; border:1px solid #1E3A8A; border-radius:9px; background:#FFFFFF; color:#1E3A8A; font-size:12.5px; font-weight:800; white-space:nowrap; cursor:pointer;">주소 확인</button>',
+      '    </div>',
+      '    <div id="consent-addr-status" style="font-size:11.5px; color:#64748B; margin-bottom:6px;"></div>',
+      '    <div style="display:grid; grid-template-columns:1fr 0.8fr 1fr; gap:6px;">',
+      '      <input id="input-consent-dong-unit" type="text" placeholder="동 (예: 101동)" style="width:100%; box-sizing:border-box; padding:8px 9px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13px; color:#0F172A; outline:none;" />',
+      '      <input id="input-consent-floor" type="number" inputmode="numeric" placeholder="층 (예: 6)" style="width:100%; box-sizing:border-box; padding:8px 9px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13px; color:#0F172A; outline:none;" />',
+      '      <input id="input-consent-ho" type="text" placeholder="호수 (예: 602호)" style="width:100%; box-sizing:border-box; padding:8px 9px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:13px; color:#0F172A; outline:none;" />',
+      '    </div>',
+      '  </div>',
+
+      '  <label style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; line-height:1.45; color:#334155; cursor:pointer; margin-bottom:14px;">',
+      '    <input id="chk-consent-agree" type="checkbox" style="margin-top:2px; width:16px; height:16px; accent-color:#1E3A8A;" />',
+      '    <span><b>[필수]</b> 임계치 도달 및 변호사 수임 시, 담당 변호사에게 본인확인 정보·연락처·실거주지를 제공하는 데 동의합니다.</span>',
       '  </label>',
       '  <div style="display:flex; gap:8px;">',
-      '    <button type="button" id="btn-consent-cancel" style="flex:1; padding:12px; border-radius:12px; border:1px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:14px; font-weight:700; cursor:pointer;">나중에</button>',
-      '    <button type="button" id="btn-consent-submit" style="flex:2; padding:12px; border-radius:12px; border:none; background:#1E3A8A; color:#FFFFFF; font-size:14px; font-weight:700; cursor:pointer;">동의하고 등록</button>',
+      '    <button type="button" id="btn-consent-cancel" style="flex:1; padding:11px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:14px; font-weight:700; cursor:pointer;">나중에</button>',
+      '    <button type="button" id="btn-consent-submit" style="flex:2; padding:11px; border-radius:11px; border:none; background:#1E3A8A; color:#FFFFFF; font-size:14px; font-weight:800; cursor:pointer;">동의하고 등록</button>',
       '  </div>',
-      '  <button type="button" id="btn-consent-revoke" style="display:none; width:100%; margin-top:8px; padding:8px; border:none; background:transparent; color:#DC2626; font-size:13px; font-weight:600; cursor:pointer;">연락처 제공 동의 철회하기</button>',
+      '  <button type="button" id="btn-consent-revoke" style="display:none; width:100%; margin-top:8px; padding:8px; border:none; background:transparent; color:#DC2626; font-size:13px; font-weight:600; cursor:pointer;">연락처·거주지 제공 동의 철회하기</button>',
       '</div>'
     ].join('');
 
     document.body.appendChild(modal);
+
+    modal._otpState = { token: '', email: '', verified: false, verifiedAt: 0, verifiedProof: '' };
+    modal._geoState = { lat: null, lng: null, roadAddr: '', adminDong: '' };
+
+    const updateOtpUI = () => {
+      const badge = modal.querySelector('#consent-otp-badge');
+      const otpRow = modal.querySelector('#consent-otp-row');
+      if (modal._otpState.verified) {
+        badge.textContent = '✓ 이메일 인증 완료';
+        badge.style.color = '#059669';
+        otpRow.style.display = 'none';
+      } else if (modal._otpState.token) {
+        badge.textContent = '인증번호 발송됨 (5분 유효)';
+        badge.style.color = '#1D4ED8';
+        otpRow.style.display = 'flex';
+      } else {
+        badge.textContent = '미인증';
+        badge.style.color = '#64748B';
+        otpRow.style.display = 'none';
+      }
+    };
+    modal._updateOtpUI = updateOtpUI;
+
+    modal.querySelector('#input-consent-email').addEventListener('input', () => {
+      const curEm = (modal.querySelector('#input-consent-email').value || '').trim().toLowerCase();
+      if (modal._otpState.verified && curEm !== modal._otpState.email) {
+        modal._otpState = { token: '', email: '', verified: false, verifiedAt: 0, verifiedProof: '' };
+        updateOtpUI();
+      }
+    });
+
+    modal.querySelector('#btn-consent-send-otp').onclick = async () => {
+      const em = (modal.querySelector('#input-consent-email').value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+        safeToast('올바른 이메일 주소를 입력해 주세요.');
+        return;
+      }
+      if (typeof window.sendEmailOtpV113 !== 'function') {
+        safeToast('이메일 인증 모듈을 불러오는 중입니다. 새로고침 후 다시 시도해 주세요.');
+        return;
+      }
+      const btn = modal.querySelector('#btn-consent-send-otp');
+      const user = getCurrentUserInfo();
+      btn.disabled = true;
+      btn.textContent = '발송 중...';
+      try {
+        const res = await window.sendEmailOtpV113(em, user.uid);
+        modal._otpState = { token: res.otpToken, email: em, verified: false, verifiedAt: 0, verifiedProof: '' };
+        updateOtpUI();
+        modal.querySelector('#input-consent-otp').value = '';
+        modal.querySelector('#input-consent-otp').focus();
+        safeToast(`${res.maskedEmail || em}로 6자리 인증번호를 보냈습니다. (스팸함도 확인해 주세요)`);
+      } catch (err) {
+        safeToast(err && err.message ? err.message : '인증번호 발송에 실패했습니다.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '재발송';
+      }
+    };
+
+    modal.querySelector('#btn-consent-verify-otp').onclick = async () => {
+      const em = (modal.querySelector('#input-consent-email').value || '').trim().toLowerCase();
+      const code = (modal.querySelector('#input-consent-otp').value || '').trim();
+      if (!/^\d{6}$/.test(code)) {
+        safeToast('6자리 숫자 인증번호를 정확히 입력해 주세요.');
+        return;
+      }
+      if (typeof window.verifyEmailOtpV113 !== 'function') return;
+      const btn = modal.querySelector('#btn-consent-verify-otp');
+      const user = getCurrentUserInfo();
+      btn.disabled = true;
+      btn.textContent = '확인 중';
+      try {
+        const res = await window.verifyEmailOtpV113(em, user.uid, code, modal._otpState.token);
+        modal._otpState = {
+          token: modal._otpState.token,
+          email: em,
+          verified: true,
+          verifiedAt: res.verifiedAt || Date.now(),
+          verifiedProof: res.verifiedProof || ''
+        };
+        updateOtpUI();
+        safeToast('✓ 이메일 본인인증이 완료되었습니다.');
+      } catch (err) {
+        safeToast(err && err.message ? err.message : '인증번호가 일치하지 않습니다.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '확인';
+      }
+    };
+
+    modal.querySelector('#btn-consent-addr-search').onclick = () => {
+      const q = (modal.querySelector('#input-consent-addr').value || '').trim();
+      const stEl = modal.querySelector('#consent-addr-status');
+      if (!q) {
+        safeToast('거주 중인 도로명 주소나 아파트명을 입력해 주세요.');
+        return;
+      }
+      if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services) {
+        safeToast('지도 검색 서비스를 불러오는 중입니다.');
+        return;
+      }
+      const gc = new kakao.maps.services.Geocoder();
+      const ps = new kakao.maps.services.Places();
+      const onFound = (lat, lng, addrText, dongName) => {
+        modal._geoState = { lat: Number(lat), lng: Number(lng), roadAddr: addrText, adminDong: dongName || '' };
+        modal.querySelector('#input-consent-addr').value = addrText;
+        const post = getSelectedPost();
+        const fl = parseInt(modal.querySelector('#input-consent-floor').value, 10) || 0;
+        const zone = evaluatePropagationZoneV113(post, lat, lng, fl);
+        if (zone.distM !== null) {
+          stEl.innerHTML = zone.inZone
+            ? `<span style="color:#059669; font-weight:700;">✓ 위치 확인됨 · 소음 발생지로부터 약 ${zone.distM}m (3차원 피해 권역 내)</span>`
+            : `<span style="color:#D97706; font-weight:700;">✓ 위치 확인됨 · 소음 발생지로부터 약 ${zone.distM}m (참고 기록)</span>`;
+        } else {
+          stEl.innerHTML = '<span style="color:#059669; font-weight:700;">✓ 실거주 주소 좌표가 확인되었습니다.</span>';
+        }
+      };
+      gc.addressSearch(q, (res, st) => {
+        if (st === kakao.maps.services.Status.OK && res && res[0]) {
+          const item = res[0];
+          const addrText = (item.road_address && item.road_address.address_name) || item.address_name || q;
+          const dongName = (item.address && (item.address.region_3depth_h_name || item.address.region_3depth_name)) || '';
+          onFound(item.y, item.x, addrText, dongName);
+        } else {
+          ps.keywordSearch(q, (data, pst) => {
+            if (pst === kakao.maps.services.Status.OK && data && data[0]) {
+              const d0 = data[0];
+              const addrText = (d0.road_address_name || d0.address_name || q) + (d0.place_name ? ' ' + d0.place_name : '');
+              onFound(d0.y, d0.x, addrText, '');
+            } else {
+              stEl.innerHTML = '<span style="color:#DC2626;">주소를 찾지 못했습니다. 도로명 또는 아파트명을 정확히 입력해 주세요.</span>';
+            }
+          });
+        }
+      });
+    };
 
     const close = () => {
       modal.style.display = 'none';
@@ -1063,19 +1278,39 @@ function hideOriginalLocationPromptB158() {
         safeToast('선택된 소음 게시글 정보를 찾을 수 없습니다.');
         return;
       }
+      const email = (modal.querySelector('#input-consent-email').value || '').trim().toLowerCase();
+      const realName = (modal.querySelector('#input-consent-name').value || '').trim();
       const contact = (modal.querySelector('#input-consent-contact').value || '').trim();
+      const residenceAddr = (modal.querySelector('#input-consent-addr').value || '').trim();
+      const residenceDongUnit = (modal.querySelector('#input-consent-dong-unit').value || '').trim();
+      const residenceFloor = (modal.querySelector('#input-consent-floor').value || '').trim();
+      const residenceHo = (modal.querySelector('#input-consent-ho').value || '').trim();
       const agreed = modal.querySelector('#chk-consent-agree').checked;
 
-      if (!contact || contact.length < 6) {
-        safeToast('연락받으실 휴대폰 번호 또는 이메일을 정확히 입력해 주세요.');
+      if (!modal._otpState.verified || modal._otpState.email !== email) {
+        safeToast('먼저 이메일 6자리 본인인증을 완료해 주세요.');
+        return;
+      }
+      if (!realName || realName.length < 2) {
+        safeToast('본인 실명(성함)을 입력해 주세요.');
+        return;
+      }
+      if (!contact || contact.length < 8) {
+        safeToast('연락받으실 휴대폰 번호를 정확히 입력해 주세요.');
+        return;
+      }
+      if (!residenceAddr || residenceAddr.length < 4) {
+        safeToast('실제 거주 주소를 입력하고 [주소 확인]을 눌러주세요.');
         return;
       }
       if (!agreed) {
-        safeToast('변호사 연락처 제공 동의에 체크해 주세요.');
+        safeToast('변호사 매칭 정보 제공 동의에 체크해 주세요.');
         return;
       }
 
       const user = getCurrentUserInfo();
+      const acc = getActiveAuthAccountV131();
+      const zone = evaluatePropagationZoneV113(post, modal._geoState.lat, modal._geoState.lng, residenceFloor);
       const payload = {
         postId: String(post.id),
         postTitle: post.title || post.category || '소음 제보',
@@ -1083,8 +1318,23 @@ function hideOriginalLocationPromptB158() {
         bldgName: post.bldgName || '',
         roadAddr: post.roadAddr || '',
         uid: user.uid,
+        authProvider: acc.providerType || 'email',
         nickname: user.name,
+        realName,
+        email,
+        emailVerified: true,
+        emailVerifiedAt: modal._otpState.verifiedAt || Date.now(),
+        emailVerifiedProof: modal._otpState.verifiedProof || '',
         contact,
+        residenceAddr,
+        residenceDongUnit,
+        residenceFloor: residenceFloor ? Number(residenceFloor) : null,
+        residenceHo,
+        residenceLat: modal._geoState.lat,
+        residenceLng: modal._geoState.lng,
+        residenceAdminDong: modal._geoState.adminDong || '',
+        propagationDistM: zone.distM,
+        inPropagationZone: zone.inZone,
         agreed: true,
         agreedAt: new Date().toISOString(),
         policyVersion: DISPLAY_APP_VERSION
@@ -1103,7 +1353,7 @@ function hideOriginalLocationPromptB158() {
       }
 
       close();
-      safeToast('변호사 매칭 시 연락처 제공 동의가 등록되었습니다.');
+      safeToast('✓ 본인인증 및 실거주지·연락처 제공 동의가 안전하게 등록되었습니다.');
     };
 
     modal.querySelector('#btn-consent-revoke').onclick = async () => {
@@ -1122,7 +1372,7 @@ function hideOriginalLocationPromptB158() {
       }
 
       close();
-      safeToast('연락처 제공 동의가 철회되었습니다.');
+      safeToast('연락처·거주지 제공 동의가 철회되었습니다.');
     };
 
     return modal;
@@ -1133,10 +1383,30 @@ function hideOriginalLocationPromptB158() {
     if (!post) return;
     const modal = ensureConsentModal();
     const existing = getMyConsentForPost(post.id);
+    const acc = getActiveAuthAccountV131();
 
-    modal.querySelector('#input-consent-contact').value = existing ? (existing.contact || '') : '';
+    const initEmail = (existing && existing.email) || (acc && acc.email) || '';
+    modal.querySelector('#input-consent-email').value = initEmail;
+    modal.querySelector('#input-consent-name').value = (existing && existing.realName) || '';
+    modal.querySelector('#input-consent-contact').value = (existing && existing.contact) || '';
+    modal.querySelector('#input-consent-addr').value = (existing && existing.residenceAddr) || '';
+    modal.querySelector('#input-consent-dong-unit').value = (existing && existing.residenceDongUnit) || '';
+    modal.querySelector('#input-consent-floor').value = (existing && existing.residenceFloor) ? String(existing.residenceFloor) : '';
+    modal.querySelector('#input-consent-ho').value = (existing && existing.residenceHo) || '';
     modal.querySelector('#chk-consent-agree').checked = !!existing;
     modal.querySelector('#btn-consent-revoke').style.display = existing ? 'block' : 'none';
+    modal.querySelector('#consent-addr-status').textContent = (existing && existing.residenceLat)
+      ? '✓ 기존 등록된 실거주지 좌표가 저장되어 있습니다.'
+      : '';
+
+    modal._otpState = (existing && existing.emailVerified && existing.email)
+      ? { token: '', email: existing.email.toLowerCase(), verified: true, verifiedAt: existing.emailVerifiedAt || Date.now(), verifiedProof: existing.emailVerifiedProof || '' }
+      : { token: '', email: '', verified: false, verifiedAt: 0, verifiedProof: '' };
+    modal._geoState = (existing && existing.residenceLat && existing.residenceLng)
+      ? { lat: existing.residenceLat, lng: existing.residenceLng, roadAddr: existing.residenceAddr || '', adminDong: existing.residenceAdminDong || '' }
+      : { lat: null, lng: null, roadAddr: '', adminDong: '' };
+
+    if (typeof modal._updateOtpUI === 'function') modal._updateOtpUI();
     modal.style.display = 'flex';
   }
 
@@ -1436,14 +1706,18 @@ function checkUserAlreadyInPostArrayB137(post, uid, kind) {
       if (postUids.includes(myUids[i])) return true;
     }
 
-    // 순차번호(주민N) 기준 교차 검증
-    const st = getAppState();
-    const mySeq = (myInfoCache.profile && myInfoCache.profile.residentSeq) || (st && st.user && (st.user.residentSeq || st.user.seq)) || '';
-    const cleanMySeq = String(mySeq || '').replace(/[^0-9]/g, '');
-    if (cleanMySeq) {
-      const postAuthorStr = String(post.author || post.authorName || post.nickname || '');
-      const m = postAuthorStr.match(/주민\s*(\d+)/);
-      if (m && m[1] === cleanMySeq) return true;
+    // [v1.1.3] 레거시 글(UID 미기록)에 한해 동일 행정동 + 순차번호 동시 일치 시에만 본인 판별
+    if (postUids.length === 0) {
+      const st = getAppState();
+      const mySeq = (myInfoCache.profile && myInfoCache.profile.residentSeq) || (st && st.user && (st.user.residentSeq || st.user.seq)) || '';
+      const myDong = String((myInfoCache.profile && myInfoCache.profile.dong) || (st && st.user && st.user.homeDong) || '').replace(/\s+/g, '');
+      const postDong = String(post.adminDong || post.dong || '').replace(/\s+/g, '');
+      const cleanMySeq = String(mySeq || '').replace(/[^0-9]/g, '');
+      if (cleanMySeq && myDong && postDong && myDong === postDong) {
+        const postAuthorStr = String(post.author || post.authorName || post.nickname || '');
+        const m = postAuthorStr.match(/주민\s*(\d+)/);
+        if (m && m[1] === cleanMySeq) return true;
+      }
     }
 
     return false;
@@ -1554,7 +1828,7 @@ function checkUserAlreadyInPostArrayB137(post, uid, kind) {
         const empathyBtn = siblings.find((b) => {
           if (b === legalBtn || b.id === 'btn-lawyer-consent-status') return false;
           const t = (b.textContent || '').replace(/\s+/g, '');
-          return t.includes('공감') || t.includes('저도들었어요');
+          return t.includes('공감') || t.includes('저도들었어요') || t.includes('함께합니다');
         });
         if (empathyBtn) attachStrictVoteGuardB137(empathyBtn, 'empathy');
       }
@@ -1741,7 +2015,7 @@ function checkUserAlreadyInPostArrayB137(post, uid, kind) {
     const parts = [post.content || '', post.title || ''];
     if (Array.isArray(post.comments)) {
       post.comments.forEach((c) => {
-        if (c && !c.isOppose && (c.text || c.content)) parts.push(c.text || c.content);
+        if (c && !c.isOppose && !c.isOpposite && isRecordLocalPatchV113(c, post) && (c.text || c.content)) parts.push(c.text || c.content);
       });
     }
     const rawText = parts.join(' ').replace(/\s+/g, ' ').trim();
@@ -1840,14 +2114,7 @@ function checkUserAlreadyInPostArrayB137(post, uid, kind) {
   function patchDetailScreenUXB136() {
     ensureNRIStyles();
 
-    // 1) '저도 들었어요' 버튼 → '공감' 전면 통일 (상세 화면·어디서든)
-    document.querySelectorAll('button').forEach((btn) => {
-      if (btn.closest('#screen-splash') || btn.closest('#modal-lawyer-consent') || btn.closest('.mp132-subpage-overlay')) return;
-      const t = (btn.textContent || '').trim();
-      if (/저도\s*들었어요/.test(t)) {
-        replaceBtnTextPreservingChildrenB136(btn, /저도\s*들었어요/g, '공감');
-      }
-    });
+    // 1) [v1.1.3] A안 지역별 자동 분기('저도 들었어요' / '함께합니다') 보존 — 구버전 강제 덮어쓰기 해제
 
     // 2) 상세 화면 상단 영향권·참여 바 깨짐 수정 (텍스트 우측 잘림 및 중복 표기 정리)
     const legalBtn = findLegalActionBtn();
@@ -2727,7 +2994,7 @@ function checkUserAlreadyInPostArrayB137(post, uid, kind) {
       // 2) 이웃 댓글·답글 각 1건씩 개별 심각도 분석 (반대의견 제외, 공감 버튼 완전 제외)
       if (Array.isArray(post.comments)) {
         post.comments.forEach((c) => {
-          if (!c || c.isOppose) return;
+          if (!c || c.isOppose || c.isOpposite || !isRecordLocalPatchV113(c, post)) return;
           const txt = String(c.text || c.content || '');
           const m = txt.match(/(새벽|오전|오후|밤|저녁|심야)?\s*(\d{1,2})\s*시/);
           let detectedHour = -1;
@@ -2832,8 +3099,9 @@ function buildNriBreakdown(post, nriVal) {
       }
       if (Array.isArray(post.comments)) {
         post.comments.forEach((c, idx) => {
-          const nm = c.authorName || c.nickname || c.user || `참여 이웃 ${idx + 1}`;
-          addUser(nm, !c.isOppose);
+          if (!isRecordLocalPatchV113(c, post)) return;
+          const nm = c.author || c.authorName || c.nickname || c.user || `참여 이웃 ${idx + 1}`;
+          addUser(nm, !c.isOppose && !c.isOpposite);
         });
       }
       if (Array.isArray(post.empathyUsers)) {
@@ -3010,7 +3278,7 @@ try {
         else if (typeof matchedPost.empathy === 'number') cntEmpathy = matchedPost.empathy;
       }
       if (Array.isArray(matchedPost.comments)) {
-        cntComment = matchedPost.comments.filter((c) => c && !c.isOppose).length;
+        cntComment = matchedPost.comments.filter((c) => c && !c.isOppose && !c.isOpposite && isRecordLocalPatchV113(c, matchedPost)).length;
       }
     }
     const liveStats = {
@@ -6817,7 +7085,7 @@ const saveBtn = page.querySelector('#mi132-btn-save');
           }, { merge: true });
         }
       } catch (err) {
-        console.warn('[53dB v1.1.2] user save warning:', err);
+        console.warn('[53dB v1.1.3] user save warning:', err);
       }
 
       const nextAutoLabel = buildAutoDisplayNameB134(dong, residentSeq);
@@ -8250,10 +8518,25 @@ function openRecentViewsB157(onSelectAction) {
       '}',
       '.b168-hdr-icon-btn:active { background: #F2F4F6; }',
       '.b168-notif-dot {',
-      '  position: absolute; top: 8px; right: 8px; width: 7px; height: 7px;',
+      '  position: absolute; top: 7px; right: 7px; width: 7px; height: 7px;',
       '  border-radius: 50%; background: #EF4444; border: 1.5px solid #FFFFFF; display: none;',
       '}',
       '.b168-notif-dot.show { display: block; }',
+      '.b168-notif-dot.has-count {',
+      '  top: 2px; right: 2px; width: auto; min-width: 17px; height: 17px; padding: 0 4px;',
+      '  border-radius: 999px; font-size: 10px; font-weight: 800; color: #FFFFFF;',
+      '  display: inline-flex; align-items: center; justify-content: center; line-height: 1;',
+      '}',
+      '.b168-notif-tabs { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 16px; background: #FFFFFF; border-bottom: 1px solid #EEF1F4; flex-shrink: 0; }',
+      '.b168-notif-tab-row { display: flex; gap: 6px; }',
+      '.b168-notif-tab { border: 1px solid #E2E8F0; background: #FFFFFF; color: #4E5968; font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }',
+      '.b168-notif-tab.active { background: #191F28; border-color: #191F28; color: #FFFFFF; font-weight: 700; }',
+      '.b168-notif-readall { border: none; background: transparent; color: #1D4ED8; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }',
+      '.b168-notif-sec-lbl { font-size: 12px; font-weight: 800; color: #64748B; padding: 4px 2px 0; }',
+      '.b168-notif-card.unread { background: #EFF6FF; border: 1px solid #DBEAFE; }',
+      '.b168-notif-tag.act { background: #DBEAFE; color: #1E40AF; }',
+      '.b168-notif-tag.sup { background: #E0F2FE; color: #0369A1; }',
+      '.b168-notif-tag.law { background: #FFE4E6; color: #BE123C; }',
       '#home-lobby-b157 .hl60-hero-ico {',
       '  width: 40px !important; height: 40px !important;',
       '  background: transparent !important; background-color: transparent !important;',
@@ -8357,15 +8640,96 @@ function openRecentViewsB157(onSelectAction) {
     document.head.appendChild(style);
   }
 
+  /* ---- [v1.1.3] 스레드형 앱 내 활동 알림 (6종 + 숫자 배지 + 필터 + 즉시 이동) ---- */
+  let activityNotifsV113 = [];
+  let activityNotifUnsubV113 = null;
+  let activityNotifUidV113 = '';
+  let notifActiveFilterV113 = 'all';
+
+  function sendActivityNotifV113(payload) {
+    try {
+      if (!payload || !payload.recipientUid || !payload.postId) return;
+      const acc = getActiveAuthAccountV131();
+      const myUid = (acc && acc.uid) || '';
+      if (!myUid || myUid === String(payload.recipientUid)) return;
+      if (String(payload.recipientUid).startsWith('qa-') || String(payload.recipientUid).startsWith('anon_')) return;
+      if (typeof firebase === 'undefined' || !firebase.firestore) return;
+
+      const nid = 'ntf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      firebase.firestore().collection('notifications').doc(nid).set({
+        id: nid,
+        recipientUid: String(payload.recipientUid),
+        actorUid: String(myUid),
+        actorName: String(payload.actorName || '이웃 주민'),
+        type: String(payload.type || 'comment'),
+        postId: String(payload.postId),
+        postTitle: String(payload.postTitle || '소음 제보'),
+        snippet: String(payload.snippet || '').slice(0, 90),
+        read: false,
+        createdAt: Date.now()
+      }).catch((err) => {
+        console.warn('[53dB v1.1.3] notif write warn:', err);
+      });
+    } catch (e) {}
+  }
+  window.sendActivityNotifV113 = sendActivityNotifV113;
+
+  function stopActivityNotifListenerV113() {
+    if (activityNotifUnsubV113) {
+      try { activityNotifUnsubV113(); } catch (e) {}
+      activityNotifUnsubV113 = null;
+    }
+    activityNotifUidV113 = '';
+    activityNotifsV113 = [];
+    updateNotifDotB169();
+  }
+
+  function startActivityNotifListenerV113(uid) {
+    if (!uid) {
+      stopActivityNotifListenerV113();
+      return;
+    }
+    if (activityNotifUidV113 === uid && activityNotifUnsubV113) return;
+    stopActivityNotifListenerV113();
+    activityNotifUidV113 = uid;
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        activityNotifUnsubV113 = firebase.firestore()
+          .collection('notifications')
+          .where('recipientUid', '==', uid)
+          .limit(60)
+          .onSnapshot((snap) => {
+            const list = [];
+            snap.forEach((d) => {
+              const data = d.data();
+              if (data) list.push(Object.assign({ id: d.id }, data));
+            });
+            list.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+            activityNotifsV113 = list;
+            updateNotifDotB169();
+            const sheet = document.getElementById(B169_NOTIF_ID);
+            if (sheet && !sheet.hidden) renderNotifSheetBodyV113();
+          }, (err) => {
+            console.warn('[53dB v1.1.3] notif listen warn:', err);
+          });
+      }
+    } catch (e) {}
+  }
+
+  function getUnreadActivityCountV113() {
+    return activityNotifsV113.filter((n) => n && !n.read).length;
+  }
+
   function getLatestPostTsB169() {
     const posts = getSortedPostsB169();
     return posts.length ? Number(posts[0].timestamp || posts[0].createdAt || 0) : 0;
   }
 
   function hasUnreadNotifB169() {
+    if (getUnreadActivityCountV113() > 0) return true;
     try {
       const seen = localStorage.getItem(B169_SEEN_KEY);
-      if (seen === null) return true;
+      if (seen === null) return getLatestPostTsB169() > 0;
       return getLatestPostTsB169() > (Number(seen) || 0);
     } catch (e) {
       return false;
@@ -8374,7 +8738,16 @@ function openRecentViewsB157(onSelectAction) {
 
   function updateNotifDotB169() {
     const dot = document.getElementById('b168-notif-dot');
-    if (dot) dot.classList.toggle('show', hasUnreadNotifB169());
+    if (!dot) return;
+    const unreadAct = getUnreadActivityCountV113();
+    if (unreadAct > 0) {
+      dot.textContent = unreadAct > 9 ? '9+' : String(unreadAct);
+      dot.classList.add('show', 'has-count');
+    } else {
+      dot.textContent = '';
+      dot.classList.remove('has-count');
+      dot.classList.toggle('show', hasUnreadNotifB169());
+    }
   }
 
   function boostModalZB169(id) {
@@ -8397,7 +8770,7 @@ function openRecentViewsB157(onSelectAction) {
     }
   }
 
-  /* ---- 1) 알림 시트 ---- */
+  /* ---- 1) 알림 시트 (스레드형 필터 + 내 제보/댓글 활동 알림 우선) ---- */
   function ensureNotifSheetB169() {
     let el = document.getElementById(B169_NOTIF_ID);
     if (!el) {
@@ -8406,65 +8779,156 @@ function openRecentViewsB157(onSelectAction) {
       el.hidden = true;
       el.innerHTML =
         '<div class="b168-sheet-head">' +
-        '  <div class="b168-sheet-title">알림</div>' +
+        '  <div class="b168-sheet-title">활동 알림</div>' +
         '  <button type="button" class="b168-close-btn" id="btn-b168-notif-close" aria-label="닫기">×</button>' +
+        '</div>' +
+        '<div class="b168-notif-tabs">' +
+        '  <div class="b168-notif-tab-row">' +
+        '    <button type="button" class="b168-notif-tab active" data-ntf-flt="all">전체</button>' +
+        '    <button type="button" class="b168-notif-tab" data-ntf-flt="cmt">댓글·답글</button>' +
+        '    <button type="button" class="b168-notif-tab" data-ntf-flt="react">공감·함께합니다</button>' +
+        '  </div>' +
+        '  <button type="button" class="b168-notif-readall" id="btn-b168-notif-readall">모두 읽음</button>' +
         '</div>' +
         '<div class="b168-notif-body" id="b168-notif-body"></div>';
       document.body.appendChild(el);
       el.querySelector('#btn-b168-notif-close').onclick = () => { el.hidden = true; };
+      el.querySelectorAll('[data-ntf-flt]').forEach((tb) => {
+        tb.onclick = () => {
+          notifActiveFilterV113 = tb.dataset.ntfFlt || 'all';
+          el.querySelectorAll('[data-ntf-flt]').forEach((x) => x.classList.toggle('active', x === tb));
+          renderNotifSheetBodyV113();
+        };
+      });
+      el.querySelector('#btn-b168-notif-readall').onclick = () => {
+        markAllActivityNotifsReadV113();
+      };
     }
     return el;
   }
 
-  function openNotifSheetB169() {
-    const el = ensureNotifSheetB169();
-    const body = el.querySelector('#b168-notif-body');
-    const posts = getSortedPostsB169().slice(0, 5);
+  function markNotifReadV113(notifId) {
+    const item = activityNotifsV113.find((x) => x && x.id === notifId);
+    if (item && !item.read) {
+      item.read = true;
+      updateNotifDotB169();
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          firebase.firestore().collection('notifications').doc(notifId).update({ read: true, readAt: Date.now() }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+  }
 
+  function markAllActivityNotifsReadV113() {
+    const unread = activityNotifsV113.filter((x) => x && !x.read);
+    unread.forEach((x) => {
+      x.read = true;
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          firebase.firestore().collection('notifications').doc(x.id).update({ read: true, readAt: Date.now() }).catch(() => {});
+        }
+      } catch (e) {}
+    });
+    updateNotifDotB169();
+    renderNotifSheetBodyV113();
+    if (unread.length > 0) safeToast('모든 알림을 읽음 처리했습니다.');
+  }
+
+  function getNotifMetaV113(n) {
+    const t = String(n.type || '');
+    const actor = n.actorName || '이웃 주민';
+    if (t === 'empathy') return { tag: '저도 들었어요', cls: 'act', title: `${actor}님이 [저도 들었어요]를 눌렀어요` };
+    if (t === 'support') return { tag: '함께합니다', cls: 'sup', title: `${actor}님이 [함께합니다]로 응원했어요` };
+    if (t === 'lawyer') return { tag: '법적 대응 찬성', cls: 'law', title: `${actor}님이 [법적 대응 찬성]에 참여했어요` };
+    if (t === 'comment') return { tag: '새 댓글', cls: 'act', title: `${actor}님이 회원님의 제보에 댓글을 남겼어요` };
+    if (t === 'reply') return { tag: '새 답글', cls: 'act', title: `${actor}님이 회원님에게 답글을 남겼어요` };
+    if (t === 'like') return { tag: '댓글 공감', cls: 'sup', title: `${actor}님이 회원님의 댓글에 공감했어요` };
+    return { tag: '활동 알림', cls: 'act', title: `${actor}님의 새 활동이 도착했어요` };
+  }
+
+  function renderNotifSheetBodyV113() {
+    const el = document.getElementById(B169_NOTIF_ID);
+    if (!el) return;
+    const body = el.querySelector('#b168-notif-body');
     const cards = [];
-    if (posts.length > 0) {
-      posts.forEach((p) => {
-        if (!p || !p.id) return;
-        const dong = p.adminDong || p.dong || '우리동네';
-        const cat = p.category || '소음 제보';
-        const snippet = String(p.content || '소음 기록이 등록되었습니다.').slice(0, 52);
-        const ts = Number(p.timestamp || p.createdAt || 0);
-        const timeStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
+
+    const filteredActs = activityNotifsV113.filter((n) => {
+      if (!n) return false;
+      if (notifActiveFilterV113 === 'cmt') return n.type === 'comment' || n.type === 'reply';
+      if (notifActiveFilterV113 === 'react') return n.type === 'empathy' || n.type === 'support' || n.type === 'lawyer' || n.type === 'like';
+      return true;
+    });
+
+    if (filteredActs.length > 0) {
+      cards.push('<div class="b168-notif-sec-lbl">내 활동 알림 (' + filteredActs.length + ')</div>');
+      filteredActs.slice(0, 30).forEach((n) => {
+        const meta = getNotifMetaV113(n);
+        const timeStr = (typeof relTime === 'function' && n.createdAt) ? relTime(Number(n.createdAt)) : '';
         cards.push(
-          '<button type="button" class="b168-notif-card" data-b168-post-id="' + escB169(p.id) + '">' +
-          '  <span class="b168-notif-tag live">실시간 제보</span>' +
-          '  <div class="b168-notif-t">' + escB169(dong + ' · ' + cat) + '</div>' +
-          '  <div class="b168-notif-s">' + escB169(snippet) + '</div>' +
-          (timeStr ? '  <div class="b168-notif-time">' + escB169(timeStr) + '</div>' : '') +
+          '<button type="button" class="b168-notif-card' + (n.read ? '' : ' unread') + '" data-b168-post-id="' + escB169(n.postId) + '" data-ntf-id="' + escB169(n.id) + '">' +
+          '  <span class="b168-notif-tag ' + meta.cls + '">' + escB169(meta.tag) + '</span>' +
+          '  <div class="b168-notif-t">' + escB169(meta.title) + '</div>' +
+          (n.snippet ? '  <div class="b168-notif-s">' + escB169(n.snippet) + '</div>' : '') +
+          '  <div class="b168-notif-time">' + escB169((n.postTitle ? n.postTitle + (timeStr ? ' · ' : '') : '') + timeStr) + '</div>' +
           '</button>'
         );
       });
     } else {
       cards.push(
         '<div class="b168-notif-card static">' +
-        '  <div class="b168-notif-t">도착한 활동 알림이 없습니다</div>' +
-        '  <div class="b168-notif-s">내 제보에 이웃 공감·댓글이 달리거나 새로운 소음 기록이 등록되면 이곳에 표시됩니다.</div>' +
+        '  <div class="b168-notif-t">도착한 내 활동 알림이 없습니다</div>' +
+        '  <div class="b168-notif-s">내 제보에 [저도 들었어요]·[함께합니다]·[법적 대응 찬성]·댓글이 달리거나 내 댓글에 답글·공감이 달리면 이곳에 바로 표시됩니다.</div>' +
         '</div>'
       );
     }
 
-    cards.push(
-      '<div class="b168-notif-card static">' +
-      '  <span class="b168-notif-tag">공지</span>' +
-      '  <div class="b168-notif-t">53데시벨 이용 안내</div>' +
-      '  <div class="b168-notif-s">53dB 이상 반복 소음을 기록해 두시면 이웃 공감과 법적 대응 찬성이 모인 사건에 담당 변호사가 연결됩니다.</div>' +
-      '</div>'
-    );
+    if (notifActiveFilterV113 === 'all') {
+      const posts = getSortedPostsB169().slice(0, 5);
+      if (posts.length > 0) {
+        cards.push('<div class="b168-notif-sec-lbl" style="margin-top:6px;">전국 실시간 제보</div>');
+        posts.forEach((p) => {
+          if (!p || !p.id) return;
+          const dong = p.adminDong || p.dong || '우리동네';
+          const cat = p.category || '소음 제보';
+          const snippet = String(p.content || '소음 기록이 등록되었습니다.').slice(0, 52);
+          const ts = Number(p.timestamp || p.createdAt || 0);
+          const timeStr = (typeof relTime === 'function' && ts) ? relTime(ts) : '';
+          cards.push(
+            '<button type="button" class="b168-notif-card" data-b168-post-id="' + escB169(p.id) + '">' +
+            '  <span class="b168-notif-tag live">실시간 제보</span>' +
+            '  <div class="b168-notif-t">' + escB169(dong + ' · ' + cat) + '</div>' +
+            '  <div class="b168-notif-s">' + escB169(snippet) + '</div>' +
+            (timeStr ? '  <div class="b168-notif-time">' + escB169(timeStr) + '</div>' : '') +
+            '</button>'
+          );
+        });
+      }
+
+      cards.push(
+        '<div class="b168-notif-card static">' +
+        '  <span class="b168-notif-tag">공지</span>' +
+        '  <div class="b168-notif-t">53데시벨 이용 안내</div>' +
+        '  <div class="b168-notif-s">53dB 이상 반복 소음을 기록해 두시면 이웃 참여와 법적 대응 찬성이 모인 사건에 담당 변호사가 연결됩니다.</div>' +
+        '</div>'
+      );
+    }
 
     body.innerHTML = cards.join('');
     body.querySelectorAll('[data-b168-post-id]').forEach((btn) => {
       btn.onclick = () => {
         const pid = btn.dataset.b168PostId;
+        const nid = btn.dataset.ntfId;
+        if (nid) markNotifReadV113(nid);
         el.hidden = true;
         if (typeof openDetailV2 === 'function') openDetailV2(pid);
       };
     });
+  }
 
+  function openNotifSheetB169() {
+    const el = ensureNotifSheetB169();
+    renderNotifSheetBodyV113();
     try { localStorage.setItem(B169_SEEN_KEY, String(getLatestPostTsB169() || 0)); } catch (e) {}
     updateNotifDotB169();
     el.hidden = false;
@@ -8511,7 +8975,7 @@ function openRecentViewsB157(onSelectAction) {
         '      <button type="button" class="b168-menu-item" data-b168-act="policy"><span>개인정보처리방침 · 위치기반 약관</span><span class="chev">›</span></button>' +
         '    </div>' +
         '  </div>' +
-        '  <div class="b168-drawer-foot">53데시벨 v1.1.1</div>' +
+        '  <div class="b168-drawer-foot">53데시벨 ' + DISPLAY_APP_VERSION + '</div>' +
         '</div>';
       document.body.appendChild(el);
 
@@ -9596,22 +10060,14 @@ try {
       }
     } catch (e) {}
 
+    // [v1.1.3] 중복 users/{uid} 저장 제거 + 현재 세션 state.user 즉시 동기화
     try {
-      if (typeof firebase !== 'undefined' && firebase.firestore && uid) {
-        const payload = {
-          homeDong: dong,
-          dong,
-          adminDong: dong,
-          sigungu,
-          sido,
-          homeDongConfirmed: true,
-          updatedAt: new Date().toISOString()
-        };
-        if (lat && lng) {
-          payload.lat = lat;
-          payload.lng = lng;
-        }
-        firebase.firestore().collection('users').doc(uid).set(payload, { merge: true }).catch(() => {});
+      const st = getAppState();
+      if (st && st.user && st.user.uid === uid) {
+        st.user.homeDong = dong;
+        st.user.sido = sido;
+        st.user.sigungu = sigungu;
+        st.user.homeDongConfirmed = true;
       }
     } catch (e) {}
 
@@ -10275,11 +10731,11 @@ try {
     const textChunks = [String(post.content || ''), String(post.title || '')];
     if (Array.isArray(post.comments)) {
       post.comments.forEach((c) => {
-        if (!c || c.isOppose || c.isOpposite) return;
+        if (!c || c.isOppose || c.isOpposite || !isRecordLocalPatchV113(c, post)) return;
         if (c.text || c.content) textChunks.push(String(c.text || c.content));
         if (Array.isArray(c.replies)) {
           c.replies.forEach((r) => {
-            if (r && !r.isOppose && !r.isOpposite && (r.text || r.content)) {
+            if (r && !r.isOppose && !r.isOpposite && isRecordLocalPatchV113(r, post) && (r.text || r.content)) {
               textChunks.push(String(r.text || r.content));
             }
           });
@@ -10880,7 +11336,7 @@ try {
 
     if (post && Array.isArray(post.comments)) {
       post.comments.forEach((c) => {
-        if (!c || c.isOppose || c.isOpposite) return;
+        if (!c || c.isOppose || c.isOpposite || !isRecordLocalPatchV113(c, post)) return;
         const txt = String(c.text || c.content || '');
         const h = extractH(txt);
         const lv = /극심|고통|쇳덩이|굉음|미치|수면/.test(txt) ? 3 : (/심하|시끄|불편|반복|쿵/.test(txt) ? 2 : 1);
@@ -11052,11 +11508,13 @@ try {
       '    </div>' +
       '    <div class="b176-nri-live">' +
       '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">참여</div><div class="b176-nri-lv-v">' + escB176(cntPart) + '명</div></div>' +
-      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">공감</div><div class="b176-nri-lv-v">' + escB176(cntEmp) + '명</div></div>' +
-      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">댓글</div><div class="b176-nri-lv-v">' + escB176(cntCmt) + '건</div></div>' +
+      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">들었어요</div><div class="b176-nri-lv-v">' + escB176((liveM && typeof liveM.localEmpCount === 'number') ? String(liveM.localEmpCount) : cntEmp) + '명</div></div>' +
+      '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">증언댓글</div><div class="b176-nri-lv-v">' + escB176((liveM && typeof liveM.localWitnessCmts === 'number') ? String(liveM.localWitnessCmts) : cntCmt) + '건</div></div>' +
       '      <div class="b176-nri-lv"><div class="b176-nri-lv-k">법적찬성</div><div class="b176-nri-lv-v" style="color:#93C5FD;">' + escB176(pctLegal) + '</div></div>' +
       '    </div>' +
-      '    <div class="b176-nri-cite">산출 기준: WHO 53dB 야간 · ISO 1996-1 충격보정 · 환경부 기준</div>' +
+      ((liveM && liveM.supportEmpCount > 0) ? ('    <div style="margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,0.08);font-size:11.5px;color:#BFDBFE;font-weight:600;">💙 전국 함께합니다 ' + liveM.supportEmpCount + '명 (심리적 지지 · NRI 0점 분리)</div>') : '') +
+      ((liveM && liveM.oppAnalysis && liveM.oppAnalysis.summaryLabel) ? ('    <div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,0.09);font-size:11.5px;color:' + (liveM.oppAnalysis.rebuttedCount > 0 ? '#86EFAC' : '#FDE68A') + ';font-weight:700;">⚖️ 반대의견 AI: ' + escB176(liveM.oppAnalysis.summaryLabel) + '</div>') : '') +
+      '    <div class="b176-nri-cite">산출 기준: WHO 53dB 야간 · ISO 1996-1 충격보정 · 타지역 0점 분리</div>' +
       '  </div>' +
 
       '  <div class="b176-card">' +
@@ -12169,10 +12627,12 @@ try {
               try { localStorage.setItem(LAST_LOGIN_PROV_KEY_B158, p); } catch (e) {}
             }
             getValidConsentsForUserB173(user.uid);
+            startActivityNotifListenerV113(user.uid);
             prewarmLocationIfGrantedB173();
             setTimeout(refreshLawyerAuthCache, 250);
             setTimeout(checkAndPromptHomeDongB173, 650);
           } else {
+            stopActivityNotifListenerV113();
             checkedUidB173 = '';
             shownUidB173 = '';
             setTimeout(() => renderRecentLoginBadgeB158(), 150);

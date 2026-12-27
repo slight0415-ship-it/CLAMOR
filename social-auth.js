@@ -1,5 +1,5 @@
 /* ==========================================================================
-   53데시벨 (53dB) v1.0.0 소셜 로그인(카카오·네이버) 연동 모듈
+   53데시벨 (53dB) v1.1.3 소셜 로그인(카카오·네이버) + 이메일 인증 연동 모듈
    - Cloudflare Workers 중계 서버(decibel-auth) + Firebase Custom Token 인증
    - 기존 index.html 본문을 건드리지 않고 </body> 직전 1줄 연결로 동작
    ========================================================================== */
@@ -7,7 +7,7 @@
   'use strict';
 
   const SOCIAL_CONFIG = {
-    VERSION: 'v1.0.0',
+    VERSION: 'v1.1.3',
     WORKER_URL: 'https://decibel-auth.53decibel-official.workers.dev',
     REDIRECT_URI: 'https://slight0415-ship-it.github.io/CLAMOR/',
     KAKAO_REST_API_KEY: 'd96f62f502c3ee1ab40567b45a99e338',
@@ -292,6 +292,46 @@
       }
     }
   }
+
+
+  /* [v1.1.3] 무료 이메일 6자리 본인인증 Worker 연동 (카카오·네이버·구글 전 회원 공통) */
+  window.DB53_WORKER_URL = SOCIAL_CONFIG.WORKER_URL;
+
+  window.sendEmailOtpV113 = async function (email, uid) {
+    const res = await fetch(SOCIAL_CONFIG.WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'send_email_otp',
+        email: String(email || '').trim(),
+        uid: String(uid || '').trim()
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || '인증번호 메일 발송에 실패했습니다.');
+    }
+    return data;
+  };
+
+  window.verifyEmailOtpV113 = async function (email, uid, code, otpToken) {
+    const res = await fetch(SOCIAL_CONFIG.WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'verify_email_otp',
+        email: String(email || '').trim(),
+        uid: String(uid || '').trim(),
+        code: String(code || '').trim(),
+        otpToken: String(otpToken || '').trim()
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok || !data.verified) {
+      throw new Error(data.error || '인증번호가 일치하지 않습니다.');
+    }
+    return data;
+  };
 
   function init() {
     injectSocialStyles();
