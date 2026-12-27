@@ -719,9 +719,9 @@
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    function fmtDate(ts) {
+function fmtDate(ts) {
       if (!ts) return '-';
-      const d = new Date(Number(ts));
+      const d = (typeof ts === 'string' && isNaN(Number(ts))) ? new Date(ts) : new Date(Number(ts));
       if (isNaN(d.getTime())) return '-';
       const p = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
