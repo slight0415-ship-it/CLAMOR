@@ -6503,15 +6503,14 @@ document.getElementById('btn-submit-post').onclick = async () => {
         try {
           localStorage.setItem('53db_home_dong_' + state.user.uid, JSON.stringify({ dong, lat, lng }));
         } catch (e) {}
-        if (fbDb) {
-          fbDb.collection('users').doc(state.user.uid).set({
-            email: state.user.email || '',
-            homeDong: dong,
-            lat: Number(lat),
-            lng: Number(lng),
-            updatedAt: Date.now()
-          }, { merge: true }).catch(() => {});
-        }
+assignDongResidentSeq(
+          state.user.uid,
+          state.user.email || '',
+          '',
+          '',
+          dong,
+          { lat: Number(lat), lng: Number(lng) }
+        );
         if (state.map && typeof kakao !== 'undefined') {
           state.map.setCenter(new kakao.maps.LatLng(lat, lng));
           state.map.setLevel(3);
