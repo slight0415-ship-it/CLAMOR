@@ -3956,52 +3956,173 @@ user: { loggedIn: false, isMaster: false, nickname: '게스트', homeDong: '' },
       return orCnt + cmts.length + repCnt;
     }
 
-async function ensureUserResidentSeq(fbUser) {
-      if (!fbUser || !fbUser.uid) return 1;
-      if (isQaAdminAccount(fbUser.uid, fbUser.email)) return 0;
-      const localKey = '53db_res_seq_' + fbUser.uid;
+function buildDongCounterKey(sido, sigungu, dong) {
+      const clean = (s) => String(s || '').trim().replace(/[/.#$\[\]\s]+/g, '');
+      const d = clean(dong);
+      if (!d || ['내동네', '현위치', '미설정', '우리동네'].includes(d)) return '';
+      const rawSido = clean(sido);
+      const sidoRules = [
+        [/^서울/, '서울'], [/^부산/, '부산'], [/^대구/, '대구'], [/^인천/, '인천'],
+        [/^광주/, '광주'], [/^대전/, '대전'], [/^울산/, '울산'], [/^세종/, '세종'],
+        [/^경기/, '경기'], [/^강원/, '강원'],
+        [/^(충청북도|충북)/, '충북'], [/^(충청남도|충남)/, '충남'],
+        [/^(전북|전라북도)/, '전북'], [/^(전라남도|전남)/, '전남'],
+        [/^(경상북도|경북)/, '경북'], [/^(경상남도|경남)/, '경남'],
+        [/^제주/, '제주']
+      ];
+      let s1 = '';
+      for (let i = 0; i < sidoRules.length; i++) {
+        if (sidoRules[i][0].test(rawSido)) { s1 = sidoRules[i][1]; break; }
+      }
+      if (!s1) s1 = rawSido.replace(/(특별자치시|특별자치도|광역시|특별시|도)$/, '');
+      const s2 = clean(sigungu);
+      return [s1, s2, d].filter(Boolean).join('_');
+    }
+    window.buildDongCounterKey = buildDongCounterKey;
+
+    function resolveRegionMetaForDongKey(sido, sigungu, dong, lat, lng) {
+      return new Promise((resolve) => {
+        const cleanDong = String(dong || '').trim();
+        if (sido && sigungu) {
+          resolve({ sido, sigungu, dong: cleanDong });
+          return;
+        }
+        if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services || !kakao.maps.services.Geocoder) {
+          resolve({ sido: sido || '', sigungu: sigungu || '', dong: cleanDong });
+          return;
+        }
+        const gc = new kakao.maps.services.Geocoder();
+        if (lat && lng) {
+          gc.coord2RegionCode(Number(lng), Number(lat), (res, st) => {
+            if (st === kakao.maps.services.Status.OK && Array.isArray(res) && res.length) {
+              const h = res.find(r => r.region_type === 'H') || res[0];
+              resolve({
+                sido: sido || h.region_1depth_name || '',
+                sigungu: sigungu || h.region_2depth_name || '',
+                dong: cleanDong || h.region_3depth_name || ''
+              });
+            } else {
+              resolve({ sido: sido || '', sigungu: sigungu || '', dong: cleanDong });
+            }
+          });
+        } else if (cleanDong) {
+          gc.addressSearch(cleanDong, (res, st) => {
+            if (st === kakao.maps.services.Status.OK && Array.isArray(res) && res.length) {
+              const addr = res[0].address || {};
+              resolve({
+                sido: sido || addr.region_1depth_name || '',
+                sigungu: sigungu || addr.region_2depth_name || '',
+                dong: cleanDong
+              });
+            } else {
+              resolve({ sido: sido || '', sigungu: sigungu || '', dong: cleanDong });
+            }
+          });
+        } else {
+          resolve({ sido: sido || '', sigungu: sigungu || '', dong: cleanDong });
+        }
+      });
+    }
+
+    async function assignDongResidentSeq(uid, email, sido, sigungu, dong, extra) {
+      const rawDong = String(dong || '').trim();
+      if (!uid || !rawDong || ['내 동네', '현위치', '미설정', '우리동네'].includes(rawDong)) return 0;
+      if (isQaAdminAccount(uid, email)) return 0;
+
+      const resolved = await resolveRegionMetaForDongKey(
+        sido, sigungu, rawDong,
+        extra && extra.lat, extra && extra.lng
+      );
+      const finalSido = resolved.sido || '';
+      const finalSigungu = resolved.sigungu || '';
+      const cleanDong = resolved.dong || rawDong;
+      const dongKey = buildDongCounterKey(finalSido, finalSigungu, cleanDong);
+      if (!dongKey) return 0;
+      const localKey = '53db_res_seq_' + uid;
 
       if (fbDb) {
         try {
-          const userRef = fbDb.collection('users').doc(fbUser.uid);
-          const userDoc = await userRef.get();
-          if (userDoc.exists && userDoc.data() && Number(userDoc.data().residentSeq) > 0) {
-            const seq = Number(userDoc.data().residentSeq);
-            state.user.residentSeq = seq;
-            try { localStorage.setItem(localKey, String(seq)); } catch (e) {}
-            return seq;
-          }
-          const counterRef = fbDb.collection('meta').doc('counters');
+          const userRef = fbDb.collection('users').doc(uid);
+          const counterRef = fbDb.collection('dong_counters').doc(dongKey);
           const assigned = await fbDb.runTransaction(async (tx) => {
+            const uDoc = await tx.get(userRef);
             const cDoc = await tx.get(counterRef);
-            const nextSeq = (cDoc.exists && Number(cDoc.data().nextResidentSeq) > 0) ? Number(cDoc.data().nextResidentSeq) : 1;
-            tx.set(counterRef, { nextResidentSeq: nextSeq + 1, updatedAt: Date.now() }, { merge: true });
-            tx.set(userRef, { residentSeq: nextSeq, email: fbUser.email || '', updatedAt: Date.now() }, { merge: true });
-            return nextSeq;
+            const uData = (uDoc.exists && uDoc.data()) ? uDoc.data() : {};
+            const seqMap = (uData.dongSeqMap && typeof uData.dongSeqMap === 'object') ? { ...uData.dongSeqMap } : {};
+            let seq = Number(seqMap[dongKey]) || 0;
+            if (!seq && uData.residentDongKey === dongKey && Number(uData.residentSeq) > 0) {
+              seq = Number(uData.residentSeq);
+            }
+            if (!seq) {
+              seq = (cDoc.exists && Number(cDoc.data().nextSeq) > 0) ? Number(cDoc.data().nextSeq) : 1;
+              if (cDoc.exists) {
+                tx.update(counterRef, { nextSeq: seq + 1, updatedAt: Date.now() });
+              } else {
+                tx.set(counterRef, { nextSeq: 2, dong: cleanDong, updatedAt: Date.now() });
+              }
+            }
+            seqMap[dongKey] = seq;
+            const userPayload = Object.assign({
+              email: email || uData.email || '',
+              homeDong: cleanDong,
+              dong: cleanDong,
+              adminDong: cleanDong,
+              sido: finalSido || uData.sido || '',
+              sigungu: finalSigungu || uData.sigungu || '',
+              homeDongConfirmed: true,
+              residentSeq: seq,
+              residentDongKey: dongKey,
+              dongSeqMap: seqMap,
+              updatedAt: Date.now()
+            }, extra || {});
+            tx.set(userRef, userPayload, { merge: true });
+            return seq;
           });
-          state.user.residentSeq = assigned;
+          if (state.user && state.user.uid === uid) {
+            state.user.residentSeq = assigned;
+            state.user.residentDongKey = dongKey;
+            state.user.homeDong = cleanDong;
+            if (finalSido) state.user.sido = finalSido;
+            if (finalSigungu) state.user.sigungu = finalSigungu;
+          }
           try { localStorage.setItem(localKey, String(assigned)); } catch (e) {}
           return assigned;
         } catch (e) {
-          console.warn('residentSeq transaction fallback:', e);
+          console.warn('assignDongResidentSeq fallback:', e);
         }
       }
+      const fallback = (state.user && Number(state.user.residentSeq)) || 1;
+      if (state.user && state.user.uid === uid) state.user.residentSeq = fallback;
+      return fallback;
+    }
+    window.assignDongResidentSeq = assignDongResidentSeq;
 
-      try {
-        const cached = parseInt(localStorage.getItem(localKey) || '0', 10);
-        if (cached > 0) {
-          state.user.residentSeq = cached;
-          return cached;
+    async function ensureUserResidentSeq(fbUser) {
+      if (!fbUser || !fbUser.uid) return 0;
+      if (isQaAdminAccount(fbUser.uid, fbUser.email)) return 0;
+      const localKey = '53db_res_seq_' + fbUser.uid;
+      if (fbDb) {
+        try {
+          const userDoc = await fbDb.collection('users').doc(fbUser.uid).get();
+          if (userDoc.exists && userDoc.data()) {
+            const d = userDoc.data();
+            const validDong = d.homeDong && !['내 동네', '현위치', '미설정', '우리동네'].includes(String(d.homeDong).trim());
+            if (validDong && Number(d.residentSeq) > 0) {
+              const seq = Number(d.residentSeq);
+              state.user.residentSeq = seq;
+              state.user.homeDong = d.homeDong;
+              state.user.residentDongKey = d.residentDongKey || '';
+              state.user.sido = d.sido || '';
+              state.user.sigungu = d.sigungu || '';
+              try { localStorage.setItem(localKey, String(seq)); } catch (e) {}
+              return seq;
+            }
+          }
+        } catch (e) {
+          console.warn('ensureUserResidentSeq read warn:', e);
         }
-      } catch (e) {}
-
-      const fallbackSeq = Math.max(1, parseInt(localStorage.getItem('53db_local_res_seq') || '1', 10));
-      try {
-        localStorage.setItem('53db_local_res_seq', String(fallbackSeq + 1));
-        localStorage.setItem(localKey, String(fallbackSeq));
-      } catch (e) {}
-      state.user.residentSeq = fallbackSeq;
-      return fallbackSeq;
+      }
+      return 0;
     }
 
     function nextVirtualNick(dong) {
