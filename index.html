@@ -5424,8 +5424,9 @@ function renderCommunityFeed() {
       const geocoder = new kakao.maps.services.Geocoder();
       geocoder.coord2RegionCode(lng, lat, (res, st) => {
         if (mySeq !== geocodeReqSeq) return;
-        if (st === kakao.maps.services.Status.OK && res.length) {
+if (st === kakao.maps.services.Status.OK && res.length) {
           const h = res.find(r => r.region_type === 'H') || res[0];
+          state.draftLoc.sido = h.region_1depth_name || '';
           state.draftLoc.sigungu = h.region_2depth_name || '';
           state.draftLoc.adminDong = h.region_3depth_name || '내 동네';
         }
