@@ -12,8 +12,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-<title>53데시벨 (v1.1.3)</title>
-<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.3" as="script">
+<title>53데시벨 (v1.1.4)</title>
+<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.4" as="script">
 <link rel="preload" href="./icon-192.png?v=1.1.0" as="image" fetchpriority="high">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -623,10 +623,11 @@
 
     .sms-box { background: #F8FAFC; border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.5; white-space: pre-line; }
     .app-toast {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: calc(100% - 48px); max-width: 320px; background: rgba(15, 23, 42, 0.92); color: #FFF;
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: calc(100% - 48px); max-width: 340px; background: rgba(15, 23, 42, 0.94); color: #FFF;
       font-size: 14.5px; font-weight: 700; line-height: 1.45; padding: 14px 16px; border-radius: 14px;
-      text-align: center; z-index: 300; pointer-events: none;
+      text-align: center; z-index: 100050; pointer-events: none;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.32);
     }
 
     /* ==========================================================================
@@ -2385,7 +2386,7 @@
     }
     #splash-v115-root .sp15-btn-next:active { transform: scale(0.985); }
 
-    /* [v1.1.3] 실제 행정동 표기(같은 동네 블루 강조 · 동네 미설정 · 전국 함께합니다 배너) */
+    /* [v1.1.4] 실제 행정동 표기(같은 동네 블루 강조 · 동네 미설정 · 전국 함께합니다 배너) */
     .author-local-dong { color: #1D4ED8 !important; font-weight: 800 !important; }
     .author-unset { color: #94A3B8 !important; font-weight: 600 !important; }
     .v2-support-strip {
@@ -2402,6 +2403,95 @@
     }
     .v2-opp-ai-box strong { color: #FDE68A; font-weight: 800; }
     .v2-opp-ai-box.rebutted strong { color: #86EFAC; }
+
+    /* [v1.1.4] 지도 겹침 핀 다단 라벨 · 누적 일지 배지 · 작성자 자율 합치기 배너 · 중복 유도 모달 */
+    .nm-stack-labels {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      margin-bottom: 3px; pointer-events: auto;
+    }
+    .nm-stack-item {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid #CBD5E1;
+      font-weight: 800; line-height: 1.25; white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+      cursor: pointer; user-select: none;
+      transition: transform 0.1s ease;
+    }
+    .nm-stack-item:active { transform: scale(0.96); }
+    .nm-stack-item.st-red { color: #E11D48; border-color: #FDA4AF; }
+    .nm-stack-item.st-black { color: #1E293B; border-color: #94A3B8; }
+    .nm-stack-item.st-green { color: #16A34A; border-color: #86EFAC; }
+    .nm-stack-item.selected {
+      color: #FFFFFF !important; border-color: transparent !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+    }
+    .nm-stack-item.selected.st-red { background: #E11D48; }
+    .nm-stack-item.selected.st-black { background: #0F172A; }
+    .nm-stack-item.selected.st-green { background: #16A34A; }
+    .nm-stack-more {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 1px 7px; border-radius: 999px;
+      background: #1E3A8A; color: #FFFFFF;
+      font-size: 10px; font-weight: 800; line-height: 1.35;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.28); cursor: pointer;
+    }
+    .v114-log-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 999px;
+      background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
+      font-size: 11px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+    }
+    .v114-log-pill.today {
+      background: #FEF2F2; color: #DC2626; border-color: #FECACA;
+    }
+    .v114-followup-tag {
+      display: inline-flex; align-items: center;
+      padding: 1px 6px; border-radius: 999px; margin-right: 4px;
+      background: #DBEAFE; color: #1E40AF;
+      font-size: 10.5px; font-weight: 800; vertical-align: middle;
+    }
+    .v114-merge-banner {
+      margin: 10px 14px 2px; padding: 12px 13px; border-radius: 14px;
+      background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%);
+      border: 1.5px solid #93C5FD;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+    }
+    .v114-merge-banner-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    }
+    .v114-merge-banner-ttl {
+      font-size: 13px; font-weight: 800; color: #1E3A8A; line-height: 1.4;
+    }
+    .v114-merge-banner-sub {
+      font-size: 12px; font-weight: 500; color: #475569; line-height: 1.45; margin-top: 2px;
+    }
+    .v114-merge-banner-acts {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .v114-merge-btn {
+      flex: 1; height: 36px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: #FFFFFF; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .v114-merge-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .v114-merge-dismiss {
+      height: 36px; padding: 0 11px; border: 1px solid #CBD5E1; border-radius: 10px;
+      background: #FFFFFF; color: #64748B; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .v114-sheet-overlay {
+      position: fixed; inset: 0; z-index: 99980;
+      background: rgba(15, 23, 42, 0.56);
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 12px; box-sizing: border-box;
+    }
+    .v114-sheet-card {
+      width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto;
+      background: #FFFFFF; border-radius: 20px; padding: 20px 18px 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.26); box-sizing: border-box;
+    }
   </style>
 </head>
 <body>
@@ -2410,7 +2500,7 @@
     <section class="screen" id="screen-splash">
       <div id="splash-v115-root" data-sp15-ssr="1">
         <div class="sp15-topbar">
-          <span class="sp15-ver">v1.1.3</span>
+          <span class="sp15-ver">v1.1.4</span>
           <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>
         </div>
         <div class="sp15-header">
@@ -2455,7 +2545,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.3</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.4</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -2545,7 +2635,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v1.1.3</span>
+              <span class="ver-mini-tag">v1.1.4</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -2655,6 +2745,9 @@
             <div class="v2-gauge-fill" id="v2-gauge-fill" style="width:0%;"></div>
           </div>
         </div>
+
+        <!-- [v1.1.4] 작성자 전용 중복 제보 자율 합치기 안내 배너 -->
+        <div id="v2-author-merge-slot" hidden></div>
 
         <!-- 3) 최초 소음제보 카드 -->
         <div class="v2-origin-card" id="v2-origin-card"></div>
@@ -2981,7 +3074,7 @@
               <span style="color:#E2E8F0;">|</span>
               <button type="button" class="mp-link-btn danger" id="btn-acc-delete">회원 탈퇴</button>
             </div>
-            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.3</span>
+            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.4</span>
           </div>
         </div>
 
@@ -3224,7 +3317,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.1.3';
+    const APP_VERSION = 'v1.1.4';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -3291,6 +3384,12 @@ QA_ADMIN_EMAILS: ['53decibel.official@gmail.com'] // 공식 마스터 관리자 
         console.warn('fbSavePost err:', err);
         if (err && err.code === 'permission-denied') showToast('Firestore 쓰기 권한이 필요합니다. (규칙 확인)');
       });
+    }
+    /* [v1.1.4] 변경된 허용 필드만 정확히 전송하는 안전 업데이트 (Firestore 규칙 호환 100% 보장) */
+    function fbUpdatePostFieldsV114(postId, fields) {
+      if (!fbDb || !postId || !fields) return Promise.resolve();
+      const clean = cleanForFirestore(fields);
+      return fbDb.collection('posts').doc(postId).update(clean);
     }
     function fbSaveLawyer(law) {
       if (!fbDb || !law || !law.id) return Promise.resolve();
@@ -4156,7 +4255,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
 
     /* ========================================================================
-       [v1.1.3] 실제 행정동 표기 · 동네 미설정 · 타지역 0점 판별 · 반대의견 AI 분석
+       [v1.1.4] 실제 행정동 표기 · 동네 미설정 · 타지역 0점 판별 · 반대의견 AI 분석
        ======================================================================== */
     function isValidDongNameV113(d) {
       const s = String(d || '').trim();
@@ -4657,6 +4756,663 @@ function buildDongCounterKey(sido, sigungu, dong) {
         });
     }
 
+    /* ==========================================================================
+       [v1.1.4] 반복 기록 누적 엔진 · 중복 제보 AI 분석·유도 · 작성자 자율 안전 병합
+       ========================================================================== */
+    function calcDistMetersV114(lat1, lng1, lat2, lng2) {
+      const a1 = Number(lat1), o1 = Number(lng1), a2 = Number(lat2), o2 = Number(lng2);
+      if (!Number.isFinite(a1) || !Number.isFinite(o1) || !Number.isFinite(a2) || !Number.isFinite(o2)) return Infinity;
+      const dLat = (a2 - a1) * 111320;
+      const avgLat = ((a1 + a2) / 2) * Math.PI / 180;
+      const dLng = (o2 - o1) * 111320 * Math.cos(avgLat);
+      return Math.sqrt(dLat * dLat + dLng * dLng);
+    }
+
+    function getKstDateKeyV114(ts) {
+      const n = Number(ts) || 0;
+      if (!n) return '';
+      const d = new Date(n + 9 * 3600 * 1000);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getAuthorFollowupStatsV114(post) {
+      if (!post) return { totalRecords: 1, followupCount: 0, distinctDays: 1, latestActivityAt: 0, latestAuthorLogAt: 0, isAddedToday: false };
+      const originActor = String(post.authorAccountId || '');
+      const baseTs = Number(post.timestamp || post.createdAt || 0);
+      const daySet = new Set();
+      if (baseTs > 0) daySet.add(getKstDateKeyV114(baseTs));
+      let followupCount = 0;
+      let latestAuthorLogAt = baseTs;
+      let latestActivityAt = Math.max(baseTs, Number(post.lastActivityAt || 0));
+
+      (post.originReplies || []).forEach((r) => {
+        if (!r) return;
+        const rTs = Number(r.timestamp || 0);
+        if (rTs > latestActivityAt) latestActivityAt = rTs;
+        if (r.isOpposite || r.isOppose) return;
+        const rDepth = Math.max(1, Number(r.depth) || 1);
+        const isAuthorSelf = Boolean(r.isAuthorFollowup) || Boolean(rDepth === 1 && originActor && r.actorId && String(r.actorId) === originActor);
+        if (isAuthorSelf) {
+          followupCount++;
+          if (rTs > 0) {
+            daySet.add(getKstDateKeyV114(rTs));
+            if (rTs > latestAuthorLogAt) latestAuthorLogAt = rTs;
+          }
+        }
+      });
+
+      const totalRecords = 1 + followupCount;
+      const distinctDays = Math.max(1, daySet.size);
+      const todayKey = getKstDateKeyV114(Date.now());
+      const isAddedToday = followupCount > 0 && latestAuthorLogAt > 0 && getKstDateKeyV114(latestAuthorLogAt) === todayKey;
+      return { totalRecords, followupCount, distinctDays, latestActivityAt, latestAuthorLogAt, isAddedToday };
+    }
+    window.getAuthorFollowupStatsV114 = getAuthorFollowupStatsV114;
+
+    function getCategoryClusterV114(cat, space) {
+      const c = String(cat || '').trim();
+      if (/고성|욕설|싸움|노래|음악/.test(c)) return 'shout';
+      if (/발망치|뛰는|물건충격|가구/.test(c)) return 'impact';
+      if (/반려동물|짖/.test(c)) return 'pet';
+      if (/화장실|배관|가전/.test(c)) return 'pipe';
+      if (/바이크|차량/.test(c)) return 'vehicle';
+      if (/공사|기계/.test(c)) return 'const';
+      return `${space || ''}_${c}`;
+    }
+
+    function normalizeBldgKeyV114(name) {
+      return String(name || '').toLowerCase().replace(/\s+/g, '').replace(/(지하층|지하|층)$/g, (m) => (m === '지하층' ? '지하' : m)).trim();
+    }
+
+    function isDuplicatePairV114(a, b, opts) {
+      if (!a || !b) return false;
+      const allowResolved = Boolean(opts && opts.allowResolved);
+      if (!allowResolved && (a.status === 'resolved' || b.status === 'resolved')) return false;
+      if (opts && opts.excludeRetained && (a.retainedBy || b.retainedBy)) return false;
+
+      const distM = calcDistMetersV114(a.lat, a.lng, b.lat, b.lng);
+      const sameDong = Boolean(a.adminDong && b.adminDong && String(a.adminDong).trim() === String(b.adminDong).trim());
+      const bA = normalizeBldgKeyV114(a.bldgName || a.roadAddr);
+      const bB = normalizeBldgKeyV114(b.bldgName || b.roadAddr);
+      const sameBldg = Boolean(bA && bB && (bA === bB || (bA.length >= 2 && bB.length >= 2 && (bA.includes(bB) || bB.includes(bA)))));
+      const closeEnough = (distM <= 35) || (sameDong && sameBldg && distM <= 85);
+      if (!closeEnough) return false;
+
+      const exactCat = String(a.category || '').trim() === String(b.category || '').trim();
+      const sameCluster = (a.space === b.space) && (getCategoryClusterV114(a.category, a.space) === getCategoryClusterV114(b.category, b.space));
+      if (!exactCat && !sameCluster) return false;
+
+      if (a.space === 'indoor' && b.space === 'indoor') {
+        const fA = Number(a.floor) || 0;
+        const fB = Number(b.floor) || 0;
+        if (fA > 0 && fB > 0 && !a.floorUnknown && !b.floorUnknown) {
+          if (Math.abs(fA - fB) > 1) return false;
+        }
+      }
+      return true;
+    }
+    window.isDuplicatePairV114 = isDuplicatePairV114;
+
+    function findSimilarActivePostsV114(draft) {
+      if (!draft || !Array.isArray(state.posts)) return null;
+      const myUid = (!isMasterVirtualMode() && state.user && (state.user.uid || state.user.accountId)) || '';
+      const myMatches = [];
+      const neighborMatches = [];
+
+      state.posts.forEach((p) => {
+        if (!p || !p.id || p.status === 'resolved') return;
+        if (!isDuplicatePairV114(draft, p, { allowResolved: false, excludeRetained: false })) return;
+        const distM = Math.round(calcDistMetersV114(draft.lat, draft.lng, p.lat, p.lng));
+        const isMine = Boolean(myUid && p.authorAccountId && String(p.authorAccountId) === String(myUid));
+        if (isMine) myMatches.push({ post: p, distM });
+        else neighborMatches.push({ post: p, distM });
+      });
+
+      if (myMatches.length > 0) {
+        myMatches.sort((a, b) => (Number(a.post.timestamp) || 0) - (Number(b.post.timestamp) || 0));
+        return { kind: 'mine', post: myMatches[0].post, distM: myMatches[0].distM, totalMyCount: myMatches.length };
+      }
+      if (neighborMatches.length > 0) {
+        neighborMatches.sort((a, b) => {
+          const ma = computePostMetrics(a.post).participatingHouseholds;
+          const mb = computePostMetrics(b.post).participatingHouseholds;
+          if (mb !== ma) return mb - ma;
+          return (Number(a.post.timestamp) || 0) - (Number(b.post.timestamp) || 0);
+        });
+        return { kind: 'neighbor', post: neighborMatches[0].post, distM: neighborMatches[0].distM };
+      }
+      return null;
+    }
+
+    function findMyMergeableGroupsV114(uid) {
+      if (!uid || !Array.isArray(state.posts)) return [];
+      const mine = state.posts.filter((p) =>
+        p && p.id && !p.retainedBy && p.status !== 'resolved' &&
+        p.authorAccountId && String(p.authorAccountId) === String(uid)
+      );
+      if (mine.length < 2) return [];
+      const visited = new Set();
+      const groups = [];
+      for (let i = 0; i < mine.length; i++) {
+        if (visited.has(mine[i].id)) continue;
+        const queue = [mine[i]];
+        const comp = [];
+        visited.add(mine[i].id);
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          comp.push(cur);
+          for (let j = 0; j < mine.length; j++) {
+            const cand = mine[j];
+            if (visited.has(cand.id)) continue;
+            if (isDuplicatePairV114(cur, cand, { allowResolved: false, excludeRetained: true })) {
+              visited.add(cand.id);
+              queue.push(cand);
+            }
+          }
+        }
+        if (comp.length >= 2) {
+          comp.sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+          groups.push(comp);
+        }
+      }
+      return groups;
+    }
+    window.findMyMergeableGroupsV114 = findMyMergeableGroupsV114;
+
+    function buildMergedPostPayloadV114(postsGroup) {
+      const sorted = [...postsGroup].sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+      const basePost = cleanForFirestore(sorted[0]);
+      const dupPosts = sorted.slice(1);
+
+      if (!Array.isArray(basePost.originReplies)) basePost.originReplies = [];
+      if (!Array.isArray(basePost.comments)) basePost.comments = [];
+      if (!Array.isArray(basePost.empathyRecords)) basePost.empathyRecords = [];
+      if (!Array.isArray(basePost.empathyHours)) basePost.empathyHours = [];
+      if (!Array.isArray(basePost.lawyerVoteUids)) basePost.lawyerVoteUids = [];
+
+      const existingReplyIds = new Set(basePost.originReplies.map((r) => r && r.id).filter(Boolean));
+      const existingMergedFrom = new Set(basePost.originReplies.map((r) => r && r.mergedFromPostId).filter(Boolean));
+      const existingCmtIds = new Set(basePost.comments.map((c) => c && c.id).filter(Boolean));
+      const empByActor = new Map();
+      basePost.empathyRecords.forEach((rec, idx) => {
+        if (!rec) return;
+        const k = rec.actorId || rec.uid || `base-emp-${idx}`;
+        if (!empByActor.has(k)) empByActor.set(k, rec);
+      });
+      const lawUidSet = new Set(basePost.lawyerVoteUids.filter(Boolean));
+
+      let maxWho = Number(basePost.whoLevel) || 2;
+      let maxActAt = Math.max(Number(basePost.timestamp || 0), Number(basePost.lastActivityAt || 0));
+
+      dupPosts.forEach((dp) => {
+        if (!dp || !dp.id) return;
+        if (Number(dp.whoLevel) > maxWho) maxWho = Number(dp.whoLevel);
+        const dpTs = Number(dp.timestamp || Date.now());
+        if (dpTs > maxActAt) maxActAt = dpTs;
+        if (Number(dp.lastActivityAt || 0) > maxActAt) maxActAt = Number(dp.lastActivityAt);
+
+        if (!existingMergedFrom.has(dp.id)) {
+          const mgId = 'mg-' + dp.id;
+          if (!existingReplyIds.has(mgId)) {
+            existingReplyIds.add(mgId);
+            existingMergedFrom.add(dp.id);
+            basePost.originReplies.push({
+              id: mgId,
+              mergedFromPostId: dp.id,
+              isAuthorFollowup: true,
+              author: dp.author || basePost.author || '제보자',
+              authorSido: shortenSidoV113(dp.sido || basePost.sido || ''),
+              authorSigungu: dp.sigungu || basePost.sigungu || '',
+              authorDong: dp.adminDong || basePost.adminDong || '',
+              isUnsetDong: false,
+              isLocal: true,
+              actorId: dp.authorAccountId || basePost.authorAccountId || '',
+              text: dp.content || `${dp.category || '소음'} 추가 피해 기록`,
+              followupDay: dp.day || '',
+              followupHour: dp.hour,
+              followupWhoLevel: dp.whoLevel || 2,
+              depth: 1,
+              replyToAuthor: '',
+              replyToActorId: basePost.authorAccountId || '',
+              isOpposite: false,
+              likes: 0,
+              likedBy: [],
+              timestamp: dpTs
+            });
+          }
+        }
+
+        (dp.originReplies || []).forEach((r) => {
+          if (!r || !r.id || existingReplyIds.has(r.id)) return;
+          existingReplyIds.add(r.id);
+          basePost.originReplies.push(cleanForFirestore(r));
+          if (Number(r.timestamp || 0) > maxActAt) maxActAt = Number(r.timestamp);
+        });
+
+        (dp.comments || []).forEach((c) => {
+          if (!c || !c.id || existingCmtIds.has(c.id)) return;
+          existingCmtIds.add(c.id);
+          basePost.comments.push(cleanForFirestore(c));
+          if (Number(c.timestamp || 0) > maxActAt) maxActAt = Number(c.timestamp);
+        });
+
+        (dp.empathyRecords || []).forEach((rec, idx) => {
+          if (!rec) return;
+          const k = rec.actorId || rec.uid || `dup-${dp.id}-${idx}`;
+          if (!empByActor.has(k)) empByActor.set(k, cleanForFirestore(rec));
+        });
+
+        (dp.lawyerVoteUids || []).forEach((u) => {
+          if (u) lawUidSet.add(u);
+        });
+      });
+
+      basePost.originReplies.sort((a, b) => (Number(a && a.timestamp) || 0) - (Number(b && b.timestamp) || 0));
+      basePost.comments.sort((a, b) => (Number(a && a.timestamp) || 0) - (Number(b && b.timestamp) || 0));
+      basePost.empathyRecords = Array.from(empByActor.values());
+      basePost.empathyCount = basePost.empathyRecords.length;
+      basePost.empathyHours = basePost.empathyRecords
+        .filter((r) => r && isRecordLocalV113(r, basePost))
+        .map((r) => Number(r.hour ?? basePost.hour));
+      basePost.lawyerVoteUids = Array.from(lawUidSet);
+      basePost.lawyerVotes = basePost.lawyerVoteUids.length;
+      basePost.whoLevel = maxWho;
+      basePost.lastActivityAt = maxActAt;
+      basePost.mergedCount = (Number(basePost.mergedCount) || 0) + dupPosts.length;
+      const statsAfter = getAuthorFollowupStatsV114(basePost);
+      basePost.authorLogCount = statsAfter.totalRecords;
+
+      return { basePost, dupIds: dupPosts.map((d) => d.id) };
+    }
+
+    async function executeSafeMergePostsV114(groupIds) {
+      if (!Array.isArray(groupIds) || groupIds.length < 2) return false;
+      const myUid = (state.user && (state.user.uid || state.user.accountId)) || '';
+      if (!myUid) {
+        showToast('로그인 후 이용할 수 있습니다.');
+        return false;
+      }
+
+      const targetPosts = groupIds
+        .map((id) => state.posts.find((p) => p && p.id === id))
+        .filter(Boolean);
+
+      if (targetPosts.length < 2) {
+        showToast('이미 합쳐졌거나 통합할 중복 기록이 없습니다.');
+        return false;
+      }
+      if (targetPosts.some((p) => p.retainedBy)) {
+        showToast('이미 변호사가 수임한 사건은 합칠 수 없습니다.');
+        return false;
+      }
+      if (!state.user.isMaster && targetPosts.some((p) => String(p.authorAccountId || '') !== String(myUid))) {
+        showToast('본인이 작성한 기록만 하나로 합칠 수 있습니다.');
+        return false;
+      }
+
+      const sortedPreview = [...targetPosts].sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+      const basePreview = sortedPreview[0];
+      const dupPreview = sortedPreview.slice(1);
+      const previewList = dupPreview.map((d, i) => `  ${i + 1}. ${getKstDateKeyV114(d.timestamp)} · "${String(d.content || '').slice(0, 26)}..."`).join('\n');
+      const ok = confirm(
+        `같은 위치의 내 기록 ${sortedPreview.length}건을 최초 제보 1건으로 합치시겠습니까?\n\n` +
+        `[기준 최초 제보] ${getKstDateKeyV114(basePreview.timestamp)} · ${basePreview.category}\n` +
+        `[추가 기록으로 통합될 글 ${dupPreview.length}건]\n${previewList}\n\n` +
+        `※ 기존 글의 내용·날짜·공감·댓글·법적 대응 찬성이 모두 최초 글 아래 시간순으로 100% 보존되며, 중복 카드만 정리됩니다.`
+      );
+      if (!ok) return false;
+
+      const { basePost, dupIds } = buildMergedPostPayloadV114(targetPosts);
+
+      // [2단계 안전 커밋] 1단계: 허용된 변경 필드만 .update()로 안전 저장 완료 후 2단계 중복 카드 삭제
+      if (fbDb) {
+        try {
+          await fbUpdatePostFieldsV114(basePost.id, {
+            originReplies: basePost.originReplies,
+            comments: basePost.comments,
+            empathyRecords: basePost.empathyRecords,
+            empathyCount: basePost.empathyCount,
+            empathyHours: basePost.empathyHours,
+            lawyerVoteUids: basePost.lawyerVoteUids,
+            lawyerVotes: basePost.lawyerVotes,
+            whoLevel: basePost.whoLevel,
+            lastActivityAt: basePost.lastActivityAt,
+            authorLogCount: basePost.authorLogCount,
+            mergedCount: basePost.mergedCount
+          });
+        } catch (err) {
+          console.error('[v1.1.4] merge phase1 failed:', err);
+          showToast('서버 저장 중 오류가 발생해 합치기를 중단했습니다. 기존 기록은 그대로 안전하게 보관됩니다.');
+          return false;
+        }
+
+        for (let i = 0; i < dupIds.length; i++) {
+          try {
+            await fbDb.collection('posts').doc(dupIds[i]).delete();
+          } catch (delErr) {
+            console.warn('[v1.1.4] merge phase2 delete warn:', dupIds[i], delErr);
+          }
+        }
+      }
+
+      const dupIdSet = new Set(dupIds);
+      state.posts = state.posts.filter((p) => p && !dupIdSet.has(p.id));
+      const bIdx = state.posts.findIndex((p) => p && p.id === basePost.id);
+      if (bIdx !== -1) state.posts[bIdx] = Object.assign(state.posts[bIdx], basePost);
+      else state.posts.unshift(basePost);
+
+      state.selectedPostId = basePost.id;
+      saveData();
+      renderHome();
+      renderCommunityFeed();
+      if (currentScreenId === 'screen-detail') {
+        openDetailV2(basePost.id, false);
+      }
+      showToast(`✓ 내 기록 ${sortedPreview.length}건을 최초 제보 1건(누적 ${basePost.authorLogCount}회)으로 안전하게 합쳤습니다.`);
+      return true;
+    }
+    window.executeSafeMergePostsV114 = executeSafeMergePostsV114;
+
+    function openPinGroupSheetV114(clusterPosts) {
+      const old = document.getElementById('modal-pin-group-v114');
+      if (old) old.remove();
+      if (!Array.isArray(clusterPosts) || !clusterPosts.length) return;
+
+      const sorted = [...clusterPosts].sort((a, b) => {
+        const ta = getAuthorFollowupStatsV114(a).latestActivityAt;
+        const tb = getAuthorFollowupStatsV114(b).latestActivityAt;
+        return tb - ta;
+      });
+      const firstLoc = sorted[0].bldgName || sorted[0].roadAddr || sorted[0].adminDong || '이 위치';
+
+      const ov = document.createElement('div');
+      ov.id = 'modal-pin-group-v114';
+      ov.className = 'v114-sheet-overlay';
+      ov.innerHTML = `
+        <div class="v114-sheet-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div>
+              <div style="font-size:16px; font-weight:900; color:#0F172A;">같은 위치 소음 제보 (${sorted.length}건)</div>
+              <div style="font-size:12.5px; color:#64748B; margin-top:2px;">${safeDisplayText(firstLoc)}</div>
+            </div>
+            <button type="button" id="btn-close-pin-group-v114" style="width:32px; height:32px; border:none; border-radius:999px; background:#F1F5F9; color:#475569; font-size:16px; font-weight:700; cursor:pointer;">✕</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            ${sorted.map((p) => {
+              const kw = extractAutoPinKeyword(p);
+              const who = WHO_LEVELS[p.whoLevel] || WHO_LEVELS[2];
+              const fStats = getAuthorFollowupStatsV114(p);
+              const stLabel = p.status === 'resolved' ? '해결됨' : (p.status === 'chronic' ? '만성·재발' : '발생 중');
+              const stColor = p.status === 'resolved' ? '#16A34A' : (p.status === 'chronic' ? '#1E293B' : '#E11D48');
+              return `<button type="button" data-pick-post="${p.id}" style="width:100%; text-align:left; padding:12px 13px; border-radius:13px; border:1.5px solid ${p.id === state.selectedPostId ? '#2563EB' : '#E2E8F0'}; background:${p.id === state.selectedPostId ? '#EFF6FF' : '#FFFFFF'}; cursor:pointer;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+                  <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                    <strong style="font-size:14.5px; color:#0F172A;">${safeDisplayText(kw)}</strong>
+                    <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
+                    ${fStats.totalRecords >= 2 ? `<span class="v114-log-pill ${fStats.isAddedToday ? 'today' : ''}">누적 ${fStats.totalRecords}회</span>` : ''}
+                  </div>
+                  <span style="font-size:11.5px; font-weight:700; color:${stColor};">● ${stLabel}</span>
+                </div>
+                <div style="font-size:13px; color:#334155; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${safeDisplayText(p.content)}</div>
+                <div style="font-size:11.5px; color:#64748B; margin-top:5px;">${safeDisplayText(p.author)} · ${p.space === 'indoor' ? formatFloorShort(p) : '실외'} · ${relTime(fStats.latestActivityAt || p.timestamp)}</div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+
+      const close = () => ov.remove();
+      ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+      ov.querySelector('#btn-close-pin-group-v114').onclick = close;
+      ov.querySelectorAll('[data-pick-post]').forEach((btn) => {
+        btn.onclick = () => {
+          const pid = btn.getAttribute('data-pick-post');
+          close();
+          if (pid) focusMapPostCardV114(pid);
+        };
+      });
+    }
+
+    function openDuplicateGuideModalV114(matchInfo, draftPayload, onCreateSeparate) {
+      const old = document.getElementById('modal-dup-guide-v114');
+      if (old) old.remove();
+      const targetPost = matchInfo.post;
+      const isMine = matchInfo.kind === 'mine';
+      const fStats = getAuthorFollowupStatsV114(targetPost);
+      const m = computePostMetrics(targetPost);
+      const kw = extractAutoPinKeyword(targetPost);
+      const locText = targetPost.space === 'indoor'
+        ? `${targetPost.bldgName || targetPost.roadAddr} (${formatFloorShort(targetPost)})`
+        : targetPost.roadAddr;
+
+      const ov = document.createElement('div');
+      ov.id = 'modal-dup-guide-v114';
+      ov.className = 'v114-sheet-overlay';
+      ov.innerHTML = `
+        <div class="v114-sheet-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+            <div>
+              <span style="display:inline-block; padding:3px 9px; border-radius:999px; background:#EFF6FF; color:#1D4ED8; font-size:11.5px; font-weight:800; margin-bottom:6px;">
+                ${isMine ? '🔁 같은 위치 내 기존 제보 감지' : '🤝 같은 위치 이웃 제보 감지'}
+              </span>
+              <h3 style="font-size:17px; font-weight:900; color:#0F172A; margin:0; line-height:1.35;">
+                ${isMine ? '이미 진행 중인 내 소음 기록이 있어요' : '이미 이웃이 같은 소음을 올렸어요'}
+              </h3>
+            </div>
+            <button type="button" id="btn-dup-close-v114" style="width:32px; height:32px; border:none; border-radius:999px; background:#F1F5F9; color:#475569; font-size:16px; font-weight:700; cursor:pointer; flex-shrink:0;">✕</button>
+          </div>
+
+          <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:13px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;">
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <strong style="font-size:14px; color:#0F172A;">${safeDisplayText(kw)}</strong>
+                <span class="v114-log-pill">${isMine ? `현재 누적 ${fStats.totalRecords}회` : `참여 ${m.participatingHouseholds}/${m.threshold}세대`}</span>
+              </div>
+              <span style="font-size:11.5px; color:#64748B;">${relTime(fStats.latestActivityAt || targetPost.timestamp)}</span>
+            </div>
+            <div style="font-size:12px; color:#475569; font-weight:600; margin-bottom:5px;">📍 ${safeDisplayText(locText)}${Number.isFinite(matchInfo.distM) ? ` (약 ${matchInfo.distM}m)` : ''}</div>
+            <div style="font-size:13px; color:#334155; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${safeDisplayText(targetPost.content)}</div>
+          </div>
+
+          <div style="font-size:13px; color:#334155; line-height:1.55; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:11px; padding:10px 12px; margin-bottom:14px;">
+            ${isMine
+              ? '같은 소음을 <b>최초 제보 아래 추가 기록(댓글)</b>으로 이어 쓰시면 실제 누적 일수가 반복성 신뢰도(NRI)에 반영되고, 소음공감 피드 최상단에 다시 노출되어 <b>변호사 수임 가능성</b>이 높아집니다.'
+              : '따로 올리면 피해 이웃이 분산됩니다. <b>이웃 제보에 합류(공감 + 피해 댓글)</b>하시면 참여 세대수 임계치와 변호사 수임 기준에 훨씬 빠르게 도달할 수 있습니다.'}
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" id="btn-dup-primary-v114" style="width:100%; height:48px; border:none; border-radius:13px; background:linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); color:#FFFFFF; font-size:14.5px; font-weight:800; cursor:pointer; box-shadow:0 5px 14px rgba(30,58,138,0.22);">
+              ${isMine ? '기존 내 제보에 추가 기록 남기기 (추천)' : '이웃 제보에 합류하기 · 공감+댓글 (추천)'}
+            </button>
+            <button type="button" id="btn-dup-separate-v114" style="width:100%; height:44px; border:1px solid #CBD5E1; border-radius:12px; background:#FFFFFF; color:#475569; font-size:13.5px; font-weight:700; cursor:pointer;">
+              다른 사건이에요 · 새 소음으로 따로 올리기
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+
+      const close = () => ov.remove();
+      ov.querySelector('#btn-dup-close-v114').onclick = close;
+      ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+
+      ov.querySelector('#btn-dup-primary-v114').onclick = async () => {
+        const primaryBtn = ov.querySelector('#btn-dup-primary-v114');
+        primaryBtn.disabled = true;
+        primaryBtn.textContent = '반영 중...';
+        try {
+          const post = state.posts.find((p) => p && p.id === targetPost.id);
+          if (!post) {
+            close();
+            await onCreateSeparate();
+            return;
+          }
+          const myUid = (state.user && (state.user.uid || state.user.accountId)) || '';
+          const authorMeta = buildCurrentUserAuthorMetaV113(post);
+          const nowTs = Date.now();
+          const postTitleStr = `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`;
+
+          if (isMine) {
+            const baseReplies = Array.isArray(post.originReplies) ? post.originReplies.slice() : [];
+            const newReply = {
+              id: 'or-' + nowTs,
+              isAuthorFollowup: true,
+              author: authorMeta.author || post.author,
+              authorSido: authorMeta.authorSido,
+              authorSigungu: authorMeta.authorSigungu,
+              authorDong: authorMeta.authorDong,
+              isUnsetDong: authorMeta.isUnsetDong,
+              isLocal: true,
+              actorId: myUid,
+              text: draftPayload.content,
+              followupDay: draftPayload.day,
+              followupHour: draftPayload.hour,
+              followupWhoLevel: draftPayload.whoLevel,
+              depth: 1,
+              replyToAuthor: '',
+              replyToActorId: post.authorAccountId || myUid,
+              isOpposite: false,
+              likes: 0,
+              likedBy: [],
+              timestamp: nowTs
+            };
+            const nextReplies = baseReplies.concat([newReply]);
+            const nextWho = Math.max(Number(post.whoLevel || 2), Number(draftPayload.whoLevel || 2));
+            const previewStats = getAuthorFollowupStatsV114(Object.assign({}, post, { originReplies: nextReplies, lastActivityAt: nowTs }));
+
+            const updateBody = {
+              originReplies: nextReplies,
+              lastActivityAt: nowTs,
+              authorLogCount: previewStats.totalRecords
+            };
+            if (!post.retainedBy) updateBody.whoLevel = nextWho;
+
+            // 서버 저장 성공 후에만 메모리 상태 반영 (실패 시 중복 push 원천 방지)
+            await fbUpdatePostFieldsV114(post.id, updateBody);
+            post.originReplies = nextReplies;
+            if (!post.retainedBy) post.whoLevel = nextWho;
+            post.lastActivityAt = nowTs;
+            post.authorLogCount = previewStats.totalRecords;
+            saveData();
+            document.getElementById('input-write-content').value = '';
+            close();
+            openDetailV2(post.id, false);
+            showToast(`✓ 기존 제보 아래 추가 기록(누적 ${previewStats.totalRecords}회)이 등록되었습니다!`);
+          } else {
+            const nextEmpRecords = Array.isArray(post.empathyRecords) ? post.empathyRecords.slice() : [];
+            const nextEmpHours = Array.isArray(post.empathyHours) ? post.empathyHours.slice() : [];
+            const nextComments = Array.isArray(post.comments) ? post.comments.slice() : [];
+
+            const alreadyEmp = nextEmpRecords.some((r) => r && r.actorId === myUid);
+            const addedEmp = Boolean(!alreadyEmp && myUid);
+            if (addedEmp) {
+              nextEmpRecords.push({
+                actorId: myUid,
+                hour: Number(draftPayload.hour ?? post.hour),
+                isLocal: authorMeta.isLocal,
+                author: authorMeta.author,
+                authorSido: authorMeta.authorSido,
+                authorSigungu: authorMeta.authorSigungu,
+                authorDong: authorMeta.authorDong,
+                isUnsetDong: authorMeta.isUnsetDong,
+                timestamp: nowTs
+              });
+              if (authorMeta.isLocal) nextEmpHours.push(Number(draftPayload.hour ?? post.hour));
+            }
+            const nextEmpCount = nextEmpRecords.length;
+
+            nextComments.push({
+              id: 'c-' + nowTs,
+              author: authorMeta.author,
+              authorSido: authorMeta.authorSido,
+              authorSigungu: authorMeta.authorSigungu,
+              authorDong: authorMeta.authorDong,
+              isUnsetDong: authorMeta.isUnsetDong,
+              isLocal: authorMeta.isLocal,
+              actorId: myUid,
+              text: draftPayload.content,
+              isOpposite: false,
+              likes: 0,
+              likedBy: [],
+              replies: [],
+              hour: Number(draftPayload.hour ?? post.hour),
+              timestamp: nowTs
+            });
+
+            // 서버 저장 성공 후에만 메모리 상태 반영 및 알림 발송
+            await fbUpdatePostFieldsV114(post.id, {
+              empathyRecords: nextEmpRecords,
+              empathyCount: nextEmpCount,
+              empathyHours: nextEmpHours,
+              comments: nextComments,
+              lastActivityAt: nowTs
+            });
+
+            post.empathyRecords = nextEmpRecords;
+            post.empathyCount = nextEmpCount;
+            post.empathyHours = nextEmpHours;
+            post.comments = nextComments;
+            post.lastActivityAt = nowTs;
+            if (addedEmp) {
+              post.userEmpathized = true;
+              emitPostActivityNotifV113({
+                recipientUid: post.authorAccountId,
+                type: authorMeta.isLocal ? 'empathy' : 'support',
+                postId: post.id,
+                postTitle: postTitleStr,
+                actorName: authorMeta.author,
+                snippet: authorMeta.isLocal ? '이웃이 회원님의 제보에 합류해 [저도 들었어요]를 눌렀습니다.' : '회원님의 제보에 [함께합니다]로 응원했습니다.'
+              });
+            }
+            saveData();
+            emitPostActivityNotifV113({
+              recipientUid: post.authorAccountId,
+              type: 'comment',
+              postId: post.id,
+              postTitle: postTitleStr,
+              actorName: authorMeta.author,
+              snippet: draftPayload.content
+            });
+            document.getElementById('input-write-content').value = '';
+            close();
+            openDetailV2(post.id, false);
+            showToast('✓ 이웃 제보에 합류했습니다! 공감과 피해 증언 댓글이 함께 반영되었어요.');
+          }
+        } catch (err) {
+          console.error('[v1.1.4] dup join err:', err);
+          primaryBtn.disabled = false;
+          primaryBtn.textContent = isMine ? '기존 내 제보에 추가 기록 남기기 (추천)' : '이웃 제보에 합류하기 · 공감+댓글 (추천)';
+          showToast('반영 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        }
+      };
+
+      ov.querySelector('#btn-dup-separate-v114').onclick = async () => {
+        close();
+        await onCreateSeparate();
+      };
+    }
+
+    function focusMapPostCardV114(postId) {
+      state.selectedPostId = postId;
+      renderPins();
+      const feedEl = document.getElementById('feed-list');
+      const slides = feedEl ? Array.from(feedEl.querySelectorAll('.spot-slide')) : [];
+      const targetIdx = slides.findIndex(s => s.dataset.id === postId);
+      if (targetIdx !== -1) {
+        document.getElementById('spot-index-indicator').textContent = `${targetIdx + 1} / ${slides.length}`;
+        suppressFeedScrollSync = true;
+        feedEl.scrollTo({ left: slides[targetIdx].offsetLeft, behavior: 'smooth' });
+        clearTimeout(suppressFeedScrollSync._t);
+        suppressFeedScrollSync._t = setTimeout(() => { suppressFeedScrollSync = false; }, 420);
+      } else {
+        renderHome();
+      }
+    }
+
     function renderPins() {
       if (!state.map || typeof kakao === 'undefined') return;
       state.overlays.forEach(o => o.setMap(null));
@@ -4672,41 +5428,122 @@ function buildDongCounterKey(sido, sigungu, dong) {
 
       const list = getFilteredPosts();
       const asc = [...list].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-      asc.forEach((post, idx) => {
-        const kw = extractAutoPinKeyword(post);
-        const theme = post.status === 'resolved' ? 'green' : (post.status === 'chronic' ? 'black' : 'red');
-        const stCls = `st-${theme}`;
-        const isSel = post.id === state.selectedPostId;
+
+      // [v1.1.4] 동일/인접 좌표(18m 이내) 핀 자동 묶음 → 핀 중복 겹침 원천 방지 + 위로 라벨 다단 표시
+      const clusters = [];
+      asc.forEach((post) => {
+        let hit = null;
+        for (let i = 0; i < clusters.length; i++) {
+          if (calcDistMetersV114(clusters[i].lat, clusters[i].lng, post.lat, post.lng) <= 18) {
+            hit = clusters[i];
+            break;
+          }
+        }
+        if (hit) hit.posts.push(post);
+        else clusters.push({ lat: Number(post.lat), lng: Number(post.lng), posts: [post] });
+      });
+
+      clusters.forEach((cluster, idx) => {
+        const cPosts = cluster.posts;
+        const hasSelected = cPosts.some((p) => p.id === state.selectedPostId);
+
+        if (cPosts.length === 1) {
+          const post = cPosts[0];
+          const kw = extractAutoPinKeyword(post);
+          const fStats = getAuthorFollowupStatsV114(post);
+          const labelTxt = fStats.totalRecords >= 2 ? `${kw} ×${fStats.totalRecords}` : kw;
+          const theme = post.status === 'resolved' ? 'green' : (post.status === 'chronic' ? 'black' : 'red');
+          const stCls = `st-${theme}`;
+          const isSel = post.id === state.selectedPostId;
+
+          const el = document.createElement('div');
+          el.className = `nm-wrap ${stCls}${isSel ? ' selected' : ''}`;
+          const labelHtml = (!sz.hideLabel || isSel)
+            ? `<div class="nm-label" style="font-size:${sz.font}px;">${safeDisplayText(labelTxt)}</div>`
+            : '';
+          el.innerHTML = `${labelHtml}${buildRingPinSvg(theme, 'nm-pin-svg', sz.w, sz.h)}`;
+          bindPinTap(el, () => focusMapPostCardV114(post.id));
+
+          const ov = new kakao.maps.CustomOverlay({
+            position: new kakao.maps.LatLng(post.lat, post.lng),
+            content: el,
+            yAnchor: 0.88,
+            clickable: true,
+            zIndex: isSel ? 999 : (20 + idx)
+          });
+          ov.setMap(state.map);
+          state.overlays.push(ov);
+          return;
+        }
+
+        const sortedGroup = [...cPosts].sort((a, b) => {
+          const ta = getAuthorFollowupStatsV114(a).latestActivityAt;
+          const tb = getAuthorFollowupStatsV114(b).latestActivityAt;
+          return tb - ta;
+        });
+        const pinTheme = sortedGroup.some((p) => p.status === 'active')
+          ? 'red'
+          : (sortedGroup.some((p) => p.status === 'chronic') ? 'black' : 'green');
+
+        let visiblePosts = sortedGroup.slice(0, 3);
+        const selInGroup = sortedGroup.find((p) => p.id === state.selectedPostId);
+        if (selInGroup && !visiblePosts.some((p) => p.id === selInGroup.id)) {
+          visiblePosts = [selInGroup, ...sortedGroup.filter((p) => p.id !== selInGroup.id).slice(0, 2)];
+        }
+        const overflowCnt = Math.max(0, sortedGroup.length - visiblePosts.length);
 
         const el = document.createElement('div');
-        el.className = `nm-wrap ${stCls}${isSel ? ' selected' : ''}`;
-        const labelHtml = (!sz.hideLabel || isSel)
-          ? `<div class="nm-label" style="font-size:${sz.font}px;">${kw}</div>`
-          : '';
-        el.innerHTML = `${labelHtml}${buildRingPinSvg(theme, 'nm-pin-svg', sz.w, sz.h)}`;
-        bindPinTap(el, () => {
-          state.selectedPostId = post.id;
-          renderPins();
-          const feedEl = document.getElementById('feed-list');
-          const slides = feedEl ? Array.from(feedEl.querySelectorAll('.spot-slide')) : [];
-          const targetIdx = slides.findIndex(s => s.dataset.id === post.id);
-          if (targetIdx !== -1) {
-            document.getElementById('spot-index-indicator').textContent = `${targetIdx + 1} / ${slides.length}`;
-            suppressFeedScrollSync = true;
-            feedEl.scrollTo({ left: slides[targetIdx].offsetLeft, behavior: 'smooth' });
-            clearTimeout(suppressFeedScrollSync._t);
-            suppressFeedScrollSync._t = setTimeout(() => { suppressFeedScrollSync = false; }, 420);
-          } else {
-            renderHome();
+        el.className = `nm-wrap st-${pinTheme}${hasSelected ? ' selected' : ''}`;
+
+        if (!sz.hideLabel || hasSelected) {
+          const stackBox = document.createElement('div');
+          stackBox.className = 'nm-stack-labels';
+
+          if (overflowCnt > 0) {
+            const moreEl = document.createElement('div');
+            moreEl.className = 'nm-stack-more';
+            moreEl.textContent = `+${overflowCnt}건 더보기`;
+            bindPinTap(moreEl, () => openPinGroupSheetV114(sortedGroup));
+            stackBox.appendChild(moreEl);
           }
+
+          visiblePosts.forEach((p) => {
+            const kw = extractAutoPinKeyword(p);
+            const fStats = getAuthorFollowupStatsV114(p);
+            const txt = fStats.totalRecords >= 2 ? `${kw} ×${fStats.totalRecords}` : kw;
+            const pTheme = p.status === 'resolved' ? 'green' : (p.status === 'chronic' ? 'black' : 'red');
+            const isSel = p.id === state.selectedPostId;
+            const row = document.createElement('div');
+            row.className = `nm-stack-item st-${pTheme}${isSel ? ' selected' : ''}`;
+            row.style.fontSize = `${Math.max(10, sz.font - 0.5)}px`;
+            row.textContent = txt;
+            bindPinTap(row, () => focusMapPostCardV114(p.id));
+            stackBox.appendChild(row);
+          });
+          el.appendChild(stackBox);
+        } else {
+          const cntPill = document.createElement('div');
+          cntPill.className = 'nm-stack-more';
+          cntPill.style.marginBottom = '2px';
+          cntPill.textContent = `${sortedGroup.length}건`;
+          bindPinTap(cntPill, () => openPinGroupSheetV114(sortedGroup));
+          el.appendChild(cntPill);
+        }
+
+        const pinHolder = document.createElement('div');
+        pinHolder.innerHTML = buildRingPinSvg(pinTheme, 'nm-pin-svg', sz.w, sz.h);
+        bindPinTap(pinHolder, () => {
+          if (hasSelected) openPinGroupSheetV114(sortedGroup);
+          else focusMapPostCardV114(sortedGroup[0].id);
         });
+        el.appendChild(pinHolder);
 
         const ov = new kakao.maps.CustomOverlay({
-          position: new kakao.maps.LatLng(post.lat, post.lng),
+          position: new kakao.maps.LatLng(cluster.lat, cluster.lng),
           content: el,
-          yAnchor: 0.88,
+          yAnchor: 0.92,
           clickable: true,
-          zIndex: isSel ? 999 : (20 + idx)
+          zIndex: hasSelected ? 999 : (30 + idx)
         });
         ov.setMap(state.map);
         state.overlays.push(ov);
@@ -4742,9 +5579,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
           <div class="spot-card" onclick="openDetailV2('${p.id}')">
             <div class="sc-top-split">
               <div class="sc-top-left">
-                <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                <div style="display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap;">
                   <span class="sc-cat-txt">${kw}</span>
                   <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
+                  ${(() => { const fs = getAuthorFollowupStatsV114(p); return fs.totalRecords >= 2 ? `<span class="v114-log-pill ${fs.isAddedToday ? 'today' : ''}">${fs.isAddedToday ? '오늘 추가 · ' : ''}누적 ${fs.totalRecords}회</span>` : ''; })()}
                 </div>
                 <div class="sc-loc-main">${locTitle}</div>
               </div>
@@ -4999,11 +5837,65 @@ function buildDongCounterKey(sido, sigungu, dong) {
       const safeOriginAuth = String(post.author || '제보자').replace(/'/g, '');
       const safeOriginUid = String(post.authorAccountId || '').replace(/'/g, '');
 
+      const fStatsDetail = getAuthorFollowupStatsV114(post);
+      const isAuthorViewer = Boolean(!isMasterVirtualMode() && myUid && post.authorAccountId && String(post.authorAccountId) === String(myUid));
+
+      // [v1.1.4 안 1] 작성자 본인에게만 중복 제보 자율 합치기 선택 배너 노출
+      const mergeSlot = document.getElementById('v2-author-merge-slot');
+      if (mergeSlot) {
+        const myMergeGroups = isAuthorViewer ? findMyMergeableGroupsV114(myUid) : [];
+        const myGroup = myMergeGroups.find((g) => g.some((x) => x.id === post.id));
+        const dismissKey = myGroup ? myGroup.map((x) => x.id).sort().join('|') : '';
+        if (myGroup && !(window._v114DismissedMergeKeys && window._v114DismissedMergeKeys.has(dismissKey))) {
+          mergeSlot.hidden = false;
+          mergeSlot.innerHTML = `
+            <div class="v114-merge-banner">
+              <div class="v114-merge-banner-top">
+                <div>
+                  <div class="v114-merge-banner-ttl">🔁 같은 위치에 올린 내 기록이 총 ${myGroup.length}건 있습니다</div>
+                  <div class="v114-merge-banner-sub">하나로 합치면 모든 내용·공감·댓글이 최초 글 아래 시간순으로 통합되어 반복성 신뢰도와 변호사 수임 가능성이 높아집니다.</div>
+                </div>
+              </div>
+              <div class="v114-merge-banner-acts">
+                <button type="button" class="v114-merge-btn" id="btn-v114-detail-merge">내 기록 ${myGroup.length}건 하나로 합치기</button>
+                <button type="button" class="v114-merge-dismiss" id="btn-v114-detail-merge-hide">나중에</button>
+              </div>
+            </div>
+          `;
+          const mBtn = document.getElementById('btn-v114-detail-merge');
+          if (mBtn) {
+            mBtn.onclick = async () => {
+              mBtn.disabled = true;
+              mBtn.textContent = '안전 통합 중...';
+              const ok = await executeSafeMergePostsV114(myGroup.map((x) => x.id));
+              if (!ok && mBtn) {
+                mBtn.disabled = false;
+                mBtn.textContent = `내 기록 ${myGroup.length}건 하나로 합치기`;
+              }
+            };
+          }
+          const hBtn = document.getElementById('btn-v114-detail-merge-hide');
+          if (hBtn) {
+            hBtn.onclick = () => {
+              if (!window._v114DismissedMergeKeys) window._v114DismissedMergeKeys = new Set();
+              window._v114DismissedMergeKeys.add(dismissKey);
+              mergeSlot.hidden = true;
+              mergeSlot.innerHTML = '';
+            };
+          }
+        } else {
+          mergeSlot.hidden = true;
+          mergeSlot.innerHTML = '';
+        }
+      }
+
       const renderReplyCards = (list, parentId, targetType) => list.map(r => {
         const realD = Math.max(1, Number(r.depth) || 1);
         const cssD = Math.min(3, realD);
         const oppCls = (r.isOpposite || r.isOppose) ? ' is-opposite' : '';
         const oppBadge = (r.isOpposite || r.isOppose) ? '<span class="opp-badge">반대의견</span>' : '';
+        const isFollowup = targetType === 'origin' && !(r.isOpposite || r.isOppose) && (Boolean(r.isAuthorFollowup) || Boolean(post.authorAccountId && r.actorId && String(r.actorId) === String(post.authorAccountId)));
+        const followupBadge = isFollowup ? '<span class="v114-followup-tag">추가 기록</span>' : '';
         const mention = r.replyToAuthor ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
         const safeRepAuth = String(r.author || '이웃').replace(/'/g, '');
         const safeRepUid = String(r.actorId || '').replace(/'/g, '');
@@ -5014,7 +5906,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         return `
           <div class="v2-reply-item depth-${cssD}${oppCls}">
             <div class="v2-reply-meta">
-              <strong>${oppBadge}↳ ${renderStyledAuthorHtmlV113(r, post)}</strong>
+              <strong>${oppBadge}${followupBadge}↳ ${renderStyledAuthorHtmlV113(r, post)}</strong>
               <div style="display:flex; align-items:center; gap:4px;">
                 <span>${relTime(r.timestamp)}</span>
                 <button type="button" class="btn-more-dots" style="width:22px; height:22px; font-size:14px;" onclick="openReportModal('답글','${post.id}','${safeRepId}')" aria-label="검토 접수">⋮</button>
@@ -5041,6 +5933,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
         ? `<div class="v2-support-strip">💙 <span>전국에서 <strong>${m.supportEmpCount}명</strong>이 이 현장을 함께하고 있어요</span></div>`
         : '';
 
+      const cumPillDetail = fStatsDetail.totalRecords >= 2
+        ? `<div style="display:flex; align-items:center; gap:6px; margin-top:6px; flex-wrap:wrap;"><span class="v114-log-pill ${fStatsDetail.isAddedToday ? 'today' : ''}">🔁 ${fStatsDetail.isAddedToday ? '오늘 추가됨 · ' : ''}누적 ${fStatsDetail.totalRecords}회 (${fStatsDetail.distinctDays}일 기록)</span></div>`
+        : '';
+
       document.getElementById('v2-origin-card').innerHTML = `
         <div class="v2-origin-head">
           <div class="v2-author-pill">
@@ -5049,6 +5945,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
           </div>
           <span style="font-size:12.5px; font-weight:700; color:${stColor}; flex-shrink:0; white-space:nowrap;">● ${stLabel}</span>
         </div>
+        ${cumPillDetail}
         <div class="v2-origin-body">${safeDisplayText(post.content)}</div>
         <div class="v2-origin-foot">
           <span>${post.day} · ${formatKoreanHour(post.hour)} 발생 · ${post.category}</span>
@@ -5056,7 +5953,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         </div>
         ${supportStripHtml}
         <div class="v2-origin-actions">
-          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1,'${safeOriginUid}')">↳ 이 제보에 답글 쓰기${originReplies.length ? ' ' + originReplies.length : ''}</button>
+          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1,'${safeOriginUid}')">${isAuthorViewer ? '+ 추가 피해 기록(댓글) 남기기' : '↳ 이 제보에 답글 쓰기'}${originReplies.length ? ' ' + originReplies.length : ''}</button>
         </div>
         ${originRepHtml}
       `;
@@ -5111,7 +6008,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
       }
     }
 
-    /* [v1.1.3] 타지역 0점 분리 · 반대의견 AI 정상참작/반박 묵살 · 실내(19층+인접동)/실외 3차원 입체 전파 계산 */
+    /* [v1.1.4] 타지역 0점 분리 · 반대의견 AI 정상참작/반박 묵살 · 실내(19층+인접동)/실외 3차원 입체 전파 계산 */
     function computePostMetrics(post) {
       const baseHour = ((Number(post.hour) % 24) + 24) % 24;
       const comments = post.comments || [];
@@ -5140,18 +6037,29 @@ function buildDongCounterKey(sido, sigungu, dong) {
         }
       });
 
-      // 1-B) 최초 제보 답글 (동일 권역 + 비반대의견만 반영)
+      // 1-B) 최초 제보 답글 (작성자 본인 추가 기록은 세대수 중복 제외 · 반복성/24시간 패턴만 반영)
+      const isAuthorSelfRecord = (rec) => {
+        if (!rec) return false;
+        if (rec.isAuthorFollowup) return true;
+        if (post.authorAccountId && rec.actorId && String(rec.actorId) === String(post.authorAccountId)) return true;
+        return false;
+      };
       (post.originReplies || []).forEach((r, i) => {
-        if (!r || r.isOpposite || r.isOppose || !isRecordLocalV113(r, post)) return;
+        if (!r || r.isOpposite || r.isOppose) return;
+        const selfRec = isAuthorSelfRecord(r);
+        if (!selfRec && !isRecordLocalV113(r, post)) return;
         const aid = r.actorId || r.author || `or-${i}`;
-        uniqueParticipants.add(aid);
-        localWitnessCmts++;
+        if (!selfRec) {
+          uniqueParticipants.add(aid);
+          localWitnessCmts++;
+        }
         if (r.text) localTexts.push(r.text);
         const rTextHrs = extractHoursFromText(r.text, null);
         rTextHrs.forEach(h => textDetectedHours.add(h));
-        const hrs = rTextHrs.length ? rTextHrs : [baseHour];
+        const fallbackHr = (r.followupHour != null && Number.isFinite(Number(r.followupHour))) ? (((Number(r.followupHour) % 24) + 24) % 24) : baseHour;
+        const hrs = rTextHrs.length ? rTextHrs : [fallbackHr];
         hrs.forEach(hr => {
-          const key = `${aid}_${hr}`;
+          const key = selfRec ? `${aid}_${getKstDateKeyV114(r.timestamp)}_${hr}` : `${aid}_${hr}`;
           if (!seenActorHour.has(key)) {
             seenActorHour.add(key);
             hourCounts[hr] += 1;
@@ -5189,12 +6097,14 @@ function buildDongCounterKey(sido, sigungu, dong) {
         }
       }
 
-      // 3) 동일 권역 댓글 & 대댓글 (타지역·반대의견 완전 분리)
+      // 3) 동일 권역 댓글 & 대댓글 (타지역·반대의견·작성자 본인 세대수 중복 완전 분리)
       comments.forEach((c, i) => {
         if (c && !c.isOpposite && !c.isOppose && isRecordLocalV113(c, post)) {
           const aid = c.actorId || c.author || `cmt-${i}`;
-          uniqueParticipants.add(aid);
-          localWitnessCmts++;
+          if (!isAuthorSelfRecord(c)) {
+            uniqueParticipants.add(aid);
+            localWitnessCmts++;
+          }
           if (c.text) localTexts.push(c.text);
           const cTextHrs = extractHoursFromText(c.text, null);
           cTextHrs.forEach(h => textDetectedHours.add(h));
@@ -5211,8 +6121,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
         (c.replies || []).forEach((r, ri) => {
           if (!r || r.isOpposite || r.isOppose || !isRecordLocalV113(r, post)) return;
           const raid = r.actorId || r.author || `rep-${i}-${ri}`;
-          uniqueParticipants.add(raid);
-          localWitnessCmts++;
+          if (!isAuthorSelfRecord(r)) {
+            uniqueParticipants.add(raid);
+            localWitnessCmts++;
+          }
           if (r.text) localTexts.push(r.text);
           const rTextHrs = extractHoursFromText(r.text, null);
           rTextHrs.forEach(h => textDetectedHours.add(h));
@@ -5238,10 +6150,17 @@ function buildDongCounterKey(sido, sigungu, dong) {
 
       const sNight = (baseHour >= 22 || baseHour <= 5) ? 20 : ((baseHour <= 7 || baseHour >= 20) ? 12 : 6);
       const dayStr = String(post.day || '');
-      const sRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5));
+      const fStats = getAuthorFollowupStatsV114(post);
+      const baseRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5));
+      const verifiedRep = (fStats.distinctDays >= 4 || fStats.totalRecords >= 5)
+        ? 15
+        : ((fStats.distinctDays >= 3 || fStats.totalRecords >= 4)
+          ? 14
+          : ((fStats.distinctDays >= 2 || fStats.totalRecords >= 3) ? 12 : (fStats.totalRecords >= 2 ? 9 : 0)));
+      const sRep = Math.min(15, Math.max(baseRep, verifiedRep));
       const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, localWitnessCmts * 3));
 
-      // [v1.1.3] 반대의견 AI 정밀 분석 (단발성 정상참작 감점 / 이웃 반박 시 묵살·복구)
+      // [v1.1.4] 반대의견 AI 정밀 분석 (단발성 정상참작 감점 / 이웃 반박 시 묵살·복구)
       const oppAnalysis = analyzeOppositeOpinionsV113(post);
       const nri = Math.max(0, Math.min(100, sPhys + sNight + sRep + sPeer + oppAnalysis.netAdj));
 
@@ -5252,7 +6171,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         if (cnt > peakVal) { peakVal = cnt; peakHour = h; }
       });
 
-      /* [v1.1.3] 실내(카테고리별 3차원 · 19층+인접동 거리 계산) & 실외(기존 3차원 6~30세대 유지) */
+      /* [v1.1.4] 실내(카테고리별 3차원 · 19층+인접동 거리 계산) & 실외(기존 3차원 6~30세대 유지) */
       const bldgText = `${post.bldgName || ''} ${post.bldgSummary || ''} ${post.roadAddr || ''}`;
       const isApt = /아파트|단지|주공|래미안|휴먼시아|자이|푸르지오|힐스테이트|캐슬|아이파크|더샵|포레시안/.test(bldgText);
       const cat = String(post.category || '');
@@ -5381,6 +6300,8 @@ function buildDongCounterKey(sido, sigungu, dong) {
 
       return {
         nri, sPhys, sDb, sImpulse, isImpulseShock, sNight, sRep, sPeer,
+        authorLogCount: fStats.totalRecords, authorDistinctDays: fStats.distinctDays,
+        latestActivityAt: fStats.latestActivityAt, isAddedToday: fStats.isAddedToday,
         uniqueCnt, participatingHouseholds, empCount, localEmpCount, supportEmpCount,
         localWitnessCmts, commentCount: comments.length,
         oppAnalysis, estimatedPoolHouseholds, propagationRadiusM, propagationVertFloors,
@@ -5668,7 +6589,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
       }
     };
 
-    /* [v1.1.3] 웹툰형 전 단계 댓글·대댓글 공감 (모든 계정 1계정 1표 엄격 제한) */
+    /* [v1.1.4] 웹툰형 전 단계 댓글·대댓글 공감 (모든 계정 1계정 1표 엄격 제한) */
     window.likeComment = function(postId, commentId) {
       if (!requireLoginForAction('댓글 공감')) return;
       const post = state.posts.find(p => p.id === postId);
@@ -5763,8 +6684,11 @@ function buildDongCounterKey(sido, sigungu, dong) {
         const d = Math.max(1, Number(state.replyTarget.depth) || 1);
         const replyToAuthor = d >= 2 ? state.replyTarget.author : '';
         const replyToActorId = state.replyTarget.actorId || post.authorAccountId || '';
+        const isAuthorSelfFollowup = Boolean(d === 1 && !isMasterVirtualMode() && !isOpp && post.authorAccountId && cmtActorId && String(cmtActorId) === String(post.authorAccountId));
+        const nowTs = Date.now();
         post.originReplies.push({
-          id: 'or-' + Date.now(),
+          id: 'or-' + nowTs,
+          isAuthorFollowup: isAuthorSelfFollowup,
           author: authorMeta.author,
           authorSido: authorMeta.authorSido,
           authorSigungu: authorMeta.authorSigungu,
@@ -5779,14 +6703,23 @@ function buildDongCounterKey(sido, sigungu, dong) {
           isOpposite: isOpp,
           likes: 0,
           likedBy: [],
-          timestamp: Date.now()
+          timestamp: nowTs
         });
+        const patchObj = { originReplies: post.originReplies };
+        if (isAuthorSelfFollowup) {
+          post.lastActivityAt = nowTs;
+          post.authorLogCount = getAuthorFollowupStatsV114(post).totalRecords;
+          patchObj.lastActivityAt = post.lastActivityAt;
+          patchObj.authorLogCount = post.authorLogCount;
+        }
         inp.value = '';
         setOppositeMode(false);
         setReplyTarget(null);
         saveData();
-        fbSavePost(post);
+        fbUpdatePostFieldsV114(post.id, patchObj).catch(() => fbSavePost(post));
         renderDetailV2Content(post);
+        renderHome();
+        renderCommunityFeed();
         const sc = document.getElementById('v2-detail-scroll');
         if (sc) sc.scrollTop = 180;
         if (replyToActorId && replyToActorId !== post.authorAccountId) {
@@ -5807,7 +6740,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
           actorName: authorMeta.author,
           snippet: txt
         });
-        showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 답글이 등록되었습니다.' : '최초 제보 아래에 답글이 등록되었습니다.'));
+        const okMsg = isAuthorSelfFollowup
+          ? `추가 피해 기록(누적 ${post.authorLogCount}회)이 등록되어 피드 상단에 반영되었습니다.`
+          : (isOpp ? '반대의견 답글이 등록되었습니다.' : '최초 제보 아래에 답글이 등록되었습니다.');
+        showToast(maskedRes.masked ? maskNoticeMsg : okMsg);
         return;
       }
 
@@ -5880,6 +6816,46 @@ function buildDongCounterKey(sido, sigungu, dong) {
         }
       }
 
+      const isDirectAuthorLog = Boolean(!isMasterVirtualMode() && !isOpp && !state.replyTarget && post.authorAccountId && cmtActorId && String(cmtActorId) === String(post.authorAccountId));
+      if (isDirectAuthorLog) {
+        if (!Array.isArray(post.originReplies)) post.originReplies = [];
+        const nowTs = Date.now();
+        post.originReplies.push({
+          id: 'or-' + nowTs,
+          isAuthorFollowup: true,
+          author: authorMeta.author,
+          authorSido: authorMeta.authorSido,
+          authorSigungu: authorMeta.authorSigungu,
+          authorDong: authorMeta.authorDong,
+          isUnsetDong: authorMeta.isUnsetDong,
+          isLocal: true,
+          actorId: cmtActorId,
+          text: txt,
+          depth: 1,
+          replyToAuthor: '',
+          replyToActorId: post.authorAccountId || cmtActorId,
+          isOpposite: false,
+          likes: 0,
+          likedBy: [],
+          timestamp: nowTs
+        });
+        post.lastActivityAt = nowTs;
+        post.authorLogCount = getAuthorFollowupStatsV114(post).totalRecords;
+        inp.value = '';
+        setOppositeMode(false);
+        saveData();
+        fbUpdatePostFieldsV114(post.id, {
+          originReplies: post.originReplies,
+          lastActivityAt: post.lastActivityAt,
+          authorLogCount: post.authorLogCount
+        }).catch(() => fbSavePost(post));
+        renderDetailV2Content(post);
+        renderHome();
+        renderCommunityFeed();
+        showToast(maskedRes.masked ? maskNoticeMsg : `추가 피해 기록(누적 ${post.authorLogCount}회)이 최초 제보 아래에 등록되었습니다.`);
+        return;
+      }
+
       post.comments.push({
         id: 'c-' + Date.now(),
         author: authorMeta.author,
@@ -5918,7 +6894,9 @@ function buildDongCounterKey(sido, sigungu, dong) {
 function renderCommunityFeed() {
       const el = document.getElementById('comm-feed-list');
       const list = [...state.posts].sort((a, b) => {
-        return (Number(b.timestamp || b.createdAt) || 0) - (Number(a.timestamp || a.createdAt) || 0);
+        const ta = getAuthorFollowupStatsV114(a).latestActivityAt;
+        const tb = getAuthorFollowupStatsV114(b).latestActivityAt;
+        return tb - ta;
       });
       const scopeBar = `<div style="padding:10px 18px; background:#F8FAFC; border-bottom:1px solid #EEF1F4; display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:var(--text-sub);">
         <span>전국 소음공감 · <strong style="color:var(--primary);">최신순</strong></span>
@@ -5931,13 +6909,14 @@ function renderCommunityFeed() {
       el.innerHTML = scopeBar + list.map(p => {
         const kw = extractAutoPinKeyword(p);
         const who = WHO_LEVELS[p.whoLevel] || WHO_LEVELS[2];
+        const fStats = getAuthorFollowupStatsV114(p);
         const shortLoc = smartShortenLocation(p.space === 'indoor' ? `${p.bldgName || p.roadAddr}${p.floor ? ' ' + p.floor + '층' : ''}` : p.roadAddr, p.space === 'indoor' ? p.floor : null, p.space);
         const totalCmt = getTotalCommentCount(p);
 
-        // 최초 제보 답글 + 이웃 댓글 + 대댓글 스레드 전부 수집해 표시
         const threadItems = [];
         (p.originReplies || []).forEach(r => {
-          threadItems.push({ authorHtml: `↳ ${renderStyledAuthorHtmlV113(r, p)}`, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite || r.isOppose) });
+          const isFollowup = !(r.isOpposite || r.isOppose) && (Boolean(r.isAuthorFollowup) || Boolean(p.authorAccountId && r.actorId && String(r.actorId) === String(p.authorAccountId)));
+          threadItems.push({ authorHtml: `${isFollowup ? '<span class="v114-followup-tag">추가 기록</span>' : ''}↳ ${renderStyledAuthorHtmlV113(r, p)}`, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite || r.isOppose) });
         });
         (p.comments || []).forEach(c => {
           threadItems.push({ authorHtml: renderStyledAuthorHtmlV113(c, p), text: c.text, timestamp: c.timestamp, isSub: false, isOpposite: Boolean(c.isOpposite || c.isOppose) });
@@ -5960,14 +6939,19 @@ function renderCommunityFeed() {
           </div>
         ` : '';
 
-        return `<div class="comm-card" onclick="openDetailV2('${p.id}')">
+        const cumBadgeHtml = fStats.totalRecords >= 2
+          ? `<span class="v114-log-pill ${fStats.isAddedToday ? 'today' : ''}">${fStats.isAddedToday ? '오늘 추가 · ' : ''}누적 ${fStats.totalRecords}회</span>`
+          : '';
+
+        return `<div class="comm-card" data-id="${p.id}" onclick="openDetailV2('${p.id}')">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap;">
               <strong style="font-size:17px; font-weight:800; white-space:nowrap;">${kw}</strong>
               <span class="sc-db-badge lv-${p.whoLevel}">${who.db}</span>
+              ${cumBadgeHtml}
               <span style="font-size:13.5px; font-weight:600; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${shortLoc}</span>
             </div>
-            <span class="comm-time-txt" style="font-size:12.5px; color:var(--text-muted);">${relTime(p.timestamp)}</span>
+            <span class="comm-time-txt" style="font-size:12.5px; color:var(--text-muted);">${relTime(fStats.latestActivityAt || p.timestamp)}</span>
           </div>
           ${p.retainedBy ? `<div class="retained-banner" style="background:var(--lawyer-soft); border-color:var(--lawyer-border); color:var(--lawyer-main);">⚖️ ${p.retainedBy.name} 법률대응 진행 중</div>` : ''}
           <p style="font-size:15.5px; color:var(--text-main); line-height:1.52; font-weight:400;">${p.content}</p>
@@ -6226,8 +7210,7 @@ document.getElementById('btn-submit-post').onclick = async () => {
         submitBtnEl.disabled = false;
       }
 
-      const newPost = {
-        id: 'p-' + Date.now(),
+      const draftPayload = {
         space: state.writeDraft.space,
         category: state.writeDraft.category,
         group: state.writeDraft.group,
@@ -6244,38 +7227,76 @@ document.getElementById('btn-submit-post').onclick = async () => {
         day: state.writeDraft.day || '오늘',
         hour: Number(document.getElementById('select-write-hour').value),
         whoLevel: state.writeDraft.whoLevel || 2,
-        status: 'active',
-        content,
-        author: nextVirtualNick(dong),
-        empathyCount: 0,
-        lawyerVotes: 0,
-        comments: [],
-        timestamp: Date.now()
+        content
       };
 
-      newPost.empathyHours = [];
-      newPost.empathyRecords = [];
-      newPost.lawyerVoteUids = [];
-      newPost.authorAccountId = isMasterVirtualMode() ? ('qa-' + Date.now()) : (state.user.uid || state.user.accountId);
+      const doCreateNewPost = async () => {
+        const nowTs = Date.now();
+        const newPost = {
+          id: 'p-' + nowTs,
+          space: draftPayload.space,
+          category: draftPayload.category,
+          group: draftPayload.group,
+          lat: draftPayload.lat,
+          lng: draftPayload.lng,
+          sido: draftPayload.sido,
+          sigungu: draftPayload.sigungu,
+          adminDong: draftPayload.adminDong,
+          roadAddr: draftPayload.roadAddr,
+          jibunAddr: draftPayload.jibunAddr,
+          bldgName: draftPayload.bldgName,
+          floor: draftPayload.floor,
+          floorUnknown: draftPayload.floorUnknown,
+          day: draftPayload.day,
+          hour: draftPayload.hour,
+          whoLevel: draftPayload.whoLevel,
+          status: 'active',
+          content: draftPayload.content,
+          author: nextVirtualNick(dong),
+          empathyCount: 0,
+          lawyerVotes: 0,
+          comments: [],
+          originReplies: [],
+          authorLogCount: 1,
+          lastActivityAt: nowTs,
+          timestamp: nowTs
+        };
 
-      state.posts.unshift(newPost);
-      state.selectedPostId = newPost.id;
-      saveData();
-      fbSavePost(newPost);
-      document.getElementById('input-write-content').value = '';
-      if (isIndoor) bgFetchBuildingInfo(newPost.id, newPost.bldgName, state.draftLoc.bun, state.draftLoc.ji);
+        newPost.empathyHours = [];
+        newPost.empathyRecords = [];
+        newPost.lawyerVoteUids = [];
+        newPost.authorAccountId = isMasterVirtualMode() ? ('qa-' + nowTs) : (state.user.uid || state.user.accountId);
 
-      const kw = extractAutoPinKeyword(newPost);
-      const locLabel = isIndoor ? `${newPost.bldgName} (${formatFloorDetail(newPost)})` : newPost.roadAddr;
-      document.getElementById('submit-done-summary').innerHTML = `
-        <div>• 부여된 실거주민: <strong style="color:var(--primary);">${newPost.author}</strong></div>
-        <div>• 추출 키워드: <strong>${kw}</strong> (${WHO_LEVELS[newPost.whoLevel].db})</div>
-        <div>• 발생 위치: <strong>${locLabel}</strong></div>
-        <div>• 발생 일시: <strong>${newPost.day} · ${formatKoreanHour(newPost.hour)}</strong></div>
-        ${wasUnitMasked ? '<div class="unit-mask-notice">🔒 본인 보호와 법적 분쟁 예방을 위해 모든 호수 표기는 자동 비공개(<strong>***호</strong>) 처리되었습니다.</div>' : ''}
-        ${isMasterVirtualMode() ? '<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #CBD5E1; color:#0284C7; font-weight:700;">※ QA 시뮬레이션: 새 가상 주민으로 서버에 등록되었습니다.</div>' : ''}
-      `;
-      document.getElementById('modal-submit-done').hidden = false;
+        state.posts.unshift(newPost);
+        state.selectedPostId = newPost.id;
+        saveData();
+        fbSavePost(newPost);
+        document.getElementById('input-write-content').value = '';
+        if (isIndoor) bgFetchBuildingInfo(newPost.id, newPost.bldgName, state.draftLoc.bun, state.draftLoc.ji);
+
+        const kw = extractAutoPinKeyword(newPost);
+        const locLabel = isIndoor ? `${newPost.bldgName} (${formatFloorDetail(newPost)})` : newPost.roadAddr;
+        document.getElementById('submit-done-summary').innerHTML = `
+          <div>• 부여된 실거주민: <strong style="color:var(--primary);">${newPost.author}</strong></div>
+          <div>• 추출 키워드: <strong>${kw}</strong> (${WHO_LEVELS[newPost.whoLevel].db})</div>
+          <div>• 발생 위치: <strong>${locLabel}</strong></div>
+          <div>• 발생 일시: <strong>${newPost.day} · ${formatKoreanHour(newPost.hour)}</strong></div>
+          ${wasUnitMasked ? '<div class="unit-mask-notice">🔒 본인 보호와 법적 분쟁 예방을 위해 모든 호수 표기는 자동 비공개(<strong>***호</strong>) 처리되었습니다.</div>' : ''}
+          ${isMasterVirtualMode() ? '<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #CBD5E1; color:#0284C7; font-weight:700;">※ QA 시뮬레이션: 새 가상 주민으로 서버에 등록되었습니다.</div>' : ''}
+        `;
+        document.getElementById('modal-submit-done').hidden = false;
+      };
+
+      // [v1.1.4] 같은 위치·유사 소음 자동 분석 → 합류/추가 기록 유도 (강제 차단 금지, 따로 올리기 선택 가능)
+      if (!isMasterVirtualMode()) {
+        const dupMatch = findSimilarActivePostsV114(draftPayload);
+        if (dupMatch && dupMatch.post) {
+          openDuplicateGuideModalV114(dupMatch, draftPayload, doCreateNewPost);
+          return;
+        }
+      }
+
+      await doCreateNewPost();
     };
 
     document.getElementById('btn-done-go-map').onclick = () => {
@@ -7918,7 +8939,7 @@ assignDongResidentSeq(
     pushNavGuard('root');
     goScreen('screen-splash', true);
   </script>
-<script src="./social-auth.js?v=1.1.3"></script>
-<script src="./app-patch-v1.1.0.js?v=1.1.3"></script>
+<script src="./social-auth.js?v=1.1.4"></script>
+<script src="./app-patch-v1.1.0.js?v=1.1.4"></script>
 </body>
 </html>

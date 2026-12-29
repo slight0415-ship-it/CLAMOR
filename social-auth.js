@@ -1,5 +1,5 @@
 /* ==========================================================================
-   53데시벨 (53dB) v1.1.3 소셜 로그인(카카오·네이버) + 이메일 인증 연동 모듈
+   53데시벨 (53dB) v1.1.4 소셜 로그인(카카오·네이버) + 이메일 인증 연동 모듈
    - Cloudflare Workers 중계 서버(decibel-auth) + Firebase Custom Token 인증
    - 기존 index.html 본문을 건드리지 않고 </body> 직전 1줄 연결로 동작
    ========================================================================== */
@@ -7,7 +7,7 @@
   'use strict';
 
   const SOCIAL_CONFIG = {
-    VERSION: 'v1.1.3',
+    VERSION: 'v1.1.4',
     WORKER_URL: 'https://decibel-auth.53decibel-official.workers.dev',
     REDIRECT_URI: 'https://slight0415-ship-it.github.io/CLAMOR/',
     KAKAO_REST_API_KEY: 'd96f62f502c3ee1ab40567b45a99e338',
@@ -294,7 +294,7 @@
   }
 
 
-  /* [v1.1.3] 무료 이메일 6자리 본인인증 Worker 연동 (카카오·네이버·구글 전 회원 공통) */
+  /* [v1.1.4] 무료 이메일 6자리 본인인증 Worker 연동 (카카오·네이버·구글 전 회원 공통) */
   window.DB53_WORKER_URL = SOCIAL_CONFIG.WORKER_URL;
 
   window.sendEmailOtpV113 = async function (email, uid) {

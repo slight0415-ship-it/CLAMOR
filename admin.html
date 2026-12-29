@@ -486,7 +486,7 @@
         <div class="brand-logo">53dB</div>
         <div class="brand-meta">
           <strong>53데시벨 Admin</strong>
-          <span>플랫폼 통합 관제 · v1.1.3</span>
+          <span>플랫폼 통합 관제 · v1.1.4</span>
         </div>
       </div>
 
@@ -760,7 +760,7 @@ function fmtDate(ts) {
       return orCnt + cmts.length + repCnt;
     }
 
-    /* [v1.1.3] 53데시벨 본앱과 100% 동일한 NRI(타지역 0점·반대의견 분석) 및 실내/실외 3차원 동적 임계치 계산 */
+    /* [v1.1.4] 53데시벨 본앱과 100% 동일한 NRI(타지역 0점·반대의견 분석) 및 실내/실외 3차원 동적 임계치 계산 */
     function isRecordLocalAdmin(rec, post) {
       if (!rec) return false;
       if (rec.isLocal === false || rec.isUnsetDong === true) return false;
@@ -810,6 +810,108 @@ function fmtDate(ts) {
       return { penalty, bonus, netAdj: bonus - penalty, excuseCount, generalOppCount, rebuttedCount };
     }
 
+    function calcDistMetersAdminV114(lat1, lng1, lat2, lng2) {
+      const a1 = Number(lat1), o1 = Number(lng1), a2 = Number(lat2), o2 = Number(lng2);
+      if (!Number.isFinite(a1) || !Number.isFinite(o1) || !Number.isFinite(a2) || !Number.isFinite(o2)) return Infinity;
+      const dLat = (a2 - a1) * 111320;
+      const avgLat = ((a1 + a2) / 2) * Math.PI / 180;
+      const dLng = (o2 - o1) * 111320 * Math.cos(avgLat);
+      return Math.sqrt(dLat * dLat + dLng * dLng);
+    }
+
+    function getKstDateKeyAdminV114(ts) {
+      const n = Number(ts) || 0;
+      if (!n) return '';
+      const d = new Date(n + 9 * 3600 * 1000);
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function getAuthorFollowupStatsAdminV114(post) {
+      if (!post) return { totalRecords: 1, followupCount: 0, distinctDays: 1, latestActivityAt: 0 };
+      const originActor = String(post.authorAccountId || '');
+      const baseTs = Number(post.timestamp || post.createdAt || 0);
+      const daySet = new Set();
+      if (baseTs > 0) daySet.add(getKstDateKeyAdminV114(baseTs));
+      let followupCount = 0;
+      let latestActivityAt = Math.max(baseTs, Number(post.lastActivityAt || 0));
+      (post.originReplies || []).forEach((r) => {
+        if (!r) return;
+        const rTs = Number(r.timestamp || 0);
+        if (rTs > latestActivityAt) latestActivityAt = rTs;
+        if (r.isOpposite || r.isOppose) return;
+        const rDepth = Math.max(1, Number(r.depth) || 1);
+        const isAuthorSelf = Boolean(r.isAuthorFollowup) || Boolean(rDepth === 1 && originActor && r.actorId && String(r.actorId) === originActor);
+        if (isAuthorSelf) {
+          followupCount++;
+          if (rTs > 0) daySet.add(getKstDateKeyAdminV114(rTs));
+        }
+      });
+      return { totalRecords: 1 + followupCount, followupCount, distinctDays: Math.max(1, daySet.size), latestActivityAt };
+    }
+
+    function getCategoryClusterAdminV114(cat, space) {
+      const c = String(cat || '').trim();
+      if (/고성|욕설|싸움|노래|음악/.test(c)) return 'shout';
+      if (/발망치|뛰는|물건충격|가구/.test(c)) return 'impact';
+      if (/반려동물|짖/.test(c)) return 'pet';
+      if (/화장실|배관|가전/.test(c)) return 'pipe';
+      if (/바이크|차량/.test(c)) return 'vehicle';
+      if (/공사|기계/.test(c)) return 'const';
+      return `${space || ''}_${c}`;
+    }
+
+    function normalizeBldgKeyAdminV114(name) {
+      return String(name || '').toLowerCase().replace(/\s+/g, '').replace(/(지하층|지하|층)$/g, (m) => (m === '지하층' ? '지하' : m)).trim();
+    }
+
+    function isDuplicatePairAdminV114(a, b) {
+      if (!a || !b || a.retainedBy || b.retainedBy || a.status === 'resolved' || b.status === 'resolved') return false;
+      if (!a.authorAccountId || !b.authorAccountId || String(a.authorAccountId) !== String(b.authorAccountId)) return false;
+      const distM = calcDistMetersAdminV114(a.lat, a.lng, b.lat, b.lng);
+      const sameDong = Boolean(a.adminDong && b.adminDong && String(a.adminDong).trim() === String(b.adminDong).trim());
+      const bA = normalizeBldgKeyAdminV114(a.bldgName || a.roadAddr);
+      const bB = normalizeBldgKeyAdminV114(b.bldgName || b.roadAddr);
+      const sameBldg = Boolean(bA && bB && (bA === bB || (bA.length >= 2 && bB.length >= 2 && (bA.includes(bB) || bB.includes(bA)))));
+      if (!((distM <= 35) || (sameDong && sameBldg && distM <= 85))) return false;
+      const exactCat = String(a.category || '').trim() === String(b.category || '').trim();
+      const sameCluster = (a.space === b.space) && (getCategoryClusterAdminV114(a.category, a.space) === getCategoryClusterAdminV114(b.category, b.space));
+      if (!exactCat && !sameCluster) return false;
+      if (a.space === 'indoor' && b.space === 'indoor') {
+        const fA = Number(a.floor) || 0, fB = Number(b.floor) || 0;
+        if (fA > 0 && fB > 0 && !a.floorUnknown && !b.floorUnknown && Math.abs(fA - fB) > 1) return false;
+      }
+      return true;
+    }
+
+    function findAdminDupGroupsV114() {
+      const cands = (adminState.posts || []).filter((p) => p && p.id && !p.retainedBy && p.status !== 'resolved' && p.authorAccountId);
+      const visited = new Set();
+      const groups = [];
+      for (let i = 0; i < cands.length; i++) {
+        if (visited.has(cands[i].id)) continue;
+        const queue = [cands[i]];
+        const comp = [];
+        visited.add(cands[i].id);
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          comp.push(cur);
+          for (let j = 0; j < cands.length; j++) {
+            const x = cands[j];
+            if (visited.has(x.id)) continue;
+            if (isDuplicatePairAdminV114(cur, x)) {
+              visited.add(x.id);
+              queue.push(x);
+            }
+          }
+        }
+        if (comp.length >= 2) {
+          comp.sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+          groups.push(comp);
+        }
+      }
+      return groups;
+    }
+
     function computePostMetrics(post) {
       const baseHour = ((Number(post.hour) % 24) + 24) % 24;
       const comments = post.comments || [];
@@ -819,10 +921,21 @@ function fmtDate(ts) {
       let localWitnessCmts = 0;
       const localTexts = [post.content || ''];
 
+      const isAuthorSelfRec = (rec) => {
+        if (!rec) return false;
+        if (rec.isAuthorFollowup) return true;
+        if (post.authorAccountId && rec.actorId && String(rec.actorId) === String(post.authorAccountId)) return true;
+        return false;
+      };
+
       (post.originReplies || []).forEach((r, i) => {
-        if (!r || r.isOpposite || r.isOppose || !isRecordLocalAdmin(r, post)) return;
-        uniqueParticipants.add(r.actorId || r.author || `or-${i}`);
-        localWitnessCmts++;
+        if (!r || r.isOpposite || r.isOppose) return;
+        const selfRec = isAuthorSelfRec(r);
+        if (!selfRec && !isRecordLocalAdmin(r, post)) return;
+        if (!selfRec) {
+          uniqueParticipants.add(r.actorId || r.author || `or-${i}`);
+          localWitnessCmts++;
+        }
         if (r.text) localTexts.push(r.text);
       });
       if (empRecords) {
@@ -835,14 +948,18 @@ function fmtDate(ts) {
       }
       comments.forEach((c, i) => {
         if (c && !c.isOpposite && !c.isOppose && isRecordLocalAdmin(c, post)) {
-          uniqueParticipants.add(c.actorId || c.author || `cmt-${i}`);
-          localWitnessCmts++;
+          if (!isAuthorSelfRec(c)) {
+            uniqueParticipants.add(c.actorId || c.author || `cmt-${i}`);
+            localWitnessCmts++;
+          }
           if (c.text) localTexts.push(c.text);
         }
         (c.replies || []).forEach((r, ri) => {
           if (!r || r.isOpposite || r.isOppose || !isRecordLocalAdmin(r, post)) return;
-          uniqueParticipants.add(r.actorId || r.author || `rep-${i}-${ri}`);
-          localWitnessCmts++;
+          if (!isAuthorSelfRec(r)) {
+            uniqueParticipants.add(r.actorId || r.author || `rep-${i}-${ri}`);
+            localWitnessCmts++;
+          }
           if (r.text) localTexts.push(r.text);
         });
       });
@@ -856,7 +973,14 @@ function fmtDate(ts) {
       const sPhys = sDb + (isImpulseShock ? 10 : 5);
       const sNight = (baseHour >= 22 || baseHour <= 5) ? 20 : ((baseHour <= 7 || baseHour >= 20) ? 12 : 6);
       const dayStr = String(post.day || '');
-      const sRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5));
+      const fStats = getAuthorFollowupStatsAdminV114(post);
+      const baseRep = /매일/.test(dayStr) ? 15 : (/주\s*2|주\s*3/.test(dayStr) ? 12 : (/며칠/.test(dayStr) ? 9 : 5));
+      const verifiedRep = (fStats.distinctDays >= 4 || fStats.totalRecords >= 5)
+        ? 15
+        : ((fStats.distinctDays >= 3 || fStats.totalRecords >= 4)
+          ? 14
+          : ((fStats.distinctDays >= 2 || fStats.totalRecords >= 3) ? 12 : (fStats.totalRecords >= 2 ? 9 : 0)));
+      const sRep = Math.min(15, Math.max(baseRep, verifiedRep));
       const totalCmt = getTotalCommentCount(post);
       const sPeer = Math.min(30, Math.min(21, uniqueCnt * 7) + Math.min(9, localWitnessCmts * 3));
       const oppAnalysis = analyzeOppositeAdmin(post);
@@ -945,7 +1069,7 @@ function fmtDate(ts) {
       const lawyerAgreeRate = Math.min(100, Math.round((lawyerVotes / threshold) * 100));
       const isLawyerReady = participatingHouseholds >= threshold && lawyerVotes >= requiredLawyerVotes;
 
-      return { nri, threshold, scopeDesc, participatingHouseholds, lawyerVotes, requiredLawyerVotes, lawyerAgreeRate, isLawyerReady, totalCmt, oppAnalysis };
+      return { nri, threshold, scopeDesc, participatingHouseholds, lawyerVotes, requiredLawyerVotes, lawyerAgreeRate, isLawyerReady, totalCmt, oppAnalysis, authorLogCount: fStats.totalRecords, authorDistinctDays: fStats.distinctDays };
     }
 
     function getLawyerStatus(l) {
@@ -1355,7 +1479,29 @@ function fmtDate(ts) {
         return;
       }
 
-      wrap.innerHTML = `<table>
+      const dupGroups = findAdminDupGroupsV114();
+      const postToGroupMap = new Map();
+      dupGroups.forEach((g, gi) => g.forEach((gp) => postToGroupMap.set(gp.id, { group: g, idx: gi })));
+      window._adminDupGroupsV114 = dupGroups;
+
+      const dupAlertHtml = dupGroups.length ? `
+        <div style="margin-bottom:14px; padding:12px 14px; border-radius:12px; background:#EFF6FF; border:1.5px solid #93C5FD; display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:13.5px; font-weight:800; color:#1E3A8A;">🔁 동일 작성자·같은 위치 중복 제보 묶음 ${dupGroups.length}건 감지 (비상용 안전 병합 지원)</div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${dupGroups.map((g, gi) => {
+              const first = g[0];
+              return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#FFFFFF; border:1px solid #DBEAFE; border-radius:10px; padding:8px 11px;">
+                <div style="font-size:12.5px; color:#1E293B;">
+                  <strong>${esc(first.author)}</strong> · ${esc(first.sigungu || '')} ${esc(first.adminDong || '')} (${esc(first.bldgName || first.roadAddr || '')}) · <strong>${esc(first.category)}</strong> — <strong style="color:#1D4ED8;">총 ${g.length}건</strong>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="mergeDuplicateGroupAdmin(${gi})">최초 글로 ${g.length}건 안전 병합</button>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      wrap.innerHTML = dupAlertHtml + `<table>
         <thead>
           <tr>
             <th>등록일시</th>
@@ -1383,6 +1529,7 @@ function fmtDate(ts) {
               </td>
               <td class="td-content">
                 <span class="badge badge-gray" style="margin-bottom:4px;">${esc(p.category)}</span>
+                ${m.authorLogCount >= 2 ? `<span class="badge badge-blue" style="margin-bottom:4px; margin-left:4px;">누적 ${m.authorLogCount}회</span>` : ''}
                 <div style="font-size:13px;">${esc(p.content)}</div>
                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">공감 ${p.empathyCount || 0} · 댓글 ${m.totalCmt}</div>
               </td>
@@ -1406,6 +1553,7 @@ function fmtDate(ts) {
               </td>
               <td style="white-space:nowrap;">
                 <button type="button" class="btn btn-soft btn-sm" onclick="inspectComments('${esc(p.id)}')">댓글(${m.totalCmt})</button>
+                ${postToGroupMap.has(p.id) ? `<button type="button" class="btn btn-primary btn-sm" onclick="mergeDuplicateGroupAdmin(${postToGroupMap.get(p.id).idx})">병합(${postToGroupMap.get(p.id).group.length})</button>` : ''}
                 <button type="button" class="btn btn-red btn-sm" onclick="deletePostAdmin('${esc(p.id)}')">삭제</button>
               </td>
             </tr>`;
@@ -1427,6 +1575,133 @@ function fmtDate(ts) {
         await db.collection('posts').doc(postId).set({ retainedBy: null }, { merge: true });
         showToast('수임 상태가 해제되었습니다.');
       } catch (e) { showToast('해제 실패'); }
+    };
+
+    window.mergeDuplicateGroupAdmin = async function(groupIdx) {
+      const grp = (window._adminDupGroupsV114 || [])[groupIdx];
+      if (!Array.isArray(grp) || grp.length < 2) {
+        showToast('병합할 중복 묶음을 찾지 못했습니다.');
+        return;
+      }
+      const sorted = [...grp].sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+      const basePost = JSON.parse(JSON.stringify(sorted[0]));
+      const dupPosts = sorted.slice(1);
+      const preview = dupPosts.map((d, i) => `  ${i + 1}. ${fmtDate(d.timestamp)} · "${String(d.content || '').slice(0, 30)}"`).join('\n');
+      if (!confirm(
+        `[비상용 중복 안전 병합]\n` +
+        `${basePost.author}님의 같은 위치 중복 제보 ${sorted.length}건을 최초 글 1건으로 병합하시겠습니까?\n\n` +
+        `[기준 최초 제보] ${fmtDate(basePost.timestamp)} · ${basePost.category}\n` +
+        `[추가 기록으로 통합될 글 ${dupPosts.length}건]\n${preview}\n\n` +
+        `※ 모든 내용·날짜·공감·댓글·법적찬성이 최초 글 아래 시간순으로 보존된 뒤 중복 카드만 삭제됩니다.`
+      )) return;
+
+      if (!Array.isArray(basePost.originReplies)) basePost.originReplies = [];
+      if (!Array.isArray(basePost.comments)) basePost.comments = [];
+      if (!Array.isArray(basePost.empathyRecords)) basePost.empathyRecords = [];
+      if (!Array.isArray(basePost.empathyHours)) basePost.empathyHours = [];
+      if (!Array.isArray(basePost.lawyerVoteUids)) basePost.lawyerVoteUids = [];
+
+      const existingReplyIds = new Set(basePost.originReplies.map((r) => r && r.id).filter(Boolean));
+      const existingMergedFrom = new Set(basePost.originReplies.map((r) => r && r.mergedFromPostId).filter(Boolean));
+      const existingCmtIds = new Set(basePost.comments.map((c) => c && c.id).filter(Boolean));
+      const empMap = new Map();
+      basePost.empathyRecords.forEach((rec, i) => {
+        if (!rec) return;
+        const k = rec.actorId || rec.uid || `base-${i}`;
+        if (!empMap.has(k)) empMap.set(k, rec);
+      });
+      const lawSet = new Set(basePost.lawyerVoteUids.filter(Boolean));
+
+      let maxWho = Number(basePost.whoLevel) || 2;
+      let maxActAt = Math.max(Number(basePost.timestamp || 0), Number(basePost.lastActivityAt || 0));
+
+      dupPosts.forEach((dp) => {
+        if (Number(dp.whoLevel) > maxWho) maxWho = Number(dp.whoLevel);
+        const dpTs = Number(dp.timestamp || Date.now());
+        if (dpTs > maxActAt) maxActAt = dpTs;
+        if (Number(dp.lastActivityAt || 0) > maxActAt) maxActAt = Number(dp.lastActivityAt);
+
+        if (!existingMergedFrom.has(dp.id)) {
+          const mgId = 'mg-' + dp.id;
+          if (!existingReplyIds.has(mgId)) {
+            existingReplyIds.add(mgId);
+            existingMergedFrom.add(dp.id);
+            basePost.originReplies.push({
+              id: mgId,
+              mergedFromPostId: dp.id,
+              isAuthorFollowup: true,
+              author: dp.author || basePost.author || '제보자',
+              authorSido: String(dp.sido || basePost.sido || '').replace(/(특별자치시|특별자치도|광역시|특별시|도)$/, ''),
+              authorSigungu: dp.sigungu || basePost.sigungu || '',
+              authorDong: dp.adminDong || basePost.adminDong || '',
+              isUnsetDong: false,
+              isLocal: true,
+              actorId: dp.authorAccountId || basePost.authorAccountId || '',
+              text: dp.content || `${dp.category || '소음'} 추가 피해 기록`,
+              followupDay: dp.day || '',
+              followupHour: dp.hour,
+              followupWhoLevel: dp.whoLevel || 2,
+              depth: 1,
+              replyToAuthor: '',
+              replyToActorId: basePost.authorAccountId || '',
+              isOpposite: false,
+              likes: 0,
+              likedBy: [],
+              timestamp: dpTs
+            });
+          }
+        }
+        (dp.originReplies || []).forEach((r) => {
+          if (!r || !r.id || existingReplyIds.has(r.id)) return;
+          existingReplyIds.add(r.id);
+          basePost.originReplies.push(r);
+          if (Number(r.timestamp || 0) > maxActAt) maxActAt = Number(r.timestamp);
+        });
+        (dp.comments || []).forEach((c) => {
+          if (!c || !c.id || existingCmtIds.has(c.id)) return;
+          existingCmtIds.add(c.id);
+          basePost.comments.push(c);
+          if (Number(c.timestamp || 0) > maxActAt) maxActAt = Number(c.timestamp);
+        });
+        (dp.empathyRecords || []).forEach((rec, idx) => {
+          if (!rec) return;
+          const k = rec.actorId || rec.uid || `dup-${dp.id}-${idx}`;
+          if (!empMap.has(k)) empMap.set(k, rec);
+        });
+        (dp.lawyerVoteUids || []).forEach((u) => { if (u) lawSet.add(u); });
+      });
+
+      basePost.originReplies.sort((a, b) => (Number(a && a.timestamp) || 0) - (Number(b && b.timestamp) || 0));
+      basePost.comments.sort((a, b) => (Number(a && a.timestamp) || 0) - (Number(b && b.timestamp) || 0));
+      const mergedEmp = Array.from(empMap.values());
+      const mergedEmpHours = mergedEmp.filter((r) => r && isRecordLocalAdmin(r, basePost)).map((r) => Number(r.hour ?? basePost.hour));
+      const mergedLawUids = Array.from(lawSet);
+      const statsAfter = getAuthorFollowupStatsAdminV114(basePost);
+
+      try {
+        // 1단계: 기준 최초 제보에 통합 데이터 저장
+        await db.collection('posts').doc(basePost.id).update({
+          originReplies: basePost.originReplies,
+          comments: basePost.comments,
+          empathyRecords: mergedEmp,
+          empathyCount: mergedEmp.length,
+          empathyHours: mergedEmpHours,
+          lawyerVoteUids: mergedLawUids,
+          lawyerVotes: mergedLawUids.length,
+          whoLevel: maxWho,
+          lastActivityAt: maxActAt,
+          authorLogCount: statsAfter.totalRecords,
+          mergedCount: (Number(basePost.mergedCount) || 0) + dupPosts.length
+        });
+        // 2단계: 저장 성공 확인 후 중복 문서 정리
+        for (let i = 0; i < dupPosts.length; i++) {
+          await db.collection('posts').doc(dupPosts[i].id).delete();
+        }
+        showToast(`✓ 중복 제보 ${sorted.length}건을 최초 글(누적 ${statsAfter.totalRecords}회)로 안전 병합했습니다.`);
+      } catch (e) {
+        console.error('[admin v1.1.4] merge err:', e);
+        showToast('병합 중 오류가 발생했습니다. 원본 기록은 손실 없이 보관됩니다.');
+      }
     };
 
     window.deletePostAdmin = async function(postId) {
