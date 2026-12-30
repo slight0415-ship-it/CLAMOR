@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <meta name="theme-color" content="#0B1B44" />
+  <link rel="manifest" href="./manifest.json?v=1.1.6" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
   <script>
     (function () {
       try {
@@ -9,8 +12,18 @@
         if (sp.has('code') || sp.has('error')) {
           sp.set('from_root', '1');
           window.location.replace('./app.html?' + sp.toString() + (window.location.hash || ''));
+          return;
+        }
+        if (sp.get('install') === '1') {
+          window.location.replace('./app.html?install=1' + (window.location.hash || ''));
+          return;
         }
       } catch (e) {}
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js?v=1.1.6').catch(function () {});
+        });
+      }
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />

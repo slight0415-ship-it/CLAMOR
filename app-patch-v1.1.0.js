@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.5';
-  const PATCH_BUILD_ID = 'v1.1.5';
+  const DISPLAY_APP_VERSION = 'v1.1.6';
+  const PATCH_BUILD_ID = 'v1.1.6';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -8702,21 +8702,22 @@ function openRecentViewsB157(onSelectAction) {
   let lastReminderCheckAtV114 = 0;
   let notifActiveFilterV113 = 'all';
 
-  /* [v1.1.5] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
+  /* [v1.1.6] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
   const SYS_NOTICE_READ_KEY_V115 = '53db_sys_notices_read_v115';
   const SYSTEM_NOTICES_V115 = [
     {
-      id: 'notice-domain-53db-v115',
+      id: 'notice-domain-53db-v116',
       tag: '안내',
       tagCls: 'act',
       title: '[안내] 53데시벨 주소가 더 짧고 쉬워졌습니다',
       lines: [
         '이제 https://53db.kr 로 편하게 들어오실 수 있습니다.',
         '지금 보시는 화면 그대로 계속 쓰셔도 공감·댓글·지도 모두 잘 됩니다.',
-        '바탕화면 아이콘을 새로 바꾸고 싶으시면, 기존 아이콘을 지우신 뒤 아래 주소를 눌러 다시 추가해 주세요.'
+        '바탕화면 아이콘을 새로 설치하시려면, 기존 아이콘을 지우신 뒤 아래 주소를 눌러 바로 설치해 주세요.'
       ],
-      linkUrl: 'https://53db.kr',
-      linkLabel: '👉 https://53db.kr',
+      linkUrl: 'https://53db.kr/app.html?install=1',
+      linkLabel: '👉 https://53db.kr (누르면 바로 설치)',
+      isInstallLink: true,
       timeLabel: '2026.12.30 공지'
     },
     {
@@ -8725,12 +8726,12 @@ function openRecentViewsB157(onSelectAction) {
       tagCls: 'sup',
       title: '[패치 완료 · ' + DISPLAY_APP_VERSION + '] 수정패치 작업을 마쳤습니다',
       lines: [
-        '12/30 16:20경 홈페이지·앱 주소 분리, 구버전 캐시 자동 정리 및 동네 미설정 순번 개선 패치를 완료했습니다.',
+        '12/30 16:45경 안드로이드 원클릭 앱 설치 연결 및 홈페이지·앱 설치 경로 통합 패치를 완료했습니다.',
         '작업 중 잠시 이용에 불편을 드렸다면 죄송합니다. 늘 함께해 주셔서 감사합니다.'
       ],
       linkUrl: '',
       linkLabel: '',
-      timeLabel: '2026.12.30 16:20'
+      timeLabel: '2026.12.30 16:45'
     }
   ];
 
@@ -9135,6 +9136,25 @@ function openRecentViewsB157(onSelectAction) {
         ev.stopPropagation();
         const sid = aEl.dataset.sysNtfLink;
         if (sid) markSysNoticeReadV115(sid);
+        const href = aEl.getAttribute('href') || '';
+        if (href.includes('install=1')) {
+          if (isStandaloneAppV116() && location.hostname === '53db.kr') {
+            ev.preventDefault();
+            safeToast('✓ 이미 새 53데시벨 앱으로 이용 중이십니다!');
+            return;
+          }
+          if (window.__db53DeferredInstallPrompt) {
+            ev.preventDefault();
+            triggerNativeInstallV116();
+            return;
+          }
+          if (location.hostname === '53db.kr' && location.pathname.endsWith('/app.html')) {
+            ev.preventDefault();
+            el.hidden = true;
+            openAndroidInstallModalV116();
+            return;
+          }
+        }
       };
     });
     body.querySelectorAll('[data-b168-post-id]').forEach((btn) => {
@@ -9944,7 +9964,7 @@ if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
       }
       document.querySelectorAll('.sp-ver-pill, .ver-mini-tag, .mp-ver-tag').forEach((el) => {
         const t = (el.textContent || '').trim();
-        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-4])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
+        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-5])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
       });
       const replayBtn = document.getElementById('btn-replay-splash');
       if (replayBtn && replayBtn.dataset.b173ReplayBound !== '1') {
@@ -12886,6 +12906,203 @@ try {
     } catch (e) {}
   }
 
+  /* ============================================================================
+     [v1.1.6] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
+     ============================================================================ */
+  function isStandaloneAppV116() {
+    try {
+      return Boolean(
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true ||
+        (document.referrer && document.referrer.startsWith('android-app://'))
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isAndroidInAppBrowserV116() {
+    const ua = navigator.userAgent || '';
+    return /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|BAND/i.test(ua);
+  }
+
+  function cleanInstallQueryV116() {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('install')) {
+        url.searchParams.delete('install');
+        const nextUrl = url.pathname + (url.search ? url.search : '') + (url.hash || '');
+        window.history.replaceState({}, document.title, nextUrl);
+      }
+    } catch (e) {}
+  }
+
+  async function triggerNativeInstallV116(modalEl) {
+    const promptEvt = window.__db53DeferredInstallPrompt;
+    if (!promptEvt) return false;
+    try {
+      window.__db53DeferredInstallPrompt = null;
+      await promptEvt.prompt();
+      const choice = await promptEvt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        cleanInstallQueryV116();
+        if (modalEl) {
+          const statusEl = modalEl.querySelector('#db53-install-status-v116');
+          if (statusEl) {
+            statusEl.textContent = '설치가 진행 중입니다. 잠시 후 바탕화면에서 53데시벨 아이콘을 확인해 주세요.';
+            statusEl.style.color = '#15803D';
+          }
+          setTimeout(() => { modalEl.remove(); }, 1800);
+        }
+        safeToast('✓ 53데시벨 앱 설치를 시작했습니다!');
+        return true;
+      } else {
+        safeToast('설치가 취소되었습니다. 알림함에서 언제든 다시 설치하실 수 있습니다.');
+        return true;
+      }
+    } catch (err) {
+      console.warn('[v1.1.6] install prompt err:', err);
+      return false;
+    }
+  }
+
+  function openAndroidInstallModalV116() {
+    if (isStandaloneAppV116()) {
+      cleanInstallQueryV116();
+      safeToast('✓ 이미 53데시벨 앱으로 이용 중이십니다!');
+      return;
+    }
+    const existing = document.getElementById('db53-install-modal-v116');
+    if (existing) existing.remove();
+
+    const wrap = document.createElement('div');
+    wrap.id = 'db53-install-modal-v116';
+    wrap.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:999999',
+      'background:rgba(15,23,42,0.62)', 'backdrop-filter:blur(3px)',
+      'display:flex', 'align-items:flex-end', 'justify-content:center',
+      'padding:16px', 'box-sizing:border-box'
+    ].join(';');
+
+    const inApp = isAndroidInAppBrowserV116();
+    const hasPrompt = Boolean(window.__db53DeferredInstallPrompt);
+
+    wrap.innerHTML =
+      '<div style="width:100%;max-width:440px;background:#FFFFFF;border-radius:22px;padding:24px 20px 20px;box-shadow:0 20px 50px rgba(15,23,42,0.28);font-family:Pretendard,-apple-system,sans-serif;text-align:center;">' +
+      '  <div style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#EFF6FF;color:#1D4ED8;font-size:12px;font-weight:800;margin-bottom:12px;">53데시벨 바로 설치</div>' +
+      '  <div style="font-size:19px;font-weight:800;color:#0F172A;letter-spacing:-0.02em;line-height:1.35;">바탕화면에 53데시벨 앱을<br>바로 설치할까요?</div>' +
+      '  <div id="db53-install-status-v116" style="margin-top:10px;font-size:13.5px;color:#475569;line-height:1.55;">' +
+      (inApp
+        ? '카카오톡·네이버 화면에서는 자동 설치가 제한됩니다.<br>오른쪽 메뉴(<b>⋮</b>) → <b>다른 브라우저(크롬)로 열기</b>를 눌러 주세요.'
+        : (hasPrompt
+            ? '바로 설치 준비가 완료되었습니다.<br>아래 파란 버튼만 한 번 누르시면 설치됩니다.'
+            : '아래 파란 버튼을 누르면 바로 설치가 진행됩니다.')) +
+      '  </div>' +
+      '  <div id="db53-install-fallback-v116" style="display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:13px;color:#334155;line-height:1.55;text-align:left;"></div>' +
+      '  <div style="display:flex;flex-direction:column;gap:8px;margin-top:18px;">' +
+      (inApp
+        ? '    <button type="button" id="db53-install-copy-btn" style="width:100%;height:50px;border:none;border-radius:14px;background:#1D4ED8;color:#FFFFFF;font-size:15.5px;font-weight:800;cursor:pointer;">설치 주소 복사하기</button>'
+        : '    <button type="button" id="db53-install-go-btn" style="width:100%;height:50px;border:none;border-radius:14px;background:#1D4ED8;color:#FFFFFF;font-size:15.5px;font-weight:800;cursor:pointer;">바탕화면에 앱 설치하기</button>') +
+      '    <button type="button" id="db53-install-close-btn" style="width:100%;height:42px;border:none;border-radius:12px;background:#F1F5F9;color:#475569;font-size:14px;font-weight:700;cursor:pointer;">닫기</button>' +
+      '  </div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+
+    const closeModal = () => {
+      cleanInstallQueryV116();
+      wrap.remove();
+    };
+
+    wrap.addEventListener('click', (e) => {
+      if (e.target === wrap) closeModal();
+    });
+
+    const closeBtn = wrap.querySelector('#db53-install-close-btn');
+    if (closeBtn) closeBtn.onclick = closeModal;
+
+    const copyBtn = wrap.querySelector('#db53-install-copy-btn');
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        const url = 'https://53db.kr/app.html?install=1';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            safeToast('설치 주소가 복사되었습니다. 크롬 주소창에 붙여넣어 주세요.');
+          }).catch(() => {
+            safeToast('크롬에서 https://53db.kr/app.html?install=1 로 열어 주세요.');
+          });
+        } else {
+          safeToast('크롬에서 https://53db.kr/app.html?install=1 로 열어 주세요.');
+        }
+      };
+    }
+
+    const goBtn = wrap.querySelector('#db53-install-go-btn');
+    const statusEl = wrap.querySelector('#db53-install-status-v116');
+    const fallbackEl = wrap.querySelector('#db53-install-fallback-v116');
+
+    if (goBtn) {
+      goBtn.onclick = async () => {
+        if (window.__db53DeferredInstallPrompt) {
+          await triggerNativeInstallV116(wrap);
+          return;
+        }
+        // 서비스워커 활성화 직후 이벤트 대기(최대 1.2초)
+        goBtn.disabled = true;
+        goBtn.textContent = '설치 창 준비 중...';
+        let waited = 0;
+        while (!window.__db53DeferredInstallPrompt && waited < 1200) {
+          await new Promise((r) => setTimeout(r, 150));
+          waited += 150;
+        }
+        goBtn.disabled = false;
+        goBtn.textContent = '바탕화면에 앱 설치하기';
+
+        if (window.__db53DeferredInstallPrompt) {
+          await triggerNativeInstallV116(wrap);
+          return;
+        }
+        if (fallbackEl) {
+          fallbackEl.style.display = 'block';
+          fallbackEl.innerHTML =
+            '<b>자동 설치 창이 열리지 않을 때 안내</b><br>' +
+            '1) 이미 바탕화면에 새 <b>53데시벨</b> 아이콘이 설치되어 있으면 자동 창이 다시 뜨지 않습니다.<br>' +
+            '2) 아직 설치 전이라면 브라우저 오른쪽 위 <b>⋮ 메뉴 → 앱 설치(또는 홈 화면에 추가)</b>를 눌러 주세요.';
+        }
+      };
+    }
+
+    const onReady = () => {
+      if (statusEl && !inApp) {
+        statusEl.textContent = '✓ 바로 설치 준비가 완료되었습니다! 아래 파란 버튼을 눌러 주세요.';
+        statusEl.style.color = '#1D4ED8';
+      }
+    };
+    const onDone = () => {
+      cleanInstallQueryV116();
+      wrap.remove();
+      safeToast('✓ 53데시벨 앱 설치가 완료되었습니다!');
+    };
+    window.addEventListener('db53:install-ready', onReady, { once: true });
+    window.addEventListener('db53:install-done', onDone, { once: true });
+  }
+
+  function setupAndroidInstallFlowV116() {
+    window.addEventListener('db53:install-done', () => {
+      cleanInstallQueryV116();
+      const existing = document.getElementById('db53-install-modal-v116');
+      if (existing) existing.remove();
+    });
+    try {
+      const sp = new URLSearchParams(window.location.search || '');
+      if (sp.get('install') === '1') {
+        setTimeout(() => {
+          openAndroidInstallModalV116();
+        }, 350);
+      }
+    } catch (e) {}
+  }
+
   function initPatchV110() {
     hookInnerHtmlAntiPurpleB153();
     neutralizeAllPurpleStylesheetsB153();
@@ -12934,6 +13151,7 @@ try {
     setupLocationGuard();
     setupBackButtonGuardV110();
     startDOMSchedulerV110();
+    setupAndroidInstallFlowV116();
 
     setTimeout(() => {
       if (isSplashActiveB155()) return;
