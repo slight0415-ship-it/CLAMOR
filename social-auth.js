@@ -9,7 +9,7 @@
   const SOCIAL_CONFIG = {
     VERSION: 'v1.1.4',
     WORKER_URL: 'https://decibel-auth.53decibel-official.workers.dev',
-REDIRECT_URI: '[https://53db.kr/](https://53db.kr/)',
+REDIRECT_URI: 'https://53db.kr/',
     KAKAO_REST_API_KEY: 'd96f62f502c3ee1ab40567b45a99e338',
     NAVER_CLIENT_ID: 'iHL8cdni9ndvxNIXnVuj'
   };
