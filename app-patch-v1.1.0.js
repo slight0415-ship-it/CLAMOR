@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.4';
-  const PATCH_BUILD_ID = 'v1.1.4';
+  const DISPLAY_APP_VERSION = 'v1.1.5';
+  const PATCH_BUILD_ID = 'v1.1.5';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -148,7 +148,7 @@
       try { return window.isRecordLocalV113(rec, post); } catch (e) {}
     }
     if (!rec) return false;
-    if (rec.isLocal === false || rec.isUnsetDong === true || rec.author === '동네 미설정') return false;
+    if (rec.isLocal === false || rec.isUnsetDong === true || String(rec.author || '').startsWith('동네 미설정')) return false;
     return true;
   }
 
@@ -8702,6 +8702,71 @@ function openRecentViewsB157(onSelectAction) {
   let lastReminderCheckAtV114 = 0;
   let notifActiveFilterV113 = 'all';
 
+  /* [v1.1.5] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
+  const SYS_NOTICE_READ_KEY_V115 = '53db_sys_notices_read_v115';
+  const SYSTEM_NOTICES_V115 = [
+    {
+      id: 'notice-domain-53db-v115',
+      tag: '안내',
+      tagCls: 'act',
+      title: '[안내] 53데시벨 주소가 더 짧고 쉬워졌습니다',
+      lines: [
+        '이제 https://53db.kr 로 편하게 들어오실 수 있습니다.',
+        '지금 보시는 화면 그대로 계속 쓰셔도 공감·댓글·지도 모두 잘 됩니다.',
+        '바탕화면 아이콘을 새로 바꾸고 싶으시면, 기존 아이콘을 지우신 뒤 아래 주소를 눌러 다시 추가해 주세요.'
+      ],
+      linkUrl: 'https://53db.kr',
+      linkLabel: '👉 https://53db.kr',
+      timeLabel: '2026.12.30 공지'
+    },
+    {
+      id: 'patch-done-' + DISPLAY_APP_VERSION,
+      tag: '패치 완료',
+      tagCls: 'sup',
+      title: '[패치 완료 · ' + DISPLAY_APP_VERSION + '] 수정패치 작업을 마쳤습니다',
+      lines: [
+        '12/30 16:20경 홈페이지·앱 주소 분리, 구버전 캐시 자동 정리 및 동네 미설정 순번 개선 패치를 완료했습니다.',
+        '작업 중 잠시 이용에 불편을 드렸다면 죄송합니다. 늘 함께해 주셔서 감사합니다.'
+      ],
+      linkUrl: '',
+      linkLabel: '',
+      timeLabel: '2026.12.30 16:20'
+    }
+  ];
+
+  function getReadSysNoticesV115() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SYS_NOTICE_READ_KEY_V115) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function isSysNoticeReadV115(id) {
+    return getReadSysNoticesV115().includes(id);
+  }
+  function markSysNoticeReadV115(id) {
+    if (!id) return;
+    try {
+      const list = getReadSysNoticesV115();
+      if (!list.includes(id)) {
+        list.push(id);
+        localStorage.setItem(SYS_NOTICE_READ_KEY_V115, JSON.stringify(list));
+      }
+    } catch (e) {}
+    updateNotifDotB169();
+  }
+  function markAllSysNoticesReadV115() {
+    try {
+      const ids = SYSTEM_NOTICES_V115.map((n) => n.id);
+      localStorage.setItem(SYS_NOTICE_READ_KEY_V115, JSON.stringify(ids));
+    } catch (e) {}
+  }
+  function getUnreadSysNoticeCountV115() {
+    const read = getReadSysNoticesV115();
+    return SYSTEM_NOTICES_V115.filter((n) => n && !read.includes(n.id)).length;
+  }
+
   function sendActivityNotifV113(payload) {
     try {
       if (!payload || !payload.recipientUid || !payload.postId) return;
@@ -8777,7 +8842,7 @@ function openRecentViewsB157(onSelectAction) {
   }
 
   function getUnreadActivityCountV113() {
-    return activityNotifsV113.filter((n) => n && !n.read).length;
+    return activityNotifsV113.filter((n) => n && !n.read).length + getUnreadSysNoticeCountV115();
   }
 
   function getLatestPostTsB169() {
@@ -8882,6 +8947,7 @@ function openRecentViewsB157(onSelectAction) {
 
   function markAllActivityNotifsReadV113() {
     const unread = activityNotifsV113.filter((x) => x && !x.read);
+    const unreadSys = getUnreadSysNoticeCountV115();
     unread.forEach((x) => {
       x.read = true;
       try {
@@ -8890,9 +8956,10 @@ function openRecentViewsB157(onSelectAction) {
         }
       } catch (e) {}
     });
+    markAllSysNoticesReadV115();
     updateNotifDotB169();
     renderNotifSheetBodyV113();
-    if (unread.length > 0) safeToast('모든 알림을 읽음 처리했습니다.');
+    if (unread.length > 0 || unreadSys > 0) safeToast('모든 알림을 읽음 처리했습니다.');
   }
 
   /* [v1.1.4] 2일(48시간) 이상 추가 기록 없는 본인 '발생 중' 제보 리마인더 자동 생성 */
@@ -8972,6 +9039,25 @@ function openRecentViewsB157(onSelectAction) {
     const body = el.querySelector('#b168-notif-body');
     const cards = [];
 
+    if (notifActiveFilterV113 === 'all' && SYSTEM_NOTICES_V115.length > 0) {
+      cards.push('<div class="b168-notif-sec-lbl">운영 안내 · 패치 소식</div>');
+      SYSTEM_NOTICES_V115.forEach((sn) => {
+        const read = isSysNoticeReadV115(sn.id);
+        const bodyHtml = (sn.lines || []).map((ln) => escB169(ln)).join('<br>');
+        const linkHtml = sn.linkUrl
+          ? '<div style="margin-top:8px;"><a href="' + escB169(sn.linkUrl) + '" target="_blank" rel="noopener noreferrer" data-sys-ntf-link="' + escB169(sn.id) + '" style="display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:800;color:#1D4ED8;text-decoration:underline;word-break:break-all;">' + escB169(sn.linkLabel || sn.linkUrl) + '</a></div>'
+          : '';
+        cards.push(
+          '<div class="b168-notif-card' + (read ? ' static' : ' unread') + '" data-sys-ntf-id="' + escB169(sn.id) + '" style="cursor:pointer;">' +
+          '  <span class="b168-notif-tag ' + escB169(sn.tagCls || 'act') + '">' + escB169(sn.tag || '안내') + '</span>' +
+          '  <div class="b168-notif-t">' + escB169(sn.title) + '</div>' +
+          '  <div class="b168-notif-s" style="line-height:1.58;">' + bodyHtml + linkHtml + '</div>' +
+          (sn.timeLabel ? '  <div class="b168-notif-time">' + escB169(sn.timeLabel) + '</div>' : '') +
+          '</div>'
+        );
+      });
+    }
+
     const filteredActs = activityNotifsV113.filter((n) => {
       if (!n) return false;
       if (notifActiveFilterV113 === 'cmt') return n.type === 'comment' || n.type === 'reply';
@@ -9034,6 +9120,23 @@ function openRecentViewsB157(onSelectAction) {
     }
 
     body.innerHTML = cards.join('');
+    body.querySelectorAll('[data-sys-ntf-id]').forEach((cardEl) => {
+      cardEl.onclick = () => {
+        const sid = cardEl.dataset.sysNtfId;
+        if (sid && !isSysNoticeReadV115(sid)) {
+          markSysNoticeReadV115(sid);
+          cardEl.classList.remove('unread');
+          cardEl.classList.add('static');
+        }
+      };
+    });
+    body.querySelectorAll('[data-sys-ntf-link]').forEach((aEl) => {
+      aEl.onclick = (ev) => {
+        ev.stopPropagation();
+        const sid = aEl.dataset.sysNtfLink;
+        if (sid) markSysNoticeReadV115(sid);
+      };
+    });
     body.querySelectorAll('[data-b168-post-id]').forEach((btn) => {
       btn.onclick = () => {
         const pid = btn.dataset.b168PostId;
@@ -9841,7 +9944,7 @@ if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
       }
       document.querySelectorAll('.sp-ver-pill, .ver-mini-tag, .mp-ver-tag').forEach((el) => {
         const t = (el.textContent || '').trim();
-        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.0)$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
+        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-4])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
       });
       const replayBtn = document.getElementById('btn-replay-splash');
       if (replayBtn && replayBtn.dataset.b173ReplayBound !== '1') {

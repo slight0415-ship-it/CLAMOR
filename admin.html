@@ -486,7 +486,7 @@
         <div class="brand-logo">53dB</div>
         <div class="brand-meta">
           <strong>53데시벨 Admin</strong>
-          <span>플랫폼 통합 관제 · v1.1.4</span>
+          <span>플랫폼 통합 관제 · v1.1.5</span>
         </div>
       </div>
 
@@ -764,7 +764,7 @@ function fmtDate(ts) {
     function isRecordLocalAdmin(rec, post) {
       if (!rec) return false;
       if (rec.isLocal === false || rec.isUnsetDong === true) return false;
-      if (rec.author === '동네 미설정') return false;
+      if (String(rec.author || '').startsWith('동네 미설정')) return false;
       if (rec.isLocal === true) return true;
       const pDong = String((post && post.adminDong) || '').replace(/\s+/g, '');
       const rDong = String(rec.authorDong || '').replace(/\s+/g, '');
