@@ -12,15 +12,15 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-<title>53데시벨 (v1.1.6)</title>
-<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.6" as="script">
+<title>53데시벨 (v1.1.7)</title>
+<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.7" as="script">
 <link rel="preload" href="./icon-192.png?v=1.1.0" as="image" fetchpriority="high">
-  <link rel="manifest" href="./manifest.json?v=1.1.6">
+  <link rel="manifest" href="./manifest.json?v=1.1.7">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="shortcut icon" href="./icon-192.png">
   <script>
-    /* [v1.1.6] 구버전 PWA 캐시 자동 정리 + 안드로이드 원클릭 설치 이벤트 조기 포착 */
+    /* [v1.1.7] 구버전 PWA 캐시 자동 정리 + 안드로이드 원클릭 설치 이벤트 조기 포착 */
     (function () {
       window.__db53DeferredInstallPrompt = null;
       window.__db53AppInstalled = false;
@@ -35,7 +35,7 @@
         try { window.dispatchEvent(new CustomEvent('db53:install-done')); } catch (err) {}
       });
 
-      const MIGRATE_KEY = '53db_cache_migrated_v116';
+      const MIGRATE_KEY = '53db_cache_migrated_v117';
       const isOAuthFlow = /[?&](code|state|error)=/.test(window.location.search || '');
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -43,13 +43,13 @@
             if (!localStorage.getItem(MIGRATE_KEY)) {
               if ('caches' in window) {
                 caches.keys().then((keys) => Promise.all(
-                  keys.filter((k) => k !== '53db-shell-v116').map((k) => caches.delete(k))
+                  keys.filter((k) => k !== '53db-shell-v117').map((k) => caches.delete(k))
                 )).catch(() => {});
               }
               localStorage.setItem(MIGRATE_KEY, '1');
             }
           } catch (e) {}
-          navigator.serviceWorker.register('./sw.js?v=1.1.6').then((reg) => {
+          navigator.serviceWorker.register('./sw.js?v=1.1.7').then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
             if (!isOAuthFlow && reg && reg.waiting) {
               try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
@@ -2533,7 +2533,7 @@
     <section class="screen" id="screen-splash">
       <div id="splash-v115-root" data-sp15-ssr="1">
         <div class="sp15-topbar">
-          <span class="sp15-ver">v1.1.6</span>
+          <span class="sp15-ver">v1.1.7</span>
           <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>
         </div>
         <div class="sp15-header">
@@ -2578,7 +2578,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.6</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.7</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -2668,7 +2668,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v1.1.6</span>
+              <span class="ver-mini-tag">v1.1.7</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -3107,7 +3107,7 @@
               <span style="color:#E2E8F0;">|</span>
               <button type="button" class="mp-link-btn danger" id="btn-acc-delete">회원 탈퇴</button>
             </div>
-            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.6</span>
+            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.7</span>
           </div>
         </div>
 
@@ -3350,7 +3350,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.1.6';
+    const APP_VERSION = 'v1.1.7';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -4234,6 +4234,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
             state.user.homeDong = cleanDong;
             if (finalSido) state.user.sido = finalSido;
             if (finalSigungu) state.user.sigungu = finalSigungu;
+            if (extra && Number.isFinite(Number(extra.lat)) && Number.isFinite(Number(extra.lng))) {
+              state.user.homeLat = Number(extra.lat);
+              state.user.homeLng = Number(extra.lng);
+            }
           }
           try { localStorage.setItem(localKey, String(assigned)); } catch (e) {}
           setTimeout(() => {
@@ -4308,7 +4312,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.ensureUserUnsetSeq = ensureUserUnsetSeq;
 
-    /* [v1.1.6] 동네 설정 완료 시 본인이 작성했던 기존 '동네 미설정' 댓글·답글·공감 작성자 표기 자동 전환 */
+    /* [v1.1.7] 동네 설정 완료 시 본인이 작성했던 기존 '동네 미설정' 댓글·답글·공감 작성자 표기 자동 전환 */
     async function syncUserUnsetCommentsOnDongSetV115(uid, sido, sigungu, dong, seq) {
       if (!uid || !dong || !seq || !Array.isArray(state.posts)) return;
       const shortSido = shortenSidoV113(sido || '');
@@ -4360,7 +4364,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         }
         if (Object.keys(fieldsToUpdate).length > 0) {
           anyChanged = true;
-          try { await fbUpdatePostFieldsV114(post.id, fieldsToUpdate); } catch (e) { console.warn('[v1.1.6] syncUnset post warn:', post.id, e); }
+          try { await fbUpdatePostFieldsV114(post.id, fieldsToUpdate); } catch (e) { console.warn('[v1.1.7] syncUnset post warn:', post.id, e); }
         }
       }
       if (anyChanged) {
@@ -4391,6 +4395,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
               state.user.residentDongKey = d.residentDongKey || '';
               state.user.sido = d.sido || '';
               state.user.sigungu = d.sigungu || '';
+              if (Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lng))) {
+                state.user.homeLat = Number(d.lat);
+                state.user.homeLng = Number(d.lng);
+              }
               try { localStorage.setItem(localKey, String(seq)); } catch (e) {}
               return seq;
             }
@@ -4450,8 +4458,10 @@ function buildDongCounterKey(sido, sigungu, dong) {
       let sido = String(u.sido || '').trim();
       let sigungu = String(u.sigungu || '').trim();
       let seq = Number(u.residentSeq) || 0;
+      let lat = Number.isFinite(Number(u.homeLat)) ? Number(u.homeLat) : (Number.isFinite(Number(u.lat)) ? Number(u.lat) : null);
+      let lng = Number.isFinite(Number(u.homeLng)) ? Number(u.homeLng) : (Number.isFinite(Number(u.lng)) ? Number(u.lng) : null);
 
-      if (uid && (!dong || !sido || !sigungu || !seq)) {
+      if (uid && (!dong || !sido || !sigungu || !seq || lat === null || lng === null)) {
         try {
           const b173 = JSON.parse(localStorage.getItem('53db_user_dong_profile_v1') || '{}');
           const p = b173 && b173[uid];
@@ -4459,6 +4469,8 @@ function buildDongCounterKey(sido, sigungu, dong) {
             if (!dong && isValidDongNameV113(p.homeDong || p.dong || p.adminDong)) dong = String(p.homeDong || p.dong || p.adminDong).trim();
             if (!sido && p.sido) sido = String(p.sido).trim();
             if (!sigungu && p.sigungu) sigungu = String(p.sigungu).trim();
+            if (lat === null && Number.isFinite(Number(p.lat))) lat = Number(p.lat);
+            if (lng === null && Number.isFinite(Number(p.lng))) lng = Number(p.lng);
           }
         } catch (e) {}
         try {
@@ -4474,6 +4486,8 @@ function buildDongCounterKey(sido, sigungu, dong) {
           if (hd && !dong && isValidDongNameV113(hd.dong)) dong = String(hd.dong).trim();
           if (hd && !sido && hd.sido) sido = String(hd.sido).trim();
           if (hd && !sigungu && hd.sigungu) sigungu = String(hd.sigungu).trim();
+          if (hd && lat === null && Number.isFinite(Number(hd.lat))) lat = Number(hd.lat);
+          if (hd && lng === null && Number.isFinite(Number(hd.lng))) lng = Number(hd.lng);
         } catch (e) {}
         try {
           if (!seq) {
@@ -4491,9 +4505,13 @@ function buildDongCounterKey(sido, sigungu, dong) {
         } catch (e) {}
       }
       const confirmed = Boolean(dong);
+      const hasCoords = (lat !== null && lng !== null && Math.abs(lat) > 1 && Math.abs(lng) > 1);
       return {
         uid,
         confirmed,
+        hasCoords,
+        lat: hasCoords ? lat : null,
+        lng: hasCoords ? lng : null,
         sido: shortenSidoV113(sido),
         sigungu,
         dong,
@@ -4502,6 +4520,23 @@ function buildDongCounterKey(sido, sigungu, dong) {
       };
     }
     window.getCurrentUserRegionMeta = getCurrentUserRegionMeta;
+
+    /* [v1.1.7] 소음 카테고리별 물리적 전파 반경(m) 산출 — 실내 충격음은 같은 건물(28m)만 허용 */
+    function getNoisePropagationRadiusV117(post) {
+      if (!post) return { radiusM: 28, label: '같은 건물 내' };
+      const cat = String(post.category || '');
+      if (post.space === 'outdoor') {
+        if (/바이크|차량|공사|기계/.test(cat)) {
+          return { radiusM: 150, label: '실외 소음 영향권(150m)' };
+        }
+        return { radiusM: 80, label: '실외 소음 영향권(80m)' };
+      }
+      if (/반려동물|고성|싸움|노래|음악/.test(cat)) {
+        return { radiusM: 50, label: '인접 동·울림 영향권(50m)' };
+      }
+      return { radiusM: 28, label: '같은 건물 내(28m)' };
+    }
+    window.getNoisePropagationRadiusV117 = getNoisePropagationRadiusV117;
 
     function isUserLocalToPost(post, userMeta) {
       if (!post) return false;
@@ -4518,16 +4553,85 @@ function buildDongCounterKey(sido, sigungu, dong) {
         if (mGu) pGu = clean(mGu[1]);
       }
 
-      if (pDong && uDong && pDong === uDong) {
-        if (pGu && uGu && pGu !== uGu) return false;
-        return true;
+      const sameDong = Boolean(pDong && uDong && pDong === uDong && (!pGu || !uGu || pGu === uGu));
+      const sameGuOutdoor = Boolean(post.space === 'outdoor' && pGu && uGu && pGu === uGu);
+      if (!sameDong && !sameGuOutdoor) return false;
+
+      // 소음 발생 좌표가 있으면 사용자의 거주지 좌표와 물리적 음향 전파 반경을 엄격 검증
+      const pLat = Number(post.lat);
+      const pLng = Number(post.lng);
+      const postHasCoords = Number.isFinite(pLat) && Number.isFinite(pLng) && Math.abs(pLat) > 1 && Math.abs(pLng) > 1;
+      if (postHasCoords) {
+        if (!meta.hasCoords) return false;
+        const distM = typeof calcDistMetersV114 === 'function'
+          ? calcDistMetersV114(meta.lat, meta.lng, pLat, pLng)
+          : Infinity;
+        const rule = getNoisePropagationRadiusV117(post);
+        return distM <= rule.radiusM;
       }
-      if (post.space === 'outdoor' && pGu && uGu && pGu === uGu) {
-        return true;
-      }
-      return false;
+      return sameDong;
     }
     window.isUserLocalToPost = isUserLocalToPost;
+
+    /* [v1.1.7] 목록 카드용 저도 들었어요 / 함께합니다 숫자 완전 분리 집계 */
+    function getPostEmpathyCountsV117(post) {
+      if (!post) return { localCount: 0, supportCount: 0 };
+      const recs = Array.isArray(post.empathyRecords) ? post.empathyRecords : null;
+      if (!recs) {
+        return { localCount: Number(post.empathyCount || 0), supportCount: 0 };
+      }
+      let localCount = 0;
+      let supportCount = 0;
+      recs.forEach((rec) => {
+        if (!rec) return;
+        if (isRecordLocalV113(rec, post)) localCount++;
+        else supportCount++;
+      });
+      return { localCount, supportCount };
+    }
+    window.getPostEmpathyCountsV117 = getPostEmpathyCountsV117;
+
+    /* [v1.1.7] 거주지 위치 미설정 상태에서 [저도 들었어요] 시도 시 동네·위치 입력 안내 팝업 */
+    function openHomeDongPromptV117(uid, needsCoordOnly) {
+      const existing = document.getElementById('modal-homeloc-guard-v117');
+      if (existing) existing.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'modal-homeloc-guard-v117';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:999998;background:rgba(15,23,42,0.64);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;';
+      wrap.innerHTML =
+        '<div style="width:100%;max-width:380px;background:#FFFFFF;border-radius:20px;padding:24px 20px 20px;box-shadow:0 22px 50px rgba(15,23,42,0.28);text-align:center;font-family:Pretendard,-apple-system,sans-serif;">' +
+        '  <div style="display:inline-block;padding:4px 11px;border-radius:999px;background:#EFF6FF;color:#1D4ED8;font-size:12px;font-weight:800;margin-bottom:10px;">피해 영향권 검증</div>' +
+        '  <div style="font-size:18px;font-weight:800;color:#0F172A;line-height:1.4;letter-spacing:-0.02em;">' +
+        (needsCoordOnly ? '정확한 거주지 위치 설정이<br>필요합니다' : '우리 동네·거주지 정보를<br>먼저 입력해 주세요') +
+        '  </div>' +
+        '  <div style="margin-top:10px;font-size:13.5px;color:#475569;line-height:1.6;word-break:keep-all;">' +
+        '    <b>[저도 들었어요]</b>는 같은 건물 및 소음 영향권 안의 실제 이웃만 누를 수 있습니다.<br>거주지 위치(비공개)를 설정하면 바로 참여하실 수 있습니다.' +
+        '  </div>' +
+        '  <div style="display:flex;flex-direction:column;gap:8px;margin-top:18px;">' +
+        '    <button type="button" id="btn-homeloc-go-v117" style="width:100%;height:48px;border:none;border-radius:13px;background:linear-gradient(135deg,#1E3A8A,#2563EB);color:#FFFFFF;font-size:15px;font-weight:800;cursor:pointer;">우리 동네·위치 설정하기</button>' +
+        '    <button type="button" id="btn-homeloc-close-v117" style="width:100%;height:42px;border:none;border-radius:12px;background:#F1F5F9;color:#475569;font-size:14px;font-weight:700;cursor:pointer;">닫기</button>' +
+        '  </div>' +
+        '</div>';
+      document.body.appendChild(wrap);
+      const close = () => wrap.remove();
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+      const btnClose = wrap.querySelector('#btn-homeloc-close-v117');
+      if (btnClose) btnClose.onclick = close;
+      const btnGo = wrap.querySelector('#btn-homeloc-go-v117');
+      if (btnGo) {
+        btnGo.onclick = () => {
+          close();
+          if (typeof window.openHomeDongSheetB173 === 'function') {
+            window.openHomeDongSheetB173(uid);
+          } else {
+            const mpBtn = document.querySelector('[data-tab="mypage"], #hl58-nav-mypage');
+            if (mpBtn) mpBtn.click();
+            showToast('마이페이지에서 우리 동네 위치를 설정해 주세요.');
+          }
+        };
+      }
+    }
+    window.openHomeDongPromptV117 = openHomeDongPromptV117;
 
     function buildCurrentUserAuthorMetaV113(post) {
       if (isMasterVirtualMode()) {
@@ -5765,7 +5869,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
             <div class="sc-actions">
               <span class="sc-author-meta">${p.author} · ${relTime(p.timestamp)}</span>
               <div class="sc-actions-btns">
-                <button type="button" class="btn-card-act ${p.userEmpathized ? 'active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${isUserLocalToPost(p) ? '저도 들었어요' : '함께합니다'} ${p.empathyCount || 0}</button>
+                ${(() => { const _isLoc = isUserLocalToPost(p); const _cnts = getPostEmpathyCountsV117(p); return `<button type="button" class="btn-card-act ${p.userEmpathized ? 'active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${_isLoc ? '저도 들었어요' : '함께합니다'} ${_isLoc ? _cnts.localCount : _cnts.supportCount}</button>`; })()}
                 <span class="btn-card-act">댓글 ${getTotalCommentCount(p)}</span>
               </div>
             </div>
@@ -6636,6 +6740,25 @@ function buildDongCounterKey(sido, sigungu, dong) {
         return;
       }
 
+      if (!isMasterVirtualMode()) {
+        const existAlready = post.empathyRecords.some(r => r && r.actorId === myId);
+        if (!existAlready) {
+          const curReg = getCurrentUserRegionMeta();
+          if (!curReg.confirmed || !curReg.dong) {
+            openHomeDongPromptV117(myId, false);
+            return;
+          }
+          if (!curReg.hasCoords) {
+            const pDongClean = String(post.adminDong || post.dong || '').replace(/\s+/g, '');
+            const uDongClean = String(curReg.dong || '').replace(/\s+/g, '');
+            if (pDongClean && uDongClean && pDongClean === uDongClean) {
+              openHomeDongPromptV117(myId, true);
+              return;
+            }
+          }
+        }
+      }
+
       const authorMeta = buildCurrentUserAuthorMetaV113(post);
       let toastMsg = '';
       if (isMasterVirtualMode()) {
@@ -7139,7 +7262,7 @@ function renderCommunityFeed() {
             <span class="comm-time-txt">${p.day} · ${formatKoreanHour(p.hour)}</span>
           </div>
           <div class="comm-card-actions">
-            <button type="button" class="btn-inline-act ${p.userEmpathized ? 'emp-active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${isUserLocalToPost(p) ? '저도 들었어요' : '함께합니다'} ${p.empathyCount || 0}</button>
+            ${(() => { const _isLoc = isUserLocalToPost(p); const _cnts = getPostEmpathyCountsV117(p); return `<button type="button" class="btn-inline-act ${p.userEmpathized ? 'emp-active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${_isLoc ? '저도 들었어요' : '함께합니다'} ${_isLoc ? _cnts.localCount : _cnts.supportCount}</button>`; })()}
             <button type="button" class="btn-inline-act primary" onclick="event.stopPropagation(); openDetailV2('${p.id}', true);">💬 댓글·답글 쓰기 (${totalCmt})</button>
           </div>
           ${threadHtml}
@@ -9118,7 +9241,7 @@ assignDongResidentSeq(
     pushNavGuard('root');
     goScreen('screen-splash', true);
   </script>
-<script src="./social-auth.js?v=1.1.6"></script>
-<script src="./app-patch-v1.1.0.js?v=1.1.6"></script>
+<script src="./social-auth.js?v=1.1.7"></script>
+<script src="./app-patch-v1.1.0.js?v=1.1.7"></script>
 </body>
 </html>
