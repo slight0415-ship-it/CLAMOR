@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.7';
-  const PATCH_BUILD_ID = 'v1.1.7';
+  const DISPLAY_APP_VERSION = 'v1.1.8';
+  const PATCH_BUILD_ID = 'v1.1.8';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -8702,11 +8702,11 @@ function openRecentViewsB157(onSelectAction) {
   let lastReminderCheckAtV114 = 0;
   let notifActiveFilterV113 = 'all';
 
-  /* [v1.1.7] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
+  /* [v1.1.8] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
   const SYS_NOTICE_READ_KEY_V115 = '53db_sys_notices_read_v115';
   const SYSTEM_NOTICES_V115 = [
     {
-      id: 'notice-domain-53db-v117',
+      id: 'notice-domain-53db-v118',
       tag: '안내',
       tagCls: 'act',
       title: '[안내] 53데시벨 주소가 더 짧고 쉬워졌습니다',
@@ -8726,12 +8726,12 @@ function openRecentViewsB157(onSelectAction) {
       tagCls: 'sup',
       title: '[패치 완료 · ' + DISPLAY_APP_VERSION + '] 수정패치 작업을 마쳤습니다',
       lines: [
-        '12/30 21:00경 소음별 실제 영향권 기반 [저도 들었어요] 정밀 검증, 카드 숫자 분리 및 홈페이지 고속 개편 패치를 완료했습니다.',
+        '01/01 01:05경 추가 기록 작성자 표기 보호, 답글 기호(↳/@) 통일 및 동네 미설정 순번 자동 복구 패치를 완료했습니다.',
         '작업 중 잠시 이용에 불편을 드렸다면 죄송합니다. 늘 함께해 주셔서 감사합니다.'
       ],
       linkUrl: '',
       linkLabel: '',
-      timeLabel: '2026.12.30 21:00'
+      timeLabel: '2027.01.01 01:05'
     }
   ];
 
@@ -9964,7 +9964,7 @@ if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
       }
       document.querySelectorAll('.sp-ver-pill, .ver-mini-tag, .mp-ver-tag').forEach((el) => {
         const t = (el.textContent || '').trim();
-        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-6])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
+        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-7])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
       });
       const replayBtn = document.getElementById('btn-replay-splash');
       if (replayBtn && replayBtn.dataset.b173ReplayBound !== '1') {
@@ -12912,7 +12912,7 @@ try {
   }
 
   /* ============================================================================
-     [v1.1.7] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
+     [v1.1.8] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
      ============================================================================ */
   function isStandaloneAppV116() {
     try {
@@ -12966,7 +12966,7 @@ try {
         return true;
       }
     } catch (err) {
-      console.warn('[v1.1.7] install prompt err:', err);
+      console.warn('[v1.1.8] install prompt err:', err);
       return false;
     }
   }

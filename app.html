@@ -12,15 +12,15 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-<title>53데시벨 (v1.1.7)</title>
-<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.7" as="script">
+<title>53데시벨 (v1.1.8)</title>
+<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.8" as="script">
 <link rel="preload" href="./icon-192.png?v=1.1.0" as="image" fetchpriority="high">
-  <link rel="manifest" href="./manifest.json?v=1.1.7">
+  <link rel="manifest" href="./manifest.json?v=1.1.8">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="shortcut icon" href="./icon-192.png">
   <script>
-    /* [v1.1.7] 구버전 PWA 캐시 자동 정리 + 안드로이드 원클릭 설치 이벤트 조기 포착 */
+    /* [v1.1.8] 구버전 PWA 캐시 자동 정리 + 안드로이드 원클릭 설치 이벤트 조기 포착 */
     (function () {
       window.__db53DeferredInstallPrompt = null;
       window.__db53AppInstalled = false;
@@ -35,7 +35,7 @@
         try { window.dispatchEvent(new CustomEvent('db53:install-done')); } catch (err) {}
       });
 
-      const MIGRATE_KEY = '53db_cache_migrated_v117';
+      const MIGRATE_KEY = '53db_cache_migrated_v118';
       const isOAuthFlow = /[?&](code|state|error)=/.test(window.location.search || '');
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -43,13 +43,13 @@
             if (!localStorage.getItem(MIGRATE_KEY)) {
               if ('caches' in window) {
                 caches.keys().then((keys) => Promise.all(
-                  keys.filter((k) => k !== '53db-shell-v117').map((k) => caches.delete(k))
+                  keys.filter((k) => k !== '53db-shell-v118').map((k) => caches.delete(k))
                 )).catch(() => {});
               }
               localStorage.setItem(MIGRATE_KEY, '1');
             }
           } catch (e) {}
-          navigator.serviceWorker.register('./sw.js?v=1.1.7').then((reg) => {
+          navigator.serviceWorker.register('./sw.js?v=1.1.8').then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
             if (!isOAuthFlow && reg && reg.waiting) {
               try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
@@ -2533,7 +2533,7 @@
     <section class="screen" id="screen-splash">
       <div id="splash-v115-root" data-sp15-ssr="1">
         <div class="sp15-topbar">
-          <span class="sp15-ver">v1.1.7</span>
+          <span class="sp15-ver">v1.1.8</span>
           <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>
         </div>
         <div class="sp15-header">
@@ -2578,7 +2578,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.7</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.8</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -2668,7 +2668,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v1.1.7</span>
+              <span class="ver-mini-tag">v1.1.8</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -3107,7 +3107,7 @@
               <span style="color:#E2E8F0;">|</span>
               <button type="button" class="mp-link-btn danger" id="btn-acc-delete">회원 탈퇴</button>
             </div>
-            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.7</span>
+            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.8</span>
           </div>
         </div>
 
@@ -3350,7 +3350,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.1.7';
+    const APP_VERSION = 'v1.1.8';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -4312,7 +4312,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.ensureUserUnsetSeq = ensureUserUnsetSeq;
 
-    /* [v1.1.7] 동네 설정 완료 시 본인이 작성했던 기존 '동네 미설정' 댓글·답글·공감 작성자 표기 자동 전환 */
+    /* [v1.1.8] 동네 설정 완료 시 본인이 작성했던 기존 '동네 미설정' 댓글·답글·공감 작성자 표기 자동 전환 */
     async function syncUserUnsetCommentsOnDongSetV115(uid, sido, sigungu, dong, seq) {
       if (!uid || !dong || !seq || !Array.isArray(state.posts)) return;
       const shortSido = shortenSidoV113(sido || '');
@@ -4364,7 +4364,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         }
         if (Object.keys(fieldsToUpdate).length > 0) {
           anyChanged = true;
-          try { await fbUpdatePostFieldsV114(post.id, fieldsToUpdate); } catch (e) { console.warn('[v1.1.7] syncUnset post warn:', post.id, e); }
+          try { await fbUpdatePostFieldsV114(post.id, fieldsToUpdate); } catch (e) { console.warn('[v1.1.8] syncUnset post warn:', post.id, e); }
         }
       }
       if (anyChanged) {
@@ -4521,7 +4521,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.getCurrentUserRegionMeta = getCurrentUserRegionMeta;
 
-    /* [v1.1.7] 소음 카테고리별 물리적 전파 반경(m) 산출 — 실내 충격음은 같은 건물(28m)만 허용 */
+    /* [v1.1.8] 소음 카테고리별 물리적 전파 반경(m) 산출 — 실내 충격음은 같은 건물(28m)만 허용 */
     function getNoisePropagationRadiusV117(post) {
       if (!post) return { radiusM: 28, label: '같은 건물 내' };
       const cat = String(post.category || '');
@@ -4573,7 +4573,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.isUserLocalToPost = isUserLocalToPost;
 
-    /* [v1.1.7] 목록 카드용 저도 들었어요 / 함께합니다 숫자 완전 분리 집계 */
+    /* [v1.1.8] 목록 카드용 저도 들었어요 / 함께합니다 숫자 완전 분리 집계 */
     function getPostEmpathyCountsV117(post) {
       if (!post) return { localCount: 0, supportCount: 0 };
       const recs = Array.isArray(post.empathyRecords) ? post.empathyRecords : null;
@@ -4591,7 +4591,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.getPostEmpathyCountsV117 = getPostEmpathyCountsV117;
 
-    /* [v1.1.7] 거주지 위치 미설정 상태에서 [저도 들었어요] 시도 시 동네·위치 입력 안내 팝업 */
+    /* [v1.1.8] 거주지 위치 미설정 상태에서 [저도 들었어요] 시도 시 동네·위치 입력 안내 팝업 */
     function openHomeDongPromptV117(uid, needsCoordOnly) {
       const existing = document.getElementById('modal-homeloc-guard-v117');
       if (existing) existing.remove();
@@ -4690,9 +4690,50 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.isRecordLocalV113 = isRecordLocalV113;
 
+    const _legacyUnsetSeqMapV118 = new Map();
+    function getLegacyUnsetLabelV118(actorId, rawAuth) {
+      const clean = String(rawAuth || '').trim();
+      if (/^동네\s*미설정\d+/.test(clean)) return clean;
+      const key = String(actorId || '').trim() || 'legacy_default';
+      if (!_legacyUnsetSeqMapV118.has(key)) {
+        _legacyUnsetSeqMapV118.set(key, _legacyUnsetSeqMapV118.size + 1);
+      }
+      return formatUnsetAuthorV115(_legacyUnsetSeqMapV118.get(key));
+    }
+
+    function resolveDisplayAuthorNameV118(item, post) {
+      let rawAuth = String((item && item.author) || '이웃').trim();
+      const isAuthorFollowupItem = Boolean(
+        item && post && (
+          item.isAuthorFollowup === true ||
+          (post.authorAccountId && item.actorId && String(item.actorId) === String(post.authorAccountId) && String(item.id || '').startsWith('or-'))
+        )
+      );
+      if (isAuthorFollowupItem && (!rawAuth || rawAuth.startsWith('동네 미설정') || item.isUnsetDong)) {
+        if (post.author && !String(post.author).startsWith('동네 미설정')) {
+          rawAuth = String(post.author).trim();
+        }
+      }
+      if ((item && item.isUnsetDong && !isAuthorFollowupItem) || rawAuth.startsWith('동네 미설정')) {
+        return { name: getLegacyUnsetLabelV118(item && item.actorId, rawAuth), isUnset: true };
+      }
+      return { name: rawAuth, isUnset: false };
+    }
+
+    function isSelfMentionV118(item, resolvedAuthorName) {
+      if (!item || !item.replyToAuthor) return true;
+      if (item.actorId && item.replyToActorId && String(item.actorId) === String(item.replyToActorId)) return true;
+      const norm = (s) => String(s || '').replace(/\s+/g, '');
+      const targetNorm = norm(item.replyToAuthor);
+      const authorNorm = norm(resolvedAuthorName || item.author);
+      if (!targetNorm || (authorNorm && targetNorm === authorNorm)) return true;
+      return false;
+    }
+
     function renderStyledAuthorHtmlV113(item, post) {
-      const rawAuth = String((item && item.author) || '이웃');
-      if ((item && item.isUnsetDong) || rawAuth.startsWith('동네 미설정')) {
+      const resolved = resolveDisplayAuthorNameV118(item, post);
+      const rawAuth = resolved.name;
+      if (resolved.isUnset) {
         const safeUnset = rawAuth.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         return `<span class="author-unset">${safeUnset}</span>`;
       }
@@ -5538,11 +5579,11 @@ function buildDongCounterKey(sido, sigungu, dong) {
             const newReply = {
               id: 'or-' + nowTs,
               isAuthorFollowup: true,
-              author: authorMeta.author || post.author,
-              authorSido: authorMeta.authorSido,
-              authorSigungu: authorMeta.authorSigungu,
-              authorDong: authorMeta.authorDong,
-              isUnsetDong: authorMeta.isUnsetDong,
+              author: (!authorMeta.isUnsetDong && authorMeta.author) ? authorMeta.author : (post.author || authorMeta.author),
+              authorSido: authorMeta.authorSido || shortenSidoV113(post.sido || ''),
+              authorSigungu: authorMeta.authorSigungu || post.sigungu || '',
+              authorDong: authorMeta.authorDong || post.adminDong || '',
+              isUnsetDong: Boolean(authorMeta.isUnsetDong && (!post.author || String(post.author).startsWith('동네 미설정'))),
               isLocal: true,
               actorId: myUid,
               text: draftPayload.content,
@@ -6173,8 +6214,9 @@ function buildDongCounterKey(sido, sigungu, dong) {
         const oppBadge = (r.isOpposite || r.isOppose) ? '<span class="opp-badge">반대의견</span>' : '';
         const isFollowup = targetType === 'origin' && !(r.isOpposite || r.isOppose) && (Boolean(r.isAuthorFollowup) || Boolean(post.authorAccountId && r.actorId && String(r.actorId) === String(post.authorAccountId)));
         const followupBadge = isFollowup ? '<span class="v114-followup-tag">추가 기록</span>' : '';
-        const mention = r.replyToAuthor ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
-        const safeRepAuth = String(r.author || '이웃').replace(/'/g, '');
+        const resolvedRepAuth = resolveDisplayAuthorNameV118(r, post).name;
+        const mention = (!isSelfMentionV118(r, resolvedRepAuth)) ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
+        const safeRepAuth = String(resolvedRepAuth || '이웃').replace(/'/g, '');
         const safeRepUid = String(r.actorId || '').replace(/'/g, '');
         const safeRepId = String(r.id || '').replace(/'/g, '');
         const likedByMe = Boolean(myUid && Array.isArray(r.likedBy) && r.likedBy.includes(myUid));
@@ -6984,19 +7026,23 @@ function buildDongCounterKey(sido, sigungu, dong) {
       if (state.replyTarget && state.replyTarget.type === 'origin') {
         if (!Array.isArray(post.originReplies)) post.originReplies = [];
         const d = Math.max(1, Number(state.replyTarget.depth) || 1);
-        const replyToAuthor = d >= 2 ? state.replyTarget.author : '';
         const replyToActorId = state.replyTarget.actorId || post.authorAccountId || '';
         const isAuthorSelfFollowup = Boolean(d === 1 && !isMasterVirtualMode() && !isOpp && post.authorAccountId && cmtActorId && String(cmtActorId) === String(post.authorAccountId));
+        const finalOriginAuthor = (isAuthorSelfFollowup && authorMeta.isUnsetDong && post.author && !String(post.author).startsWith('동네 미설정'))
+          ? post.author
+          : authorMeta.author;
+        const isSelfReplyOrigin = Boolean((cmtActorId && replyToActorId && String(cmtActorId) === String(replyToActorId)) || (state.replyTarget.author && String(state.replyTarget.author).replace(/\s+/g, '') === String(finalOriginAuthor).replace(/\s+/g, '')));
+        const replyToAuthor = (d >= 2 && !isSelfReplyOrigin) ? state.replyTarget.author : '';
         const nowTs = Date.now();
         post.originReplies.push({
           id: 'or-' + nowTs,
           isAuthorFollowup: isAuthorSelfFollowup,
-          author: authorMeta.author,
-          authorSido: authorMeta.authorSido,
-          authorSigungu: authorMeta.authorSigungu,
-          authorDong: authorMeta.authorDong,
-          isUnsetDong: authorMeta.isUnsetDong,
-          isLocal: authorMeta.isLocal,
+          author: finalOriginAuthor,
+          authorSido: authorMeta.authorSido || (isAuthorSelfFollowup ? shortenSidoV113(post.sido || '') : ''),
+          authorSigungu: authorMeta.authorSigungu || (isAuthorSelfFollowup ? (post.sigungu || '') : ''),
+          authorDong: authorMeta.authorDong || (isAuthorSelfFollowup ? (post.adminDong || '') : ''),
+          isUnsetDong: isAuthorSelfFollowup ? Boolean(authorMeta.isUnsetDong && (!post.author || String(post.author).startsWith('동네 미설정'))) : authorMeta.isUnsetDong,
+          isLocal: isAuthorSelfFollowup ? true : authorMeta.isLocal,
           actorId: cmtActorId,
           text: txt,
           depth: d,
@@ -7054,8 +7100,9 @@ function buildDongCounterKey(sido, sigungu, dong) {
         if (target) {
           if (!Array.isArray(target.replies)) target.replies = [];
           const d = Math.max(1, Number(state.replyTarget.depth) || 1);
-          const replyToAuthor = d >= 2 ? state.replyTarget.author : '';
           const replyToActorId = state.replyTarget.actorId || target.actorId || '';
+          const isSelfReplyCmt = Boolean((cmtActorId && replyToActorId && String(cmtActorId) === String(replyToActorId)) || (state.replyTarget.author && String(state.replyTarget.author).replace(/\s+/g, '') === String(authorMeta.author).replace(/\s+/g, '')));
+          const replyToAuthor = (d >= 2 && !isSelfReplyCmt) ? state.replyTarget.author : '';
           target.replies.push({
             id: 'r-' + Date.now(),
             author: authorMeta.author,
@@ -7122,14 +7169,17 @@ function buildDongCounterKey(sido, sigungu, dong) {
       if (isDirectAuthorLog) {
         if (!Array.isArray(post.originReplies)) post.originReplies = [];
         const nowTs = Date.now();
+        const finalDirectAuthor = (authorMeta.isUnsetDong && post.author && !String(post.author).startsWith('동네 미설정'))
+          ? post.author
+          : authorMeta.author;
         post.originReplies.push({
           id: 'or-' + nowTs,
           isAuthorFollowup: true,
-          author: authorMeta.author,
-          authorSido: authorMeta.authorSido,
-          authorSigungu: authorMeta.authorSigungu,
-          authorDong: authorMeta.authorDong,
-          isUnsetDong: authorMeta.isUnsetDong,
+          author: finalDirectAuthor,
+          authorSido: authorMeta.authorSido || shortenSidoV113(post.sido || ''),
+          authorSigungu: authorMeta.authorSigungu || post.sigungu || '',
+          authorDong: authorMeta.authorDong || post.adminDong || '',
+          isUnsetDong: Boolean(authorMeta.isUnsetDong && (!post.author || String(post.author).startsWith('동네 미설정'))),
           isLocal: true,
           actorId: cmtActorId,
           text: txt,
@@ -7218,12 +7268,16 @@ function renderCommunityFeed() {
         const threadItems = [];
         (p.originReplies || []).forEach(r => {
           const isFollowup = !(r.isOpposite || r.isOppose) && (Boolean(r.isAuthorFollowup) || Boolean(p.authorAccountId && r.actorId && String(r.actorId) === String(p.authorAccountId)));
-          threadItems.push({ authorHtml: `${isFollowup ? '<span class="v114-followup-tag">추가 기록</span>' : ''}↳ ${renderStyledAuthorHtmlV113(r, p)}`, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite || r.isOppose) });
+          const resName = resolveDisplayAuthorNameV118(r, p).name;
+          const mHtml = (!isSelfMentionV118(r, resName)) ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
+          threadItems.push({ authorHtml: `${isFollowup ? '<span class="v114-followup-tag">추가 기록</span>' : ''}↳ ${renderStyledAuthorHtmlV113(r, p)}`, mentionHtml: mHtml, text: r.text, timestamp: r.timestamp, isSub: (Number(r.depth) || 1) >= 2, isOpposite: Boolean(r.isOpposite || r.isOppose) });
         });
         (p.comments || []).forEach(c => {
-          threadItems.push({ authorHtml: renderStyledAuthorHtmlV113(c, p), text: c.text, timestamp: c.timestamp, isSub: false, isOpposite: Boolean(c.isOpposite || c.isOppose) });
+          threadItems.push({ authorHtml: renderStyledAuthorHtmlV113(c, p), mentionHtml: '', text: c.text, timestamp: c.timestamp, isSub: false, isOpposite: Boolean(c.isOpposite || c.isOppose) });
           (c.replies || []).forEach(r => {
-            threadItems.push({ authorHtml: `↳ ${renderStyledAuthorHtmlV113(r, p)}`, text: r.text, timestamp: r.timestamp, isSub: true, isOpposite: Boolean(r.isOpposite || r.isOppose) });
+            const resName = resolveDisplayAuthorNameV118(r, p).name;
+            const mHtml = (!isSelfMentionV118(r, resName)) ? `<span class="reply-mention">@${safeDisplayText(r.replyToAuthor)}</span>` : '';
+            threadItems.push({ authorHtml: `↳ ${renderStyledAuthorHtmlV113(r, p)}`, mentionHtml: mHtml, text: r.text, timestamp: r.timestamp, isSub: true, isOpposite: Boolean(r.isOpposite || r.isOppose) });
           });
         });
 
@@ -7235,7 +7289,7 @@ function renderCommunityFeed() {
                   <strong>${it.isOpposite ? '<span class="opp-badge">반대의견</span>' : ''}${it.authorHtml}</strong>
                   <span>${relTime(it.timestamp)}</span>
                 </div>
-                <div class="comm-thread-body">${safeDisplayText(it.text)}</div>
+                <div class="comm-thread-body">${it.mentionHtml || ''}${safeDisplayText(it.text)}</div>
               </div>
             `).join('')}
           </div>
@@ -9241,7 +9295,7 @@ assignDongResidentSeq(
     pushNavGuard('root');
     goScreen('screen-splash', true);
   </script>
-<script src="./social-auth.js?v=1.1.7"></script>
-<script src="./app-patch-v1.1.0.js?v=1.1.7"></script>
+<script src="./social-auth.js?v=1.1.8"></script>
+<script src="./app-patch-v1.1.0.js?v=1.1.8"></script>
 </body>
 </html>
