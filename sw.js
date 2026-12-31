@@ -1,4 +1,4 @@
-const CACHE_NAME = '53db-shell-v118';
+const CACHE_NAME = '53db-shell-v119';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -12,15 +12,15 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-<title>53데시벨 (v1.1.8)</title>
-<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.8" as="script">
+<title>53데시벨 (v1.1.9)</title>
+<link rel="preload" href="./app-patch-v1.1.0.js?v=1.1.9" as="script">
 <link rel="preload" href="./icon-192.png?v=1.1.0" as="image" fetchpriority="high">
-  <link rel="manifest" href="./manifest.json?v=1.1.8">
+  <link rel="manifest" href="./manifest.json?v=1.1.9">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="shortcut icon" href="./icon-192.png">
   <script>
-    /* [v1.1.8] 구버전 PWA 캐시 자동 정리 + 안드로이드 원클릭 설치 이벤트 조기 포착 */
+    /* [v1.1.9] 구버전 PWA 캐시 자동 정리 + 안드로이드 원클릭 설치 이벤트 조기 포착 */
     (function () {
       window.__db53DeferredInstallPrompt = null;
       window.__db53AppInstalled = false;
@@ -35,7 +35,7 @@
         try { window.dispatchEvent(new CustomEvent('db53:install-done')); } catch (err) {}
       });
 
-      const MIGRATE_KEY = '53db_cache_migrated_v118';
+      const MIGRATE_KEY = '53db_cache_migrated_v119';
       const isOAuthFlow = /[?&](code|state|error)=/.test(window.location.search || '');
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -43,13 +43,13 @@
             if (!localStorage.getItem(MIGRATE_KEY)) {
               if ('caches' in window) {
                 caches.keys().then((keys) => Promise.all(
-                  keys.filter((k) => k !== '53db-shell-v118').map((k) => caches.delete(k))
+                  keys.filter((k) => k !== '53db-shell-v119').map((k) => caches.delete(k))
                 )).catch(() => {});
               }
               localStorage.setItem(MIGRATE_KEY, '1');
             }
           } catch (e) {}
-          navigator.serviceWorker.register('./sw.js?v=1.1.8').then((reg) => {
+          navigator.serviceWorker.register('./sw.js?v=1.1.9').then((reg) => {
             if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
             if (!isOAuthFlow && reg && reg.waiting) {
               try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
@@ -2533,7 +2533,7 @@
     <section class="screen" id="screen-splash">
       <div id="splash-v115-root" data-sp15-ssr="1">
         <div class="sp15-topbar">
-          <span class="sp15-ver">v1.1.8</span>
+          <span class="sp15-ver">v1.1.9</span>
           <button type="button" class="sp15-skip" id="sp15-btn-skip">건너뛰기</button>
         </div>
         <div class="sp15-header">
@@ -2578,7 +2578,7 @@
     <section class="screen" id="screen-auth" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn-outline" id="btn-auth-expert-join" style="color:var(--lawyer-main); border-color:var(--lawyer-border); background:var(--lawyer-soft);">변호사 입점</button>
-        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.8</span>
+        <span style="font-size:12px; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 9px; border-radius:999px;">v1.1.9</span>
       </div>
 
       <div class="auth-hero" style="gap:10px; padding:6px 0;">
@@ -2668,7 +2668,7 @@
             <div class="sheet-title-wrap">
               <h2>주변 소음 정보</h2>
               <span class="spot-count-pill" id="spot-index-indicator">0 / 0</span>
-              <span class="ver-mini-tag">v1.1.8</span>
+              <span class="ver-mini-tag">v1.1.9</span>
             </div>
             <button type="button" class="btn-header-write" id="btn-open-write">+ 소음 올리기</button>
           </div>
@@ -2802,7 +2802,7 @@
 
       <div class="v2-composer-shell">
         <div class="v2-reply-banner" id="v2-reply-banner" hidden>
-          <span id="v2-reply-banner-text">@이웃에게 답글 남기는 중</span>
+          <span id="v2-reply-banner-text">@이웃에게 댓글 남기는 중</span>
           <button type="button" id="btn-cancel-reply" style="font-size:12.5px; font-weight:800; color:var(--text-sub); padding:2px 6px;">취소 ✕</button>
         </div>
         <div class="v2-comment-composer" id="v2-comment-composer">
@@ -3107,7 +3107,7 @@
               <span style="color:#E2E8F0;">|</span>
               <button type="button" class="mp-link-btn danger" id="btn-acc-delete">회원 탈퇴</button>
             </div>
-            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.8</span>
+            <span class="mp-ver-tag" id="btn-ver-secret-tap">v1.1.9</span>
           </div>
         </div>
 
@@ -3350,7 +3350,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.1.8';
+    const APP_VERSION = 'v1.1.9';
 
     const CONFIG = {
       BLDG_API_KEY: '738a1e3eb24afc48a06e3871c47d057b54f27cfde63e91a4e2b5a2baf27cbae5',
@@ -4312,7 +4312,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.ensureUserUnsetSeq = ensureUserUnsetSeq;
 
-    /* [v1.1.8] 동네 설정 완료 시 본인이 작성했던 기존 '동네 미설정' 댓글·답글·공감 작성자 표기 자동 전환 */
+    /* [v1.1.9] 동네 설정 완료 시 본인이 작성했던 기존 '동네 미설정' 댓글·공감 작성자 표기 자동 전환 */
     async function syncUserUnsetCommentsOnDongSetV115(uid, sido, sigungu, dong, seq) {
       if (!uid || !dong || !seq || !Array.isArray(state.posts)) return;
       const shortSido = shortenSidoV113(sido || '');
@@ -4364,7 +4364,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         }
         if (Object.keys(fieldsToUpdate).length > 0) {
           anyChanged = true;
-          try { await fbUpdatePostFieldsV114(post.id, fieldsToUpdate); } catch (e) { console.warn('[v1.1.8] syncUnset post warn:', post.id, e); }
+          try { await fbUpdatePostFieldsV114(post.id, fieldsToUpdate); } catch (e) { console.warn('[v1.1.9] syncUnset post warn:', post.id, e); }
         }
       }
       if (anyChanged) {
@@ -4521,7 +4521,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.getCurrentUserRegionMeta = getCurrentUserRegionMeta;
 
-    /* [v1.1.8] 소음 카테고리별 물리적 전파 반경(m) 산출 — 실내 충격음은 같은 건물(28m)만 허용 */
+    /* [v1.1.9] 소음 카테고리별 물리적 전파 반경(m) 산출 — 실내 충격음은 같은 건물(28m)만 허용 */
     function getNoisePropagationRadiusV117(post) {
       if (!post) return { radiusM: 28, label: '같은 건물 내' };
       const cat = String(post.category || '');
@@ -4573,7 +4573,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.isUserLocalToPost = isUserLocalToPost;
 
-    /* [v1.1.8] 목록 카드용 저도 들었어요 / 함께합니다 숫자 완전 분리 집계 */
+    /* [v1.1.9] 목록 카드용 저도 들었어요 / 함께합니다 숫자 완전 분리 집계 */
     function getPostEmpathyCountsV117(post) {
       if (!post) return { localCount: 0, supportCount: 0 };
       const recs = Array.isArray(post.empathyRecords) ? post.empathyRecords : null;
@@ -4591,7 +4591,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     }
     window.getPostEmpathyCountsV117 = getPostEmpathyCountsV117;
 
-    /* [v1.1.8] 거주지 위치 미설정 상태에서 [저도 들었어요] 시도 시 동네·위치 입력 안내 팝업 */
+    /* [v1.1.9] 거주지 위치 미설정 상태에서 [저도 들었어요] 시도 시 동네·위치 입력 안내 팝업 */
     function openHomeDongPromptV117(uid, needsCoordOnly) {
       const existing = document.getElementById('modal-homeloc-guard-v117');
       if (existing) existing.remove();
@@ -4701,23 +4701,74 @@ function buildDongCounterKey(sido, sigungu, dong) {
       return formatUnsetAuthorV115(_legacyUnsetSeqMapV118.get(key));
     }
 
+    function isValidRealAuthorLabelV119(name) {
+      const s = String(name || '').trim();
+      if (!s || s === '이웃' || s === '제보자') return false;
+      if (s.startsWith('동네 미설정') || s.includes('미설정')) return false;
+      return true;
+    }
+
+    function getKnownAuthorLabelByUidV119(uid, post) {
+      const targetUid = String(uid || '').trim();
+      if (!targetUid) return '';
+      if (post && post.authorAccountId && String(post.authorAccountId) === targetUid && isValidRealAuthorLabelV119(post.author)) {
+        return String(post.author).trim();
+      }
+      try {
+        const curMeta = getCurrentUserRegionMeta();
+        if (curMeta && curMeta.uid && String(curMeta.uid) === targetUid && curMeta.confirmed && curMeta.dong) {
+          const parts = [curMeta.sido, curMeta.sigungu, curMeta.dong].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+          return `${parts.join(' · ')} 주민${curMeta.seq || 1}`;
+        }
+      } catch (e) {}
+      const posts = (state && Array.isArray(state.posts)) ? state.posts : [];
+      let best = '';
+      const consider = (cand) => {
+        if (!isValidRealAuthorLabelV119(cand)) return;
+        const c = String(cand).trim();
+        if (!best || (c.includes('·') && !best.includes('·'))) best = c;
+      };
+      for (let i = 0; i < posts.length; i++) {
+        const p = posts[i];
+        if (!p) continue;
+        if (p.authorAccountId && String(p.authorAccountId) === targetUid) consider(p.author);
+        const ors = Array.isArray(p.originReplies) ? p.originReplies : [];
+        for (let j = 0; j < ors.length; j++) {
+          if (ors[j] && ors[j].actorId && String(ors[j].actorId) === targetUid) consider(ors[j].author);
+        }
+        const cmts = Array.isArray(p.comments) ? p.comments : [];
+        for (let j = 0; j < cmts.length; j++) {
+          const c = cmts[j];
+          if (!c) continue;
+          if (c.actorId && String(c.actorId) === targetUid) consider(c.author);
+          const reps = Array.isArray(c.replies) ? c.replies : [];
+          for (let k = 0; k < reps.length; k++) {
+            if (reps[k] && reps[k].actorId && String(reps[k].actorId) === targetUid) consider(reps[k].author);
+          }
+        }
+        if (best && best.includes('·')) break;
+      }
+      return best;
+    }
+
     function resolveDisplayAuthorNameV118(item, post) {
       let rawAuth = String((item && item.author) || '이웃').trim();
-      const isAuthorFollowupItem = Boolean(
-        item && post && (
-          item.isAuthorFollowup === true ||
-          (post.authorAccountId && item.actorId && String(item.actorId) === String(post.authorAccountId) && String(item.id || '').startsWith('or-'))
-        )
+      const needsRestore = Boolean(
+        !isValidRealAuthorLabelV119(rawAuth) || (item && item.isUnsetDong)
       );
-      if (isAuthorFollowupItem && (!rawAuth || rawAuth.startsWith('동네 미설정') || item.isUnsetDong)) {
-        if (post.author && !String(post.author).startsWith('동네 미설정')) {
-          rawAuth = String(post.author).trim();
+      if (needsRestore && item) {
+        const knownByUid = getKnownAuthorLabelByUidV119(item.actorId, post);
+        if (knownByUid) {
+          return { name: knownByUid, isUnset: false, restored: true };
+        }
+        if (item.isAuthorFollowup === true && post && isValidRealAuthorLabelV119(post.author)) {
+          return { name: String(post.author).trim(), isUnset: false, restored: true };
         }
       }
-      if ((item && item.isUnsetDong && !isAuthorFollowupItem) || rawAuth.startsWith('동네 미설정')) {
-        return { name: getLegacyUnsetLabelV118(item && item.actorId, rawAuth), isUnset: true };
+      if ((item && item.isUnsetDong) || rawAuth.startsWith('동네 미설정')) {
+        return { name: getLegacyUnsetLabelV118(item && item.actorId, rawAuth), isUnset: true, restored: false };
       }
-      return { name: rawAuth, isUnset: false };
+      return { name: rawAuth, isUnset: false, restored: false };
     }
 
     function isSelfMentionV118(item, resolvedAuthorName) {
@@ -4743,7 +4794,8 @@ function buildDongCounterKey(sido, sigungu, dong) {
       const isSameDong = Boolean(
         (pDong && itemDong && pDong === itemDong) ||
         (item && item.isLocal === true && pDong && safe.includes(pDong)) ||
-        (item && item.isLocal === undefined && pDong && safe.includes(pDong))
+        (item && item.isLocal === undefined && pDong && safe.includes(pDong)) ||
+        (resolved.restored && pDong && safe.includes(pDong))
       );
       if (isSameDong && pDong) {
         const safeDong = pDong.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -5975,7 +6027,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
             : '사실과 다른 점이나 반대의견(근거)을 입력해 주세요...';
         } else {
           inp.placeholder = state.replyTarget
-            ? `${state.replyTarget.author}님에게 답글 입력...`
+            ? `${state.replyTarget.author}님에게 댓글 입력...`
             : '이 소음에 대한 내 의견 남기기...';
         }
       }
@@ -5991,13 +6043,13 @@ function buildDongCounterKey(sido, sigungu, dong) {
       } else if (targetType === 'origin') {
         const d = Math.max(1, Number(nextDepth) || 1);
         state.replyTarget = { type: 'origin', commentId: 'origin', author: authorName, actorId: targetActorId || '', depth: d };
-        if (bText) bText.textContent = `↳ @${authorName}님에게 답글 작성 중`;
+        if (bText) bText.textContent = `↳ @${authorName}님에게 댓글 작성 중`;
         if (banner) banner.hidden = false;
         if (inp) inp.focus();
       } else {
         const d = Math.max(1, Number(nextDepth) || 1);
         state.replyTarget = { type: 'comment', commentId, author: authorName, actorId: targetActorId || '', depth: d };
-        if (bText) bText.textContent = `↳ @${authorName}님에게 답글 작성 중`;
+        if (bText) bText.textContent = `↳ @${authorName}님에게 댓글 작성 중`;
         if (banner) banner.hidden = false;
         if (inp) inp.focus();
       }
@@ -6235,7 +6287,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
             <div class="v2-reply-actions">
               <div class="v2-reply-actions-left">
                 <button type="button" class="btn-c-act ${likedByMe ? 'active' : ''}" onclick="likeReply('${post.id}','${targetType}','${parentId}','${safeRepId}')">👍 공감 ${likeCnt}</button>
-                <button type="button" class="btn-c-act" onclick="setReplyTarget('${parentId}','${safeRepAuth}','${targetType}',${nextD},'${safeRepUid}')">↳ 답글·반론 쓰기</button>
+                <button type="button" class="btn-c-act" onclick="setReplyTarget('${parentId}','${safeRepAuth}','${targetType}',${nextD},'${safeRepUid}')">↳ 댓글 쓰기</button>
               </div>
             </div>
           </div>
@@ -6272,7 +6324,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         </div>
         ${supportStripHtml}
         <div class="v2-origin-actions">
-          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1,'${safeOriginUid}')">${isAuthorViewer ? '+ 추가 피해 기록(댓글) 남기기' : '↳ 이 제보에 답글 쓰기'}${originReplies.length ? ' ' + originReplies.length : ''}</button>
+          <button type="button" class="btn-inline-act primary" onclick="setReplyTarget('origin','${safeOriginAuth}','origin',1,'${safeOriginUid}')">${isAuthorViewer ? '+ 추가 피해 기록 남기기' : '↳ 이 제보에 댓글 쓰기'}${originReplies.length ? ' ' + originReplies.length : ''}</button>
         </div>
         ${originRepHtml}
       `;
@@ -6291,7 +6343,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
       const listEl = document.getElementById('v2-comments-list');
       if (!comments.length) {
         listEl.innerHTML = originReplies.length
-          ? `<div class="v2-empty-comments">최초 제보에 ${originReplies.length}개의 답글이 달려 있습니다.<br>추가 의견이 있다면 아래 입력창에 남겨주세요.</div>`
+          ? `<div class="v2-empty-comments">최초 제보에 ${originReplies.length}개의 댓글이 달려 있습니다.<br>추가 의견이 있다면 아래 입력창에 남겨주세요.</div>`
           : `<div class="v2-empty-comments">아직 등록된 이웃 댓글이 없습니다.<br>아래 입력창에서 첫 번째 댓글을 남겨주세요.</div>`;
       } else {
         listEl.innerHTML = comments.map(c => {
@@ -6301,7 +6353,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
               ${renderReplyCards(reps, c.id, 'comment')}
             </div>
           ` : '';
-          const safeAuth = String(c.author || '이웃').replace(/'/g, '');
+          const safeAuth = String(resolveDisplayAuthorNameV118(c, post).name || '이웃').replace(/'/g, '');
           const safeCmtUid = String(c.actorId || '').replace(/'/g, '');
           const oppCls = (c.isOpposite || c.isOppose) ? ' is-opposite' : '';
           const oppBadge = (c.isOpposite || c.isOppose) ? '<span class="opp-badge">반대의견</span>' : '';
@@ -6318,7 +6370,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
               <div class="v2-c-body">${safeDisplayText(c.text)}</div>
               <div class="v2-c-actions">
                 <button type="button" class="btn-c-act ${likedByMe ? 'active' : ''}" onclick="likeComment('${post.id}','${c.id}')">👍 공감 ${c.likes || 0}</button>
-                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}','comment',1,'${safeCmtUid}')">↳ 답글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
+                <button type="button" class="btn-c-act" onclick="setReplyTarget('${c.id}','${safeAuth}','comment',1,'${safeCmtUid}')">↳ 댓글 쓰기${reps.length ? ' ' + reps.length : ''}</button>
               </div>
               ${repHtml}
             </div>
@@ -6961,7 +7013,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
     };
 
     window.likeReply = function(postId, targetType, parentId, replyId) {
-      if (!requireLoginForAction('답글 공감')) return;
+      if (!requireLoginForAction('댓글 공감')) return;
       const post = state.posts.find(p => p.id === postId);
       if (!post) return;
       let list = null;
@@ -6991,7 +7043,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
           postId: post.id,
           postTitle: `${post.adminDong || ''} · ${extractAutoPinKeyword(post)}`,
           actorName: authorMeta.author,
-          snippet: `회원님의 답글에 공감했습니다: "${String(r.text || '').slice(0, 42)}"`
+          snippet: `회원님의 댓글에 공감했습니다: "${String(r.text || '').slice(0, 42)}"`
         });
       }
       saveData();
@@ -7090,7 +7142,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
         });
         const okMsg = isAuthorSelfFollowup
           ? `추가 피해 기록(누적 ${post.authorLogCount}회)이 등록되어 피드 상단에 반영되었습니다.`
-          : (isOpp ? '반대의견 답글이 등록되었습니다.' : '최초 제보 아래에 답글이 등록되었습니다.');
+          : (isOpp ? '반대의견 댓글이 등록되었습니다.' : '최초 제보 아래에 댓글이 등록되었습니다.');
         showToast(maskedRes.masked ? maskNoticeMsg : okMsg);
         return;
       }
@@ -7160,7 +7212,7 @@ function buildDongCounterKey(sido, sigungu, dong) {
               snippet: txt
             });
           }
-          showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 답글이 등록되었습니다.' : '답글이 등록되었습니다.'));
+          showToast(maskedRes.masked ? maskNoticeMsg : (isOpp ? '반대의견 댓글이 등록되었습니다.' : '댓글이 등록되었습니다.'));
           return;
         }
       }
@@ -7317,7 +7369,7 @@ function renderCommunityFeed() {
           </div>
           <div class="comm-card-actions">
             ${(() => { const _isLoc = isUserLocalToPost(p); const _cnts = getPostEmpathyCountsV117(p); return `<button type="button" class="btn-inline-act ${p.userEmpathized ? 'emp-active' : ''}" onclick="event.stopPropagation(); togglePostEmpathy('${p.id}');">${_isLoc ? '저도 들었어요' : '함께합니다'} ${_isLoc ? _cnts.localCount : _cnts.supportCount}</button>`; })()}
-            <button type="button" class="btn-inline-act primary" onclick="event.stopPropagation(); openDetailV2('${p.id}', true);">💬 댓글·답글 쓰기 (${totalCmt})</button>
+            <button type="button" class="btn-inline-act primary" onclick="event.stopPropagation(); openDetailV2('${p.id}', true);">💬 댓글 쓰기 (${totalCmt})</button>
           </div>
           ${threadHtml}
         </div>`;
@@ -9295,7 +9347,7 @@ assignDongResidentSeq(
     pushNavGuard('root');
     goScreen('screen-splash', true);
   </script>
-<script src="./social-auth.js?v=1.1.8"></script>
-<script src="./app-patch-v1.1.0.js?v=1.1.8"></script>
+<script src="./social-auth.js?v=1.1.9"></script>
+<script src="./app-patch-v1.1.0.js?v=1.1.9"></script>
 </body>
 </html>

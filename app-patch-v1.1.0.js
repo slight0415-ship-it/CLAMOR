@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.8';
-  const PATCH_BUILD_ID = 'v1.1.8';
+  const DISPLAY_APP_VERSION = 'v1.1.9';
+  const PATCH_BUILD_ID = 'v1.1.9';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -8702,11 +8702,11 @@ function openRecentViewsB157(onSelectAction) {
   let lastReminderCheckAtV114 = 0;
   let notifActiveFilterV113 = 'all';
 
-  /* [v1.1.8] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
+  /* [v1.1.9] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
   const SYS_NOTICE_READ_KEY_V115 = '53db_sys_notices_read_v115';
   const SYSTEM_NOTICES_V115 = [
     {
-      id: 'notice-domain-53db-v118',
+      id: 'notice-domain-53db-v119',
       tag: '안내',
       tagCls: 'act',
       title: '[안내] 53데시벨 주소가 더 짧고 쉬워졌습니다',
@@ -8726,12 +8726,12 @@ function openRecentViewsB157(onSelectAction) {
       tagCls: 'sup',
       title: '[패치 완료 · ' + DISPLAY_APP_VERSION + '] 수정패치 작업을 마쳤습니다',
       lines: [
-        '01/01 01:05경 추가 기록 작성자 표기 보호, 답글 기호(↳/@) 통일 및 동네 미설정 순번 자동 복구 패치를 완료했습니다.',
+        '01/01 01:20경 전 구간 댓글 작성자 정식 동네 자동 복구 및 댓글 용어 전면 통일 패치를 완료했습니다.',
         '작업 중 잠시 이용에 불편을 드렸다면 죄송합니다. 늘 함께해 주셔서 감사합니다.'
       ],
       linkUrl: '',
       linkLabel: '',
-      timeLabel: '2027.01.01 01:05'
+      timeLabel: '2027.01.01 01:20'
     }
   ];
 
@@ -8911,7 +8911,7 @@ function openRecentViewsB157(onSelectAction) {
         '<div class="b168-notif-tabs">' +
         '  <div class="b168-notif-tab-row">' +
         '    <button type="button" class="b168-notif-tab active" data-ntf-flt="all">전체</button>' +
-        '    <button type="button" class="b168-notif-tab" data-ntf-flt="cmt">댓글·답글</button>' +
+        '    <button type="button" class="b168-notif-tab" data-ntf-flt="cmt">댓글</button>' +
         '    <button type="button" class="b168-notif-tab" data-ntf-flt="react">공감·함께합니다</button>' +
         '  </div>' +
         '  <button type="button" class="b168-notif-readall" id="btn-b168-notif-readall">모두 읽음</button>' +
@@ -9029,7 +9029,7 @@ function openRecentViewsB157(onSelectAction) {
     if (t === 'support') return { tag: '함께합니다', cls: 'sup', title: `${actor}님이 [함께합니다]로 응원했어요` };
     if (t === 'lawyer') return { tag: '법적 대응 찬성', cls: 'law', title: `${actor}님이 [법적 대응 찬성]에 참여했어요` };
     if (t === 'comment') return { tag: '새 댓글', cls: 'act', title: `${actor}님이 회원님의 제보에 댓글을 남겼어요` };
-    if (t === 'reply') return { tag: '새 답글', cls: 'act', title: `${actor}님이 회원님에게 답글을 남겼어요` };
+    if (t === 'reply') return { tag: '새 댓글', cls: 'act', title: `${actor}님이 회원님에게 댓글을 남겼어요` };
     if (t === 'like') return { tag: '댓글 공감', cls: 'sup', title: `${actor}님이 회원님의 댓글에 공감했어요` };
     return { tag: '활동 알림', cls: 'act', title: `${actor}님의 새 활동이 도착했어요` };
   }
@@ -9084,7 +9084,7 @@ function openRecentViewsB157(onSelectAction) {
       cards.push(
         '<div class="b168-notif-card static">' +
         '  <div class="b168-notif-t">도착한 내 활동 알림이 없습니다</div>' +
-        '  <div class="b168-notif-s">내 제보에 [저도 들었어요]·[함께합니다]·[법적 대응 찬성]·댓글이 달리거나 내 댓글에 답글·공감이 달리면 이곳에 바로 표시됩니다.</div>' +
+        '  <div class="b168-notif-s">내 제보에 [저도 들었어요]·[함께합니다]·[법적 대응 찬성]·댓글이 달리거나 내 댓글에 새 댓글·공감이 달리면 이곳에 바로 표시됩니다.</div>' +
         '</div>'
       );
     }
@@ -9964,7 +9964,7 @@ if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
       }
       document.querySelectorAll('.sp-ver-pill, .ver-mini-tag, .mp-ver-tag').forEach((el) => {
         const t = (el.textContent || '').trim();
-        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-7])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
+        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-8])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
       });
       const replayBtn = document.getElementById('btn-replay-splash');
       if (replayBtn && replayBtn.dataset.b173ReplayBound !== '1') {
@@ -12912,7 +12912,7 @@ try {
   }
 
   /* ============================================================================
-     [v1.1.8] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
+     [v1.1.9] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
      ============================================================================ */
   function isStandaloneAppV116() {
     try {
@@ -12966,7 +12966,7 @@ try {
         return true;
       }
     } catch (err) {
-      console.warn('[v1.1.8] install prompt err:', err);
+      console.warn('[v1.1.9] install prompt err:', err);
       return false;
     }
   }
