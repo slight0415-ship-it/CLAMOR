@@ -19,8 +19,8 @@
   const MANUAL_LOC_KEY = '53db_manual_loc_v1';
   const CONSENT_LOC_KEY = '53db_lawyer_consents_v1';
   const CLAIM_LOC_KEY = '53db_lawyer_claims_v1';
-  const DISPLAY_APP_VERSION = 'v1.1.9';
-  const PATCH_BUILD_ID = 'v1.1.9';
+  const DISPLAY_APP_VERSION = 'v1.2.0';
+  const PATCH_BUILD_ID = 'v1.2.0';
   const FULL_BUILD_TAG = DISPLAY_APP_VERSION;
   const NEW_LOGO_SRC = './icon-192.png?v=1.1.0';
   const OLD_LOGO_SIG = 'UklGRkoxAABXRUJQ';
@@ -8702,11 +8702,11 @@ function openRecentViewsB157(onSelectAction) {
   let lastReminderCheckAtV114 = 0;
   let notifActiveFilterV113 = 'all';
 
-  /* [v1.1.9] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
+  /* [v1.2.0] 운영 공지 · 패치 완료 자동 알림 피드 (신규 패치 시 배열 맨 위에 1건만 추가하면 자동 노출) */
   const SYS_NOTICE_READ_KEY_V115 = '53db_sys_notices_read_v115';
   const SYSTEM_NOTICES_V115 = [
     {
-      id: 'notice-domain-53db-v119',
+      id: 'notice-domain-53db-v120',
       tag: '안내',
       tagCls: 'act',
       title: '[안내] 53데시벨 주소가 더 짧고 쉬워졌습니다',
@@ -8726,12 +8726,12 @@ function openRecentViewsB157(onSelectAction) {
       tagCls: 'sup',
       title: '[패치 완료 · ' + DISPLAY_APP_VERSION + '] 수정패치 작업을 마쳤습니다',
       lines: [
-        '01/01 01:20경 전 구간 댓글 작성자 정식 동네 자동 복구 및 댓글 용어 전면 통일 패치를 완료했습니다.',
+        '01/01 11:00경 AI 무료 특별 문서 서비스(소음 피해 일지·이웃 합류 QR 안내문 갤러리 저장) 및 강력 알림 패치를 완료했습니다.',
         '작업 중 잠시 이용에 불편을 드렸다면 죄송합니다. 늘 함께해 주셔서 감사합니다.'
       ],
       linkUrl: '',
       linkLabel: '',
-      timeLabel: '2027.01.01 01:20'
+      timeLabel: '2027.01.01 11:00'
     }
   ];
 
@@ -8865,7 +8865,9 @@ function openRecentViewsB157(onSelectAction) {
   function updateNotifDotB169() {
     const dot = document.getElementById('b168-notif-dot');
     if (!dot) return;
-    const unreadAct = getUnreadActivityCountV113();
+    const specialList = (typeof window.getSpecialDocAlertsV120 === 'function') ? window.getSpecialDocAlertsV120() : [];
+    const unreadSpecial = specialList.filter((x) => !x.seen).length;
+    const unreadAct = getUnreadActivityCountV113() + unreadSpecial;
     if (unreadAct > 0) {
       dot.textContent = unreadAct > 9 ? '9+' : String(unreadAct);
       dot.classList.add('show', 'has-count');
@@ -8873,6 +8875,10 @@ function openRecentViewsB157(onSelectAction) {
       dot.textContent = '';
       dot.classList.remove('has-count');
       dot.classList.toggle('show', hasUnreadNotifB169());
+    }
+    const bellBtn = dot.closest('button') || dot.parentElement;
+    if (bellBtn) {
+      bellBtn.classList.toggle('b180-bell-special-pulse', unreadSpecial > 0);
     }
   }
 
@@ -9039,6 +9045,11 @@ function openRecentViewsB157(onSelectAction) {
     if (!el) return;
     const body = el.querySelector('#b168-notif-body');
     const cards = [];
+
+    if (notifActiveFilterV113 === 'all' && typeof window.buildSpecialDocNotifCardsV120 === 'function') {
+      const spHtml = window.buildSpecialDocNotifCardsV120();
+      if (spHtml) cards.push(spHtml);
+    }
 
     if (notifActiveFilterV113 === 'all' && SYSTEM_NOTICES_V115.length > 0) {
       cards.push('<div class="b168-notif-sec-lbl">운영 안내 · 패치 소식</div>');
@@ -9964,7 +9975,7 @@ if (document.title && /v0\.|v1\.0\.0/.test(document.title)) {
       }
       document.querySelectorAll('.sp-ver-pill, .ver-mini-tag, .mp-ver-tag').forEach((el) => {
         const t = (el.textContent || '').trim();
-        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-8])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
+        if (/^v(?:0\.\d+\.\d+|1\.0\.0|1\.1\.[0-9])$/.test(t)) el.textContent = DISPLAY_APP_VERSION;
       });
       const replayBtn = document.getElementById('btn-replay-splash');
       if (replayBtn && replayBtn.dataset.b173ReplayBound !== '1') {
@@ -12912,7 +12923,7 @@ try {
   }
 
   /* ============================================================================
-     [v1.1.9] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
+     [v1.2.0] 안드로이드 전용 원클릭 앱 설치 모듈 (?install=1 진입 및 공지 링크 즉시 설치)
      ============================================================================ */
   function isStandaloneAppV116() {
     try {
@@ -12966,7 +12977,7 @@ try {
         return true;
       }
     } catch (err) {
-      console.warn('[v1.1.9] install prompt err:', err);
+      console.warn('[v1.2.0] install prompt err:', err);
       return false;
     }
   }
@@ -13158,12 +13169,784 @@ try {
     startDOMSchedulerV110();
     window.openHomeDongSheetB173 = openHomeDongSheetB173;
     setupAndroidInstallFlowV116();
+    setupB180SpecialDocsV120();
 
     setTimeout(() => {
       if (isSplashActiveB155()) return;
       renderLobbyV110(true);
       checkAndPromptHomeDongB173();
     }, 500);
+  }
+
+
+  /* ==========================================================================
+   * [b180 / v1.2.0] AI 무료 특별 문서 서비스 (소음 피해 일지 · 이웃 합류 QR 안내문)
+   *  - 폰 화면 즉시 고화질 이미지 표시 -> 내 폰 갤러리에 저장하기 (바로 인쇄 버튼 없음)
+   *  - 소음 피해 일지: 제보자 본인 전용 (무료 특별 서비스 강조)
+   *  - 이웃 합류 QR 안내문: 같은 동네 이웃 전체 개방 (진입 즉시 알림 제공)
+   *  - 상단 알림 벨 번쩍임(펄스) + 알림함 최상단 프리미엄 카드 + ?post= 딥링크
+   * ========================================================================== */
+  const B180_STYLE_ID = 'style-53db-b180-v120';
+  const B180_MODAL_ID = 'modal-b180-doc';
+  const B180_SEEN_KEY = '53db_b180_special_seen_v1';
+
+  function injectB180StylesV120() {
+    if (document.getElementById(B180_STYLE_ID)) return;
+    const st = document.createElement('style');
+    st.id = B180_STYLE_ID;
+    st.textContent = [
+      '@keyframes b180BellHalo {',
+      '  0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.72), 0 0 0 0 rgba(37, 99, 235, 0.55); transform: rotate(0deg) scale(1); }',
+      '  20%  { transform: rotate(-10deg) scale(1.08); }',
+      '  38%  { transform: rotate(10deg) scale(1.08); }',
+      '  55%  { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0), 0 0 14px 2px rgba(37, 99, 235, 0.35); transform: rotate(-5deg) scale(1.04); }',
+      '  75%  { transform: rotate(4deg) scale(1.02); }',
+      '  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 0 0 0 rgba(37, 99, 235, 0); transform: rotate(0deg) scale(1); }',
+      '}',
+      '.b180-bell-special-pulse {',
+      '  position: relative !important;',
+      '  background: linear-gradient(135deg, #FEF3C7 0%, #DBEAFE 100%) !important;',
+      '  border: 1.5px solid #F59E0B !important;',
+      '  border-radius: 50% !important;',
+      '  animation: b180BellHalo 1.8s ease-in-out infinite !important;',
+      '}',
+      '.b180-ntf-wrap { display: flex; flex-direction: column; gap: 9px; margin-bottom: 10px; }',
+      '.b180-ntf-sec-lbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #1E3A8A; letter-spacing: -0.02em; padding: 2px 2px 0; }',
+      '.b180-ntf-card {',
+      '  width: 100%; text-align: left; cursor: pointer; border-radius: 16px; padding: 14px 15px;',
+      '  background: linear-gradient(145deg, #0F1E46 0%, #1E3A8A 100%);',
+      '  border: 1.5px solid #F59E0B; color: #FFFFFF;',
+      '  box-shadow: 0 10px 24px rgba(15, 30, 70, 0.22); box-sizing: border-box;',
+      '}',
+      '.b180-ntf-card.qr-card {',
+      '  background: linear-gradient(145deg, #132347 0%, #1D4ED8 100%);',
+      '  border-color: #60A5FA;',
+      '}',
+      '.b180-ntf-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 7px; }',
+      '.b180-ntf-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #F59E0B; color: #0F172A; }',
+      '.b180-ntf-card.qr-card .b180-ntf-badge { background: #DBEAFE; color: #1E3A8A; }',
+      '.b180-ntf-free { font-size: 11px; font-weight: 700; color: #FDE68A; }',
+      '.b180-ntf-title { font-size: 14.5px; font-weight: 800; color: #FFFFFF; line-height: 1.4; letter-spacing: -0.02em; margin-bottom: 5px; }',
+      '.b180-ntf-desc { font-size: 12.5px; font-weight: 500; color: #DBEAFE; line-height: 1.52; word-break: keep-all; }',
+      '.b180-ntf-cta { margin-top: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,0.16); color: #FFFFFF; font-size: 12.5px; font-weight: 800; }',
+
+      /* Detail screen special doc card */
+      '.b180-detail-box { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }',
+      '.b180-detail-card {',
+      '  border-radius: 14px; padding: 13px 14px; background: linear-gradient(145deg, #132347 0%, #1E3A8A 100%);',
+      '  color: #FFFFFF; border: 1.5px solid #3B82F6; box-shadow: 0 8px 20px rgba(19, 35, 71, 0.16);',
+      '}',
+      '.b180-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }',
+      '.b180-detail-tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #F59E0B; color: #0F172A; }',
+      '.b180-detail-free { font-size: 11px; font-weight: 700; color: #FDE68A; }',
+      '.b180-detail-txt { font-size: 13px; font-weight: 600; color: #E2E8F0; line-height: 1.48; word-break: keep-all; margin-bottom: 10px; }',
+      '.b180-detail-btns { display: flex; gap: 8px; flex-wrap: wrap; }',
+      '.b180-detail-btn {',
+      '  flex: 1; min-width: 135px; height: 40px; border-radius: 10px; border: none; cursor: pointer;',
+      '  font-size: 13px; font-weight: 800; letter-spacing: -0.02em; display: inline-flex; align-items: center; justify-content: center; gap: 5px;',
+      '}',
+      '.b180-detail-btn.log { background: #FFFFFF; color: #132347; }',
+      '.b180-detail-btn.qr { background: rgba(255,255,255,0.16); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.34); }',
+
+      /* Fullscreen image viewer modal */
+      '#' + B180_MODAL_ID + ' {',
+      '  position: fixed; inset: 0; z-index: 999999; background: rgba(11, 20, 38, 0.82);',
+      '  backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box;',
+      '}',
+      '.b180-modal-panel {',
+      '  width: 100%; max-width: 440px; max-height: 92dvh; background: #F2F4F6; border-radius: 22px;',
+      '  display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);',
+      '  font-family: "Pretendard Variable", "Pretendard", -apple-system, sans-serif;',
+      '}',
+      '.b180-modal-head {',
+      '  flex-shrink: 0; padding: 14px 16px; background: #132347; color: #FFFFFF;',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 10px;',
+      '}',
+      '.b180-modal-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em; }',
+      '.b180-modal-close {',
+      '  width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.16);',
+      '  color: #FFFFFF; font-size: 20px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;',
+      '}',
+      '.b180-modal-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; text-align: center; }',
+      '.b180-preview-img {',
+      '  display: block; width: 100%; height: auto; border-radius: 14px;',
+      '  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16); background: #FFFFFF;',
+      '}',
+      '.b180-modal-foot { flex-shrink: 0; padding: 12px 14px 14px; background: #FFFFFF; border-top: 1px solid #E2E8F0; }',
+      '.b180-foot-btns { display: flex; gap: 8px; }',
+      '.b180-btn-save {',
+      '  flex: 1; height: 48px; border: none; border-radius: 13px; cursor: pointer;',
+      '  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); color: #FFFFFF;',
+      '  font-size: 15px; font-weight: 800; letter-spacing: -0.02em; box-shadow: 0 6px 16px rgba(29, 78, 216, 0.28);',
+      '}',
+      '.b180-btn-share {',
+      '  height: 48px; padding: 0 16px; border: 1.5px solid #1E3A8A; border-radius: 13px; cursor: pointer;',
+      '  background: #FFFFFF; color: #1E3A8A; font-size: 14px; font-weight: 800; white-space: nowrap;',
+      '}',
+      '.b180-foot-hint { margin-top: 8px; font-size: 12px; font-weight: 600; color: #64748B; text-align: center; }'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function getSeenSpecialDocsV120() {
+    try { return JSON.parse(localStorage.getItem(B180_SEEN_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function markSpecialDocSeenV120(key) {
+    if (!key) return;
+    try {
+      const list = getSeenSpecialDocsV120();
+      if (!list.includes(key)) {
+        list.push(key);
+        localStorage.setItem(B180_SEEN_KEY, JSON.stringify(list));
+      }
+    } catch (e) {}
+    updateNotifDotB169();
+  }
+
+  function getSpecialDocAlertsV120() {
+    const st = getAppState();
+    const posts = (st && Array.isArray(st.posts)) ? st.posts : [];
+    if (!posts.length) return [];
+    const acc = getActiveAuthAccountV131();
+    const myUid = (acc && acc.uid) || (st && st.user && (st.user.uid || st.user.accountId)) || '';
+    const regMeta = (typeof window.getCurrentUserRegionMeta === 'function') ? window.getCurrentUserRegionMeta() : null;
+    const myDong = regMeta && regMeta.confirmed ? String(regMeta.dong || '').replace(/\s+/g, '') : '';
+    const seenList = getSeenSpecialDocsV120();
+    const alerts = [];
+
+    const actionRe = /신고|경찰|파출소|집주인|부동산|관리사무소|녹음|퇴거|내용증명|고소|분쟁/;
+    const neighborRe = /다른\s*이웃|누군가\s*신고|경찰|다녀가|아래층|위층|옆집|이웃/;
+
+    posts.forEach((p) => {
+      if (!p || !p.id || p.status === 'resolved') return;
+      const isAuthor = Boolean(myUid && p.authorAccountId && String(p.authorAccountId) === String(myUid));
+      const pDong = String(p.adminDong || p.dong || '').replace(/\s+/g, '');
+      const isSameDong = Boolean(myDong && pDong && myDong === pDong);
+      if (!isAuthor && !isSameDong) return;
+
+      const fStats = (typeof getAuthorFollowupStatsV114 === 'function')
+        ? getAuthorFollowupStatsV114(p)
+        : { totalRecords: 1 + ((p.originReplies || []).length), distinctDays: 1 };
+      const allAuthorText = [p.content || ''].concat((p.originReplies || []).map((r) => (r && r.text) || '')).join(' ');
+      const metrics = (typeof computePostMetrics === 'function') ? computePostMetrics(p) : { participatingHouseholds: 1, nri: 55 };
+      const kw = (typeof extractAutoPinKeyword === 'function') ? extractAutoPinKeyword(p) : (p.category || '소음');
+
+      // 1) 소음 피해 일지 — 제보자 본인 전용 (무료 특별 서비스)
+      if (isAuthor && (fStats.totalRecords >= 2 || actionRe.test(allAuthorText))) {
+        const key = 'log_' + p.id + '_' + fStats.totalRecords;
+        alerts.push({
+          key,
+          type: 'log',
+          postId: p.id,
+          seen: seenList.includes(key),
+          badge: 'AI 무료 특별 문서',
+          freeText: '제보자 본인 전용 · 무료',
+          title: `기록이 ${fStats.totalRecords}회 누적되었습니다 · [소음 피해 일지] 도착`,
+          desc: `집주인·경찰·분쟁조정위에 바로 보여주실 수 있도록 ${p.adminDong || ''} ${kw} 피해 이력을 시간순 이미지로 정리했습니다.`,
+          cta: '소음 피해 일지 확인 · 갤러리 저장 →'
+        });
+      }
+
+      // 2) 이웃 합류 QR 안내문 — 제보자 및 같은 동네 이웃 전체 개방
+      if ((isAuthor || isSameDong) && (metrics.participatingHouseholds <= 1 || neighborRe.test(allAuthorText))) {
+        const key = 'qr_' + p.id;
+        alerts.push({
+          key,
+          type: 'qr',
+          postId: p.id,
+          seen: seenList.includes(key),
+          badge: '이웃 합류 QR 안내문',
+          freeText: '같은 동네 이웃 무료 공유',
+          title: `${p.adminDong || '인근'} ${kw} · [익명 이웃 합류 QR 안내문] 준비 완료`,
+          desc: '비슷한 피해를 겪는 이웃이 함께 기록하면 해결 속도가 빨라집니다. 익명 QR 안내문 이미지를 저장해 활용해 보세요.',
+          cta: 'QR 안내문 확인 · 갤러리 저장 →'
+        });
+      }
+    });
+
+    return alerts.slice(0, 6);
+  }
+  window.getSpecialDocAlertsV120 = getSpecialDocAlertsV120;
+
+  function buildSpecialDocNotifCardsV120() {
+    const list = getSpecialDocAlertsV120();
+    if (!list.length) return '';
+    const html = [
+      '<div class="b180-ntf-wrap">',
+      '  <div class="b180-ntf-sec-lbl">✨ AI 무료 특별 문서 도착 (' + list.length + ')</div>'
+    ];
+    list.forEach((item) => {
+      html.push(
+        '<button type="button" class="b180-ntf-card' + (item.type === 'qr' ? ' qr-card' : '') + '" data-b180-doc-type="' + escB169(item.type) + '" data-b180-post-id="' + escB169(item.postId) + '" data-b180-key="' + escB169(item.key) + '">' +
+        '  <div class="b180-ntf-top">' +
+        '    <span class="b180-ntf-badge">' + escB169(item.badge) + '</span>' +
+        '    <span class="b180-ntf-free">' + escB169(item.freeText) + '</span>' +
+        '  </div>' +
+        '  <div class="b180-ntf-title">' + escB169(item.title) + '</div>' +
+        '  <div class="b180-ntf-desc">' + escB169(item.desc) + '</div>' +
+        '  <div class="b180-ntf-cta">' + escB169(item.cta) + '</div>' +
+        '</button>'
+      );
+    });
+    html.push('</div>');
+    return html.join('');
+  }
+  window.buildSpecialDocNotifCardsV120 = buildSpecialDocNotifCardsV120;
+
+  function renderSpecialDocSlotV120(post) {
+    const slot = document.getElementById('v2-special-doc-slot');
+    if (!slot || !post) return;
+    const st = getAppState();
+    const acc = getActiveAuthAccountV131();
+    const myUid = (acc && acc.uid) || (st && st.user && (st.user.uid || st.user.accountId)) || '';
+    const isAuthor = Boolean(myUid && post.authorAccountId && String(post.authorAccountId) === String(myUid));
+    const regMeta = (typeof window.getCurrentUserRegionMeta === 'function') ? window.getCurrentUserRegionMeta() : null;
+    const myDong = regMeta && regMeta.confirmed ? String(regMeta.dong || '').replace(/\s+/g, '') : '';
+    const pDong = String(post.adminDong || post.dong || '').replace(/\s+/g, '');
+    const isSameDong = Boolean(myDong && pDong && myDong === pDong);
+
+    if (!isAuthor && !isSameDong) {
+      slot.innerHTML = '';
+      return;
+    }
+
+    const logBtn = isAuthor
+      ? '<button type="button" class="b180-detail-btn log" onclick="window.openSpecialDocModalV120(\'log\',\'' + escB169(post.id) + '\')">📄 소음 피해 일지 (무료)</button>'
+      : '';
+    const qrBtn = '<button type="button" class="b180-detail-btn qr" onclick="window.openSpecialDocModalV120(\'qr\',\'' + escB169(post.id) + '\')">📲 이웃 합류 QR 안내문</button>';
+    const desc = isAuthor
+      ? '제보자님께 무료로 제공되는 53데시벨 특별 증거 정리 서비스입니다. 폰 화면에서 바로 확인하고 갤러리에 저장하세요.'
+      : '같은 동네 이웃과 함께 기록을 모을 수 있도록 익명 이웃 합류 QR 안내문 이미지를 무료로 제공합니다.';
+
+    slot.innerHTML =
+      '<div class="b180-detail-box">' +
+      '  <div class="b180-detail-card">' +
+      '    <div class="b180-detail-head">' +
+      '      <span class="b180-detail-tag">53dB 무료 특별 서비스</span>' +
+      '      <span class="b180-detail-free">' + (isAuthor ? '제보자 전용 · 갤러리 저장' : '같은 동네 이웃 무료 공유') + '</span>' +
+      '    </div>' +
+      '    <div class="b180-detail-txt">' + desc + '</div>' +
+      '    <div class="b180-detail-btns">' + logBtn + qrBtn + '</div>' +
+      '  </div>' +
+      '</div>';
+  }
+  window.renderSpecialDocSlotV120 = renderSpecialDocSlotV120;
+
+  /* ---- Canvas Helpers for Crisp High-Res Korean Rendering ---- */
+  function roundRectPathV120(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function wrapLinesV120(ctx, text, maxWidth) {
+    const raw = String(text || '').replace(/\r/g, '');
+    const paragraphs = raw.split('\n');
+    const out = [];
+    paragraphs.forEach((para) => {
+      if (!para.trim()) { out.push(''); return; }
+      let line = '';
+      for (let i = 0; i < para.length; i++) {
+        const ch = para[i];
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          out.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  function formatDateTimeKstV120(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${y}.${m}.${day} ${hh}:${mm}`;
+  }
+
+  function renderDamageLogCanvasV120(post) {
+    const W = 1080;
+    const PAD = 56;
+    const FONT = '"Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif';
+    const who = (typeof WHO_LEVELS !== 'undefined' && WHO_LEVELS[post.whoLevel]) ? WHO_LEVELS[post.whoLevel] : { db: '82dB', color: '#F59E0B' };
+    const m = (typeof computePostMetrics === 'function') ? computePostMetrics(post) : { nri: 60, peakHour: post.hour || 1, participatingHouseholds: 1 };
+    const fStats = (typeof getAuthorFollowupStatsV114 === 'function') ? getAuthorFollowupStatsV114(post) : { totalRecords: 1, distinctDays: 1 };
+    const kw = (typeof extractAutoPinKeyword === 'function') ? extractAutoPinKeyword(post) : (post.category || '생활소음');
+
+    // Gather timeline entries (origin + author followups)
+    const entries = [{
+      seq: 1,
+      ts: Number(post.timestamp || Date.now()),
+      label: '최초 제보',
+      text: String(post.content || '')
+    }];
+    (post.originReplies || []).forEach((r) => {
+      if (!r || r.isOpposite || r.isOppose) return;
+      const isSelf = Boolean(r.isAuthorFollowup || (post.authorAccountId && r.actorId && String(r.actorId) === String(post.authorAccountId)));
+      if (!isSelf) return;
+      entries.push({
+        seq: entries.length + 1,
+        ts: Number(r.timestamp || Date.now()),
+        label: '추가 기록',
+        text: String(r.text || '')
+      });
+    });
+    entries.sort((a, b) => a.ts - b.ts);
+    entries.forEach((e, idx) => { e.seq = idx + 1; });
+
+    // Measure text height first
+    const measCanvas = document.createElement('canvas');
+    const mctx = measCanvas.getContext('2d');
+    mctx.font = `500 28px ${FONT}`;
+    const textMaxW = W - PAD * 2 - 96;
+    const entryLayouts = entries.map((e) => {
+      const lines = wrapLinesV120(mctx, e.text, textMaxW);
+      const boxH = 74 + lines.length * 42 + 26;
+      return Object.assign({}, e, { lines, boxH });
+    });
+
+    const headerH = 220;
+    const summaryH = 310;
+    const timelineTitleH = 76;
+    const timelineTotalH = entryLayouts.reduce((acc, it) => acc + it.boxH + 22, 0) + 40;
+    const footerH = 150;
+    const H = headerH + 34 + summaryH + 30 + timelineTitleH + timelineTotalH + footerH;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Background
+    ctx.fillStyle = '#F2F4F6';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top Navy Gradient Header
+    const grad = ctx.createLinearGradient(0, 0, W, headerH);
+    grad.addColorStop(0, '#132347');
+    grad.addColorStop(1, '#1E3A8A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, headerH);
+
+    // Brand badge
+    roundRectPathV120(ctx, PAD, 46, 118, 46, 12);
+    ctx.fillStyle = '#2563EB';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 26px ${FONT}`;
+    ctx.fillText('53dB', PAD + 26, 78);
+
+    // Free Special Service Pill
+    roundRectPathV120(ctx, W - PAD - 246, 46, 246, 44, 22);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillText('무료 특별 증거 서비스', W - PAD - 224, 76);
+
+    // Main Title
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 44px ${FONT}`;
+    ctx.fillText('소음 피해 기록부 (공식 요약본)', PAD, 152);
+    ctx.fillStyle = '#BFDBFE';
+    ctx.font = `500 23px ${FONT}`;
+    ctx.fillText('발급일시: ' + formatDateTimeKstV120(Date.now()) + '  |  53데시벨 (53db.kr)', PAD, 192);
+
+    // Summary Card
+    let y = headerH + 34;
+    roundRectPathV120(ctx, PAD, y, W - PAD * 2, summaryH, 24);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const locText = post.space === 'indoor'
+      ? `${post.adminDong || ''} · ${post.bldgName || post.roadAddr || '실내'} (${post.floor ? post.floor + '층' : '호수 비공개'})`
+      : `${post.adminDong || ''} · ${post.roadAddr || '실외'}`;
+    ctx.fillStyle = '#191F28';
+    ctx.font = `800 34px ${FONT}`;
+    ctx.fillText(kw, PAD + 34, y + 62);
+
+    // dB Badge
+    const dbColor = Number(post.whoLevel) === 3 ? '#DC2626' : (Number(post.whoLevel) === 1 ? '#2563EB' : '#D97706');
+    const kwW = ctx.measureText(kw).width;
+    roundRectPathV120(ctx, PAD + 34 + kwW + 16, y + 30, 114, 42, 21);
+    ctx.fillStyle = dbColor;
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 23px ${FONT}`;
+    ctx.fillText(who.db || '82dB', PAD + 34 + kwW + 40, y + 59);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = `600 25px ${FONT}`;
+    ctx.fillText('발생 위치: ' + locText + ' (호수 비공개)', PAD + 34, y + 114);
+    ctx.fillText('작성자 표기: ' + (post.author || '제보자') + '  ·  빈도: ' + (post.day || '반복'), PAD + 34, y + 152);
+
+    // 4-Metric Grid
+    const peakStr = (typeof formatKoreanHour === 'function') ? formatKoreanHour(m.peakHour) : `${m.peakHour}시`;
+    const metrics4 = [
+      { k: '누적 기록', v: `${entries.length}회` },
+      { k: '기록 일수', v: `${Math.max(1, fStats.distinctDays || 1)}일` },
+      { k: '신뢰지수 NRI', v: `${m.nri || 55}점` },
+      { k: '집중 시간대', v: peakStr }
+    ];
+    const gridW = (W - PAD * 2 - 68 - 36) / 4;
+    metrics4.forEach((mt, idx) => {
+      const gx = PAD + 34 + idx * (gridW + 12);
+      const gy = y + 184;
+      roundRectPathV120(ctx, gx, gy, gridW, 96, 16);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fill();
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#64748B';
+      ctx.font = `600 21px ${FONT}`;
+      ctx.fillText(mt.k, gx + 18, gy + 36);
+      ctx.fillStyle = '#1E3A8A';
+      ctx.font = `800 30px ${FONT}`;
+      ctx.fillText(mt.v, gx + 18, gy + 78);
+    });
+
+    // Timeline Section
+    y += summaryH + 30;
+    ctx.fillStyle = '#191F28';
+    ctx.font = `800 32px ${FONT}`;
+    ctx.fillText(`시간순 피해 기록 타임라인 (총 ${entries.length}회)`, PAD, y + 44);
+    y += timelineTitleH;
+
+    entryLayouts.forEach((it) => {
+      roundRectPathV120(ctx, PAD, y, W - PAD * 2, it.boxH, 20);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Seq badge
+      roundRectPathV120(ctx, PAD + 28, y + 22, 110, 38, 10);
+      ctx.fillStyle = it.seq === 1 ? '#1E3A8A' : '#EFF6FF';
+      ctx.fill();
+      ctx.fillStyle = it.seq === 1 ? '#FFFFFF' : '#1D4ED8';
+      ctx.font = `800 22px ${FONT}`;
+      ctx.fillText(`${it.seq}회차`, PAD + 49, y + 49);
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = `600 23px ${FONT}`;
+      ctx.fillText(`${it.label}  ·  ${formatDateTimeKstV120(it.ts)}`, PAD + 154, y + 49);
+
+      ctx.fillStyle = '#191F28';
+      ctx.font = `500 28px ${FONT}`;
+      it.lines.forEach((ln, li) => {
+        ctx.fillText(ln, PAD + 32, y + 102 + li * 42);
+      });
+      y += it.boxH + 22;
+    });
+
+    // Footer
+    y += 18;
+    ctx.fillStyle = '#475569';
+    ctx.font = `600 22px ${FONT}`;
+    ctx.fillText('본 문서는 53데시벨(53db.kr)에 실시간 기록된 피해 이력을 바탕으로', PAD, y + 32);
+    ctx.fillText('제보자님께 무료로 제공되는 증거 정리 서비스입니다.', PAD, y + 66);
+
+    return canvas.toDataURL('image/png');
+  }
+
+  function renderSolidarityQrCanvasV120(post) {
+    const W = 1080;
+    const H = 1480;
+    const PAD = 58;
+    const FONT = '"Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif';
+    const who = (typeof WHO_LEVELS !== 'undefined' && WHO_LEVELS[post.whoLevel]) ? WHO_LEVELS[post.whoLevel] : { db: '82dB' };
+    const kw = (typeof extractAutoPinKeyword === 'function') ? extractAutoPinKeyword(post) : (post.category || '생활소음');
+    const hourStr = (typeof formatKoreanHour === 'function') ? formatKoreanHour(post.hour) : `${post.hour || 1}시`;
+    const shareUrl = `https://53db.kr/app.html?post=${encodeURIComponent(post.id)}`;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Background
+    ctx.fillStyle = '#F2F4F6';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top Navy Header Bar
+    const grad = ctx.createLinearGradient(0, 0, W, 310);
+    grad.addColorStop(0, '#0B1B44');
+    grad.addColorStop(1, '#1E3A8A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 310);
+
+    // Brand Pill
+    roundRectPathV120(ctx, W / 2 - 140, 44, 280, 46, 23);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    ctx.fillStyle = '#DBEAFE';
+    ctx.font = `800 24px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('53데시벨 · 익명 이웃 연대', W / 2, 76);
+
+    // Approved Headline (NO "우리 건물")
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 62px ${FONT}`;
+    ctx.fillText('혹시 소음으로 힘드신가요?', W / 2, 178);
+
+    ctx.fillStyle = '#FDE047';
+    ctx.font = `700 31px ${FONT}`;
+    ctx.fillText('혼자 참지 마세요 · 익명으로 함께 기록하면 해결됩니다', W / 2, 246);
+
+    // Central Event Card
+    const cardY = 354;
+    const cardH = 384;
+    roundRectPathV120(ctx, PAD, cardY, W - PAD * 2, cardH, 28);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Event Badge Line
+    ctx.fillStyle = '#1E3A8A';
+    ctx.font = `800 36px ${FONT}`;
+    ctx.fillText(`${kw}  ·  ${post.day || '반복'} ${hourStr}  ·  ${who.db || '82dB'}`, W / 2, cardY + 78);
+
+    ctx.fillStyle = '#191F28';
+    ctx.font = `700 30px ${FONT}`;
+    ctx.fillText('현재 인근에서 소음 피해 기록이 누적되고 있습니다.', W / 2, cardY + 146);
+
+    // 3 Anonymity Checks
+    const checks = ['호수·신원 완전 비공개', '1분 간편 참여', '변호사 비용 0원'];
+    const chkW = (W - PAD * 2 - 80 - 32) / 3;
+    checks.forEach((txt, idx) => {
+      const cx = PAD + 40 + idx * (chkW + 16);
+      const cy = cardY + 206;
+      roundRectPathV120(ctx, cx, cy, chkW, 126, 18);
+      ctx.fillStyle = '#EFF6FF';
+      ctx.fill();
+      ctx.strokeStyle = '#BFDBFE';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#1D4ED8';
+      ctx.font = `800 32px ${FONT}`;
+      ctx.fillText('✓', cx + chkW / 2, cy + 52);
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 24px ${FONT}`;
+      ctx.fillText(txt, cx + chkW / 2, cy + 98);
+    });
+
+    // Bottom QR Card
+    const qrCardY = cardY + cardH + 34;
+    const qrCardH = 650;
+    roundRectPathV120(ctx, PAD, qrCardY, W - PAD * 2, qrCardH, 28);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#1E3A8A';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Draw real scannable QR code using qrcode-generator
+    const qrSize = 400;
+    const qrX = (W - qrSize) / 2;
+    const qrY = qrCardY + 56;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+
+    if (typeof window.qrcode === 'function') {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(shareUrl);
+      qr.make();
+      const count = qr.getModuleCount();
+      const cell = qrSize / count;
+      ctx.fillStyle = '#0B1B44';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(qrX + c * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+    } else {
+      ctx.strokeStyle = '#0B1B44';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(qrX, qrY, qrSize, qrSize);
+      ctx.fillStyle = '#0B1B44';
+      ctx.font = `700 28px ${FONT}`;
+      ctx.fillText('53db.kr', W / 2, qrY + qrSize / 2);
+    }
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `800 32px ${FONT}`;
+    ctx.fillText('카메라로 QR을 비추면 해당 소음 기록으로 바로 연결됩니다', W / 2, qrY + qrSize + 76);
+
+    ctx.fillStyle = '#1D4ED8';
+    ctx.font = `800 28px ${FONT}`;
+    ctx.fillText('53db.kr  (53데시벨 · 무료 시민 소음 해결 플랫폼)', W / 2, qrY + qrSize + 132);
+    ctx.textAlign = 'left';
+
+    return canvas.toDataURL('image/png');
+  }
+
+  function closeSpecialDocModalV120() {
+    const el = document.getElementById(B180_MODAL_ID);
+    if (el) el.remove();
+  }
+
+  function downloadDataUrlV120(dataUrl, filename) {
+    try {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 120);
+      if (typeof showToast === 'function') {
+        showToast('갤러리(다운로드 앨범)에 이미지가 저장되었습니다.');
+      }
+    } catch (e) {
+      if (typeof showToast === 'function') {
+        showToast('위 이미지를 꾹 눌러 갤러리에 저장해 주세요.');
+      }
+    }
+  }
+
+  function openSpecialDocModalV120(type, postId, seenKey) {
+    injectB180StylesV120();
+    if (seenKey) markSpecialDocSeenV120(seenKey);
+    const st = getAppState();
+    const post = (st && Array.isArray(st.posts)) ? st.posts.find((p) => p && p.id === postId) : null;
+    if (!post) {
+      if (typeof showToast === 'function') showToast('해당 소음 기록을 찾을 수 없습니다.');
+      return;
+    }
+
+    // Close notif modal if open
+    const ntf = document.getElementById(B169_NOTIF_ID);
+    if (ntf && !ntf.hidden) ntf.hidden = true;
+
+    closeSpecialDocModalV120();
+    const isLog = type === 'log';
+    const dataUrl = isLog ? renderDamageLogCanvasV120(post) : renderSolidarityQrCanvasV120(post);
+    const fileName = isLog
+      ? `53데시벨_소음피해일지_${post.adminDong || '기록'}.png`
+      : `53데시벨_이웃합류QR안내문_${post.adminDong || '안내'}.png`;
+    const shareUrl = `https://53db.kr/app.html?post=${encodeURIComponent(post.id)}`;
+
+    const overlay = document.createElement('div');
+    overlay.id = B180_MODAL_ID;
+    overlay.innerHTML =
+      '<div class="b180-modal-panel" role="dialog" aria-modal="true">' +
+      '  <div class="b180-modal-head">' +
+      '    <span class="b180-modal-title">' + (isLog ? '📄 소음 피해 일지 (무료 특별 서비스)' : '📲 이웃 합류 QR 안내문') + '</span>' +
+      '    <button type="button" class="b180-modal-close" id="b180-btn-close" aria-label="닫기">&times;</button>' +
+      '  </div>' +
+      '  <div class="b180-modal-body">' +
+      '    <img src="' + dataUrl + '" alt="53데시벨 문서 이미지" class="b180-preview-img" />' +
+      '  </div>' +
+      '  <div class="b180-modal-foot">' +
+      '    <div class="b180-foot-btns">' +
+      '      <button type="button" class="b180-btn-save" id="b180-btn-save">내 폰 갤러리에 저장하기</button>' +
+      (isLog ? '' : '      <button type="button" class="b180-btn-share" id="b180-btn-share">카톡·문자 공유</button>') +
+      '    </div>' +
+      '    <div class="b180-foot-hint">버튼이 안 눌리면 위 이미지를 꾹 눌러 저장하세요.</div>' +
+      '  </div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSpecialDocModalV120(); });
+    const closeBtn = overlay.querySelector('#b180-btn-close');
+    if (closeBtn) closeBtn.onclick = closeSpecialDocModalV120;
+    const saveBtn = overlay.querySelector('#b180-btn-save');
+    if (saveBtn) saveBtn.onclick = () => downloadDataUrlV120(dataUrl, fileName);
+
+    const shareBtn = overlay.querySelector('#b180-btn-share');
+    if (shareBtn) {
+      shareBtn.onclick = async () => {
+        const shareText = `혹시 소음으로 힘드신가요? 53데시벨에서 익명으로 함께 기록해 주세요.\n${shareUrl}`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: '53데시벨 이웃 합류 안내', text: '혹시 소음으로 힘드신가요? 익명으로 함께 기록해 주세요.', url: shareUrl });
+            return;
+          } catch (e) {}
+        }
+        try {
+          await navigator.clipboard.writeText(shareText);
+          if (typeof showToast === 'function') showToast('공유 링크가 복사되었습니다. 카톡·문자에 붙여넣어 주세요.');
+        } catch (e) {
+          if (typeof showToast === 'function') showToast('링크: ' + shareUrl);
+        }
+      };
+    }
+  }
+  window.openSpecialDocModalV120 = openSpecialDocModalV120;
+
+  function setupB180SpecialDocsV120() {
+    injectB180StylesV120();
+    // Delegate click on premium notification cards inside #modal-b168-notif
+    document.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-b180-doc-type]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const dType = btn.getAttribute('data-b180-doc-type');
+      const pid = btn.getAttribute('data-b180-post-id');
+      const key = btn.getAttribute('data-b180-key');
+      openSpecialDocModalV120(dType, pid, key);
+    }, true);
+
+    // Close modal on hardware back button
+    window.addEventListener('popstate', () => {
+      if (document.getElementById(B180_MODAL_ID)) {
+        closeSpecialDocModalV120();
+      }
+    });
+
+    // Deep-link ?post=<id> auto-open when scanned from QR code
+    try {
+      const sp = new URLSearchParams(window.location.search || '');
+      const deepPostId = sp.get('post');
+      if (deepPostId) {
+        let tries = 0;
+        const timer = setInterval(() => {
+          tries++;
+          const st = getAppState();
+          const found = st && Array.isArray(st.posts) && st.posts.find((p) => p && p.id === deepPostId);
+          if (found && typeof window.openDetailV2 === 'function') {
+            clearInterval(timer);
+            try {
+              const sp2 = new URLSearchParams(window.location.search || '');
+              sp2.delete('post');
+              const qs = sp2.toString();
+              window.history.replaceState({}, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
+            } catch (e) {}
+            window.openDetailV2(deepPostId, false);
+          } else if (tries >= 35) {
+            clearInterval(timer);
+          }
+        }, 250);
+      }
+    } catch (e) {}
+
+    // Periodically refresh bell pulse after posts/auth finish loading
+    setTimeout(updateNotifDotB169, 900);
+    setTimeout(updateNotifDotB169, 2500);
   }
 
   if (document.readyState === 'loading') {
